@@ -38,17 +38,19 @@ const Documents: React.FC<DocumentsProps> = ({
   
   // ADMIN CHECK (Using profile role)
   const isAdmin = userProfile.role === UserRole.APP_ADMIN;
+  const isFreePlan = userProfile.plan === SubscriptionPlan.FREE || !userProfile.plan;
   
   const limits = ROLE_LIMITS[userProfile.plan] || ROLE_LIMITS[SubscriptionPlan.FREE];
   
   // FOUNDER EXCEPTION: Admins have effectively infinite slots (999,999)
   const limitReached = isAdmin ? false : documents.length >= limits.docs;
   
-  // FOUNDER PRIVILEGE: Admins can delete ANY record. Users can only delete failed ones.
+  // FOUNDER PRIVILEGE: Admins can delete ANY record. Free plan users cannot delete permanent healthy documents.
   const canDeleteNode = (doc: Document) => {
     if (isAdmin) return true; 
     if (doc.status === 'failed') return true; 
-    return false; 
+    if (isFreePlan) return false;
+    return true; 
   };
 
   const processingIds = documents
@@ -281,6 +283,11 @@ const Documents: React.FC<DocumentsProps> = ({
             <Database size={18} className="text-indigo-600 dark:text-indigo-400" />
             Curriculum Quota: {documents.length} / {isAdmin ? '∞' : limits.docs} Active Segments
           </p>
+          {isFreePlan && (
+            <p className="text-xs text-amber-600 dark:text-amber-400 font-bold mt-1">
+              Free Plan: Up to 2 permanent curriculum documents (up to 100 pages each, non-deletable).
+            </p>
+          )}
         </div>
         <button 
           onClick={() => setShowUploader(true)}

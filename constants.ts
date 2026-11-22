@@ -9,16 +9,16 @@ export const BLOOM_LEVELS = [
 
 export const ROLE_LIMITS = {
   [SubscriptionPlan.FREE]: { 
-    docs: 100, 
-    maxPages: 1000,
-    canDeleteSuccessful: true,
+    docs: 2, 
+    maxPages: 100,
+    canDeleteSuccessful: false,
     price: "$0",
     periodLabel: "Free Public Access",
     availableSoon: false,
-    dailySynthesisLimit: 25,
+    dailySynthesisLimit: 12,
     features: [
-      "Up to 25 AI Syntheses / Day",
-      "100 Document Multi-Key Vault (up to 1000 pages)",
+      "Up to 12 AI Syntheses / Day",
+      "2 Permanent Curriculum Documents (up to 100 pages each, non-deletable)",
       "5 Urdu / Sindhi Translations / Month",
       "Copy & Paste Formatting Included"
     ]

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "NODE_OPTIONS='--max-old-space-size=640' next dev -p 3000 -H 0.0.0.0",
+    "dev": "NODE_OPTIONS='--max-old-space-size=1280' next dev -p 3000 -H 0.0.0.0",
     "build": "NODE_OPTIONS='--max-old-space-size=1152' next build",
     "start": "next start",
     "lint": "NODE_OPTIONS='--max-old-space-size=320' next lint",

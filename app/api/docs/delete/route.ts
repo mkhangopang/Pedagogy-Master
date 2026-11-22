@@ -27,9 +27,10 @@ export async function DELETE(request: NextRequest) {
     const adminSupabase = getSupabaseAdminClient();
     const userSupabase = getSupabaseServerClient(token);
     
-    // Check if requester is authorized Admin
-    const { data: profile } = await adminSupabase.from('profiles').select('role').eq('id', user.id).single();
+    // Check if requester is authorized Admin or Free plan
+    const { data: profile } = await adminSupabase.from('profiles').select('role, plan').eq('id', user.id).single();
     const isAppAdmin = await checkAdmin(userSupabase, user.id);
+    const isFreePlan = (profile?.plan === 'free' || !profile?.plan) && !isAppAdmin;
 
     // Fetch document metadata using Admin client to bypass RLS for the check
     const { data: doc, error: fetchError } = await adminSupabase.from('documents').select('*').eq('id', id).maybeSingle();
@@ -43,6 +44,12 @@ export async function DELETE(request: NextRequest) {
 
     const isOwner = doc.user_id === user.id;
     const isFailedNode = doc.status === 'failed';
+
+    if (isFreePlan && !isFailedNode) {
+      return NextResponse.json({
+        error: 'Free plan curriculum documents are permanent and non-deletable (up to 2 documents, max 100 pages each). Upgrade to Pro to manage and delete custom documents.'
+      }, { status: 403 });
+    }
 
     // Permission Logic: Only Founder can delete healthy nodes. Users can only delete their own failed nodes.
     if (!isAppAdmin && !(isOwner && isFailedNode)) {

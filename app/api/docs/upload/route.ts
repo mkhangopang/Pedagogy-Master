@@ -61,6 +61,25 @@ export async function POST(req: NextRequest) {
     }
 
     const supabase = getSupabaseServerClient(token);
+    const { data: profile } = await supabase.from('profiles').select('role, plan').eq('id', user.id).maybeSingle();
+    const isFreePlan = (profile?.plan === 'free' || !profile?.plan) && profile?.role !== 'app_admin';
+
+    if (isFreePlan) {
+      const { count } = await supabase.from('documents').select('*', { count: 'exact', head: true }).eq('user_id', user.id);
+      if (typeof count === 'number' && count >= 2) {
+        return NextResponse.json({
+          error: 'Free plan is restricted to 2 permanent curriculum documents. Upgrade to Pro to manage up to 500 documents.'
+        }, { status: 429 });
+      }
+
+      const estimatedPages = Math.ceil((extractedText || '').length / 2500);
+      if (estimatedPages > 100 || (body.pageCount && body.pageCount > 100)) {
+        return NextResponse.json({
+          error: 'Free plan documents are limited to up to 100 pages each. Upgrade to Pro for 1000+ pages.'
+        }, { status: 400 });
+      }
+    }
+
     // De-select old context
     await supabase.from('documents').update({ is_selected: false }).eq('user_id', user.id);
 

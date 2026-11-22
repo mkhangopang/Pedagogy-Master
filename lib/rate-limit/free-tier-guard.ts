@@ -18,7 +18,7 @@ export interface AiQuotaStatus {
 }
 
 export const FREE_DAILY_AI_LIMIT = parseInt(
-  process.env.FREE_DAILY_AI_LIMIT || process.env.DAILY_USER_AI_LIMIT || '25',
+  process.env.FREE_DAILY_AI_LIMIT || process.env.DAILY_USER_AI_LIMIT || '12',
   10
 );
 export const PAID_DAILY_AI_LIMIT = parseInt(
