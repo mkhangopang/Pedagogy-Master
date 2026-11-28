@@ -33,15 +33,41 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Identity node validation failed. Please sign in again.' }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { name, contentType, extractedText } = body;
-
-    if (!name || !contentType) {
-      return NextResponse.json({ error: 'Metadata missing' }, { status: 400 });
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 });
     }
 
-    // FIX-BUG-17: Sanitize name to prevent XSS
-    const safeName = name.replace(/<[^>]*>/g, '').substring(0, 255).trim();
+    const rawName = body.name;
+    const rawContentType = body.contentType;
+    const rawExtractedText = body.extractedText;
+    const rawPageCount = body.pageCount;
+
+    if (typeof rawName !== 'string' || typeof rawContentType !== 'string' || !rawName.trim() || !rawContentType.trim()) {
+      return NextResponse.json({ error: 'Document name and contentType must be non-empty strings' }, { status: 400 });
+    }
+
+    const ALLOWED_MIME_TYPES = new Set([
+      'application/pdf',
+      'text/plain',
+      'text/markdown',
+      'text/csv',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/msword',
+    ]);
+    const normalizedContentType = rawContentType.split(';')[0].trim().toLowerCase();
+    if (!ALLOWED_MIME_TYPES.has(normalizedContentType)) {
+      return NextResponse.json({ error: 'Unsupported document type. Supported: PDF, TXT, Markdown, DOCX.' }, { status: 400 });
+    }
+
+    const extractedText = typeof rawExtractedText === 'string' ? rawExtractedText.slice(0, 2_500_000) : '';
+    const pageCount = typeof rawPageCount === 'number' && Number.isFinite(rawPageCount) && rawPageCount > 0 ? Math.floor(rawPageCount) : 0;
+
+    // Sanitize name to prevent XSS and invalid path characters
+    const safeName = rawName.replace(/<[^>]*>/g, '').substring(0, 255).trim();
+    if (!safeName) {
+      return NextResponse.json({ error: 'Valid document name is required' }, { status: 400 });
+    }
     const documentId = crypto.randomUUID();
     const cleanFileName = safeName.replace(/[^a-zA-Z0-9.-]/g, '_');
 
@@ -53,7 +79,7 @@ export async function POST(req: NextRequest) {
       const command = new PutObjectCommand({
         Bucket: R2_BUCKET,
         Key: r2Key,
-        ContentType: contentType,
+        ContentType: normalizedContentType,
       });
       uploadUrl = await getSignedUrl(r2Client, command, { expiresIn: 900 });
     } else {
@@ -72,8 +98,8 @@ export async function POST(req: NextRequest) {
         }, { status: 429 });
       }
 
-      const estimatedPages = Math.ceil((extractedText || '').length / 2500);
-      if (estimatedPages > 100 || (body.pageCount && body.pageCount > 100)) {
+      const estimatedPages = Math.ceil(extractedText.length / 2500);
+      if (estimatedPages > 100 || pageCount > 100) {
         return NextResponse.json({
           error: 'Free plan documents are limited to up to 100 pages each. Upgrade to Pro for 1000+ pages.'
         }, { status: 400 });
@@ -89,13 +115,13 @@ export async function POST(req: NextRequest) {
       name: safeName,
       file_path: r2Key,
       status: 'pending',
-      mime_type: contentType,
+      mime_type: normalizedContentType,
       subject: 'Detecting...',
       grade_level: 'Auto',
       is_selected: true,
       document_summary: 'Binary payload streaming...',
       rag_indexed: false,
-      extracted_text: extractedText || "",
+      extracted_text: extractedText,
       is_approved: false,
       version: 1
     }).select().single();

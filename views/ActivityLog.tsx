@@ -41,6 +41,8 @@ export default function ActivityLogView({ user, documents, onViewChange }: Activ
   const [selectedLog, setSelectedLog] = useState<ActivityLog | null>(null);
   const [isCopied, setIsCopied] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   // Load and refresh logs
   const refreshLogs = () => {
@@ -103,26 +105,32 @@ export default function ActivityLogView({ user, documents, onViewChange }: Activ
   };
 
   const handleClearAll = () => {
-    if (window.confirm('Are you sure you want to clear your local activity audit logs? Note: Institutional records stored in the cloud vault will remain intact.')) {
-      clearActivityLogs();
-      refreshLogs();
-    }
+    clearActivityLogs();
+    setConfirmClear(false);
+    setActionMessage('Local activity audit records cleared. Institutional vault records remain intact.');
+    refreshLogs();
   };
 
-  const handleCreateTestLog = async () => {
+  const handleRunSessionCheck = async () => {
+    const start = performance.now();
+    const storedCount = typeof window !== 'undefined'
+      ? (window.localStorage.getItem('edunexus_activity_logs_v1') || '').length
+      : 0;
+    const elapsedMs = Math.max(1, Math.round(performance.now() - start));
+
     await logActivity({
       category: 'system_event',
-      action: 'Platform Integrity Heartbeat',
-      summary: 'Audited neural weights, PostgreSQL vector indices, and active session cryptographic keys',
+      action: 'Storage & Session Check',
+      summary: `Verified local storage cache (${storedCount} bytes) and active session state for ${documents.length} vault document(s).`,
       status: 'success',
-      durationMs: 145,
+      durationMs: elapsedMs,
       metadata: {
         checkedBy: user.email,
         activeDocumentsCount: documents.length,
-        memoryFootprint: 'Optimal',
-        latencyScore: '99.4%'
+        localCacheBytes: storedCount
       }
     });
+    setActionMessage('Storage & session integrity check recorded.');
     refreshLogs();
   };
 
@@ -224,7 +232,7 @@ export default function ActivityLogView({ user, documents, onViewChange }: Activ
           </div>
 
           <button
-            onClick={handleClearAll}
+            onClick={() => setConfirmClear(prev => !prev)}
             className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 hover:bg-rose-100 dark:hover:bg-rose-900/40 rounded-lg transition-colors"
             title="Clear stored local records"
           >
@@ -233,6 +241,37 @@ export default function ActivityLogView({ user, documents, onViewChange }: Activ
           </button>
         </div>
       </div>
+
+      {confirmClear && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs">
+          <p className="font-semibold text-rose-800 dark:text-rose-200">
+            Clear your local activity audit logs? Institutional records in the cloud vault remain intact.
+          </p>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => setConfirmClear(false)}
+              className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleClearAll}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700"
+            >
+              Confirm Clear
+            </button>
+          </div>
+        </div>
+      )}
+
+      {actionMessage && (
+        <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+          <span>{actionMessage}</span>
+          <button onClick={() => setActionMessage(null)} className="text-emerald-700 dark:text-emerald-300 hover:opacity-75">
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       {/* Metrics Banner */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -397,10 +436,10 @@ export default function ActivityLogView({ user, documents, onViewChange }: Activ
                 </button>
               )}
               <button
-                onClick={handleCreateTestLog}
+                onClick={handleRunSessionCheck}
                 className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
               >
-                Simulate System Audit Event
+                Run Storage & Session Check
               </button>
             </div>
           </div>

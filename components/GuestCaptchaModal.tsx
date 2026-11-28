@@ -165,7 +165,7 @@ export const GuestCaptchaModal: React.FC<GuestCaptchaModalProps> = ({
           <div className="flex items-start gap-2 text-slate-600 dark:text-slate-300">
             <Lock size={14} className="text-slate-500 dark:text-slate-400 shrink-0 mt-0.5" />
             <span>
-              Free Account unlocks 25 runs/day, PDF Vault uploads &amp; Urdu/Sindhi exports
+              Free Account unlocks 12 runs/day, 2 permanent PDFs &amp; Urdu/Sindhi exports
             </span>
           </div>
         </div>
@@ -265,7 +265,7 @@ export const GuestCaptchaModal: React.FC<GuestCaptchaModalProps> = ({
             }}
             className="text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:underline"
           >
-            Want unlimited Vault &amp; 25 daily runs? Create Free Account
+            Want permanent PDF Vault &amp; 12 daily runs? Create Free Account
           </button>
         </div>
       </div>

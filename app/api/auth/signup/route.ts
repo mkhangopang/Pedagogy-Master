@@ -143,17 +143,27 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const postRetryMsg = String((authError as any)?.message || (authError as any)?.msg || '').toLowerCase();
+    const postRetryStatus = Number((authError as any)?.status || 0);
+    const postRetryCode = String((authError as any)?.code || '').toLowerCase();
+
     // Resilience Fallback: If standard SMTP confirmation mail fails (e.g. Supabase free-tier 3/hr limit or provider delay)
-    // and service role key is available, auto-create the confirmed user directly so sign-up succeeds seamlessly.
+    // and service role key is available, auto-create the confirmed user directly so sign-up succeeds seamlessly
+    // for all legitimate public email providers (Gmail, Yahoo, Outlook, Duck, iCloud, custom domains).
     if (
       authError &&
       process.env.SUPABASE_SERVICE_ROLE_KEY &&
-      !errMsg.includes('already registered') &&
-      (authError as any)?.code !== 'user_already_exists' &&
-      ((authError as any)?.status >= 500 ||
-        errMsg.includes('error sending confirmation') ||
-        errMsg.includes('confirmation mail') ||
-        errMsg.includes('over_email_send_rate_limit'))
+      !postRetryMsg.includes('already registered') &&
+      postRetryCode !== 'user_already_exists' &&
+      (postRetryStatus >= 500 ||
+        postRetryStatus === 429 ||
+        postRetryCode === 'over_email_send_rate_limit' ||
+        postRetryMsg.includes('error sending confirmation') ||
+        postRetryMsg.includes('error sending email') ||
+        postRetryMsg.includes('confirmation mail') ||
+        postRetryMsg.includes('email rate limit') ||
+        postRetryMsg.includes('over_email_send_rate_limit') ||
+        postRetryMsg.includes('rate limit'))
     ) {
       try {
         const admin = getSupabaseAdminClient();

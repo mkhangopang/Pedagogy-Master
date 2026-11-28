@@ -1,23 +1,36 @@
-import { GoogleGenAI, Modality } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
+import { resolveApiKey } from "../../env-server";
 
 /**
- * NEURAL GEMINI ADAPTER (v51.0)
+ * NEURAL GEMINI ADAPTER
  * Optimized for Recursive Synthesis and Massive Multi-Grade Curriculum Artifacts.
  */
 export async function callGemini(
   fullPrompt: string, 
   history: any[], 
   systemInstruction: string, 
-  hasDocuments: boolean = false,
+  _hasDocuments: boolean = false,
   docParts: any[] = [],
   forceImageModel: boolean = false
 ): Promise<{ text?: string; imageUrl?: string; groundingMetadata?: any }> {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const apiKey = resolveApiKey();
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY not configured (server-side only)');
+  }
+
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
   
   // 1. Vision Node
   if (forceImageModel || systemInstruction.includes('IMAGE_GENERATION_MODE')) {
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash-image',
+      model: 'gemini-3.1-flash-lite-image',
       contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
       config: { imageConfig: { aspectRatio: "1:1" } }
     });
@@ -26,8 +39,8 @@ export async function callGemini(
     throw new Error("Vision node failed.");
   }
 
-  // 2. Reasoning Node with Max Output Scaling
-  const executeWithModel = async (modelName: string) => {
+  // 2. Reasoning Node with ThinkingLevel scaling
+  const executeWithModel = async (modelName: string, level: ThinkingLevel) => {
     const contents: any[] = [];
     history.slice(-4).forEach(h => {
       contents.push({ role: h.role === 'user' ? 'user' : 'model', parts: [{ text: h.content }] });
@@ -40,26 +53,23 @@ export async function callGemini(
     parts.push({ text: fullPrompt });
     contents.push({ role: 'user', parts });
 
-    // Check for massive tasks based on structural keywords rather than specific subjects
-    const isMassiveTask = fullPrompt.includes('CURRICULUM') && (fullPrompt.includes('SINDH') || fullPrompt.includes('FEDERAL') || fullPrompt.includes('MASTER MD'));
-    
     return await ai.models.generateContent({
       model: modelName,
       contents,
       config: {
         systemInstruction: systemInstruction || "You are a world-class pedagogy master.",
-        temperature: isMassiveTask ? 0.1 : 0.7,
-        maxOutputTokens: 8192, 
-        thinkingConfig: { 
-          thinkingBudget: isMassiveTask ? 4096 : 2048 
+        maxOutputTokens: 8192,
+        thinkingConfig: {
+          thinkingLevel: level,
         }
       }
     });
   };
 
   const isComplex = fullPrompt.includes('LESSON PLAN') || fullPrompt.includes('CURRICULUM') || fullPrompt.length > 5000;
-  
-  const model = isComplex ? 'gemini-3-pro-preview' : 'gemini-3-flash-preview';
-  const response = await executeWithModel(model);
+  const response = await executeWithModel(
+    'gemini-4-hydrogen',
+    isComplex ? ThinkingLevel.HIGH : ThinkingLevel.LOW
+  );
   return { text: response.text || "Synthesis complete.", groundingMetadata: response.candidates?.[0]?.groundingMetadata };
 }

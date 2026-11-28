@@ -362,11 +362,11 @@ export default function App() {
     Promise.all([getOrCreateProfile(userId, email), quotaPromise]).then(([profile, qData]) => {
       if (profile) {
         let dailyUsed = profile.queries_used || 0;
-        let dailyLimit = profile.queries_limit || 25;
+        let dailyLimit = profile.queries_limit || 12;
 
         if (qData?.quota) {
           dailyUsed = qData.quota.isDeveloper ? 0 : qData.quota.used;
-          dailyLimit = qData.quota.isDeveloper ? 999999 : (qData.quota.limit || 25);
+          dailyLimit = qData.quota.isDeveloper ? 999999 : (qData.quota.limit || 12);
         }
 
         const mappedProfile: UserProfile = {
@@ -512,7 +512,7 @@ export default function App() {
     return () => {
       if (authSubscription) authSubscription.unsubscribe();
     };
-  }, [fetchAppData, isViewHydrated]);
+  }, [fetchAppData, isViewHydrated, clearGuestSession]);
 
   // Only show full-screen auth resolving if the user is trying to view a protected workspace view
   const isProtectedView = currentView !== 'landing' && currentView !== 'login';
@@ -616,7 +616,7 @@ export default function App() {
         role: UserRole.TEACHER,
         plan: SubscriptionPlan.FREE,
         queriesUsed: 0,
-        queriesLimit: 30,
+        queriesLimit: 12,
         generationCount: 0,
         successRate: 0,
       });

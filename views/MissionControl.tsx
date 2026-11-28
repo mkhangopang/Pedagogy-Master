@@ -8,10 +8,19 @@ import {
   Filter, MoreVertical, Key, Database,
   Wallet, ShieldCheck, Clock, RefreshCcw,
   Scale, Eye, UserCircle, Building,
-  BarChart3, ThumbsUp, ThumbsDown, MessageSquare, Languages, Bell
+  BarChart3, ThumbsUp, ThumbsDown, MessageSquare, Languages, Bell, X
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { UserProfile, SubscriptionPlan, UserRole, StakeholderRole } from '../types';
+
+interface PendingAdminAction {
+  type: 'plan' | 'stakeholder';
+  userId: string;
+  email: string;
+  plan?: SubscriptionPlan;
+  stakeholderRole?: StakeholderRole | null;
+  label: string;
+}
 
 const MissionControl: React.FC = () => {
   const [users, setUsers] = useState<any[]>([]);
@@ -19,6 +28,8 @@ const MissionControl: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [stats, setStats] = useState({ totalUsers: 0, proUsers: 0, revenueEst: 0 });
   const [isUpdating, setIsUpdating] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingAdminAction | null>(null);
+  const [statusBanner, setStatusBanner] = useState<{ type: 'error' | 'success'; message: string } | null>(null);
   const [activeTab, setActiveTab] = useState<'users' | 'analytics' | 'recipe'>('users');
   const [recipeData, setRecipeData] = useState<{ sqlSchema: string, masterPrompt: string } | null>(null);
   const [loadingRecipe, setLoadingRecipe] = useState(false);
@@ -52,6 +63,7 @@ const MissionControl: React.FC = () => {
   const fetchRecipe = async () => {
     if (recipeData) return;
     setLoadingRecipe(true);
+    setStatusBanner(null);
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
@@ -62,10 +74,11 @@ const MissionControl: React.FC = () => {
         const data = await res.json();
         setRecipeData(data);
       } else {
-        alert('Failed to fetch founder secrets.');
+        setStatusBanner({ type: 'error', message: 'Failed to load App Recipe.' });
       }
     } catch (e) {
       console.error(e);
+      setStatusBanner({ type: 'error', message: 'Unable to reach App Recipe endpoint.' });
     } finally {
       setLoadingRecipe(false);
     }
@@ -100,49 +113,56 @@ const MissionControl: React.FC = () => {
     }
   };
 
-  const handleUpdateRole = async (userId: string, updates: any) => {
+  const handleUpdateRole = async (userId: string, payload: { plan?: SubscriptionPlan; stakeholder_role?: StakeholderRole | null; resetUsage?: boolean }) => {
     setIsUpdating(userId);
+    setStatusBanner(null);
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update(updates)
-        .eq('id', userId);
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/admin/users/update', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token}`,
+        },
+        body: JSON.stringify({ userId, ...payload }),
+      });
 
-      if (!error) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
         await fetchAdminData();
+        setStatusBanner({ type: 'success', message: 'User permissions updated successfully.' });
       } else {
-        alert("Authorization Fault: " + error.message);
+        setStatusBanner({ type: 'error', message: `Authorization Fault: ${data.error || 'Update refused.'}` });
       }
+    } catch (err: any) {
+      setStatusBanner({ type: 'error', message: err?.message || 'Unable to update user.' });
     } finally {
       setIsUpdating(null);
+      setPendingAction(null);
     }
   };
 
-  const handleManualUpgrade = async (userId: string, plan: SubscriptionPlan) => {
-    const confirmMsg = plan === SubscriptionPlan.FREE 
-      ? "REVOKE ACCESS: Return node to limited free tier?" 
-      : `AUTHORIZATION: Upgrade node to ${plan.toUpperCase()}?`;
-      
-    if (!window.confirm(confirmMsg)) return;
-    
-    await handleUpdateRole(userId, { 
-      plan, 
-      queries_limit: plan === 'pro' ? 1000 : plan === 'enterprise' ? 999999 : 30,
-      queries_used: 0 
+  const requestPlanChange = (user: any, plan: SubscriptionPlan) => {
+    setPendingAction({
+      type: 'plan',
+      userId: user.id,
+      email: user.email,
+      plan,
+      label: plan === SubscriptionPlan.FREE
+        ? `Return ${user.email} to Free tier (12 runs/day)?`
+        : `Upgrade ${user.email} to ${plan.toUpperCase()} tier?`,
     });
   };
 
-  const handleStakeholderAssign = async (userId: string, sRole: StakeholderRole | null) => {
-    const confirmMsg = !sRole 
-      ? "DE-CLASSIFY: Remove stakeholder privileges?" 
-      : `ELEVATION: Assign ${sRole.toUpperCase()} credentials to this identity?`;
-
-    if (!window.confirm(confirmMsg)) return;
-
-    await handleUpdateRole(userId, { 
-      stakeholder_role: sRole,
-      plan: sRole ? SubscriptionPlan.ENTERPRISE : (users.find(u => u.id === userId)?.plan || SubscriptionPlan.FREE),
-      queries_limit: sRole ? 999999 : 30
+  const requestStakeholderChange = (user: any, sRole: StakeholderRole | null) => {
+    setPendingAction({
+      type: 'stakeholder',
+      userId: user.id,
+      email: user.email,
+      stakeholderRole: sRole,
+      label: !sRole
+        ? `Remove stakeholder privileges from ${user.email}?`
+        : `Assign ${sRole.toUpperCase()} credentials to ${user.email}?`,
     });
   };
 
@@ -189,6 +209,49 @@ const MissionControl: React.FC = () => {
         </div>
       </header>
 
+      {statusBanner && (
+        <div className={`mx-4 md:mx-0 p-4 rounded-2xl border flex items-center justify-between gap-3 text-xs font-semibold ${
+          statusBanner.type === 'error'
+            ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+            : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+        }`}>
+          <span>{statusBanner.message}</span>
+          <button type="button" onClick={() => setStatusBanner(null)} className="p-1 opacity-70 hover:opacity-100" aria-label="Dismiss notice">
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
+      {pendingAction && (
+        <div className="mx-4 md:mx-0 p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <span className="font-bold text-indigo-900 dark:text-indigo-100">{pendingAction.label}</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={isUpdating === pendingAction.userId}
+              onClick={() =>
+                pendingAction.type === 'plan'
+                  ? handleUpdateRole(pendingAction.userId, { plan: pendingAction.plan, resetUsage: true })
+                  : handleUpdateRole(pendingAction.userId, {
+                      stakeholder_role: pendingAction.stakeholderRole,
+                      ...(pendingAction.stakeholderRole ? { plan: SubscriptionPlan.ENTERPRISE } : {}),
+                    })
+              }
+              className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold uppercase tracking-wider text-[10px]"
+            >
+              Confirm
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingAction(null)}
+              className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold uppercase tracking-wider text-[10px]"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
       {activeTab === 'users' ? (
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 px-4 md:px-0">
           <section className="lg:col-span-1 space-y-6">
@@ -199,11 +262,11 @@ const MissionControl: React.FC = () => {
               <div className="space-y-4">
                  <div className="p-4 bg-white/80 dark:bg-slate-900/80 rounded-2xl border border-dashed border-indigo-300 dark:border-indigo-700">
                     <p className="text-[9px] font-bold text-indigo-700 dark:text-indigo-300 uppercase mb-2">High Usage Nodes</p>
-                    {users.filter(u => u.queries_used >= 25 && u.plan === 'free').length > 0 ? (
-                       users.filter(u => u.queries_used >= 25 && u.plan === 'free').slice(0, 3).map(u => (
+                    {users.filter(u => u.queries_used >= 10 && u.plan === 'free').length > 0 ? (
+                       users.filter(u => u.queries_used >= 10 && u.plan === 'free').slice(0, 3).map(u => (
                          <div key={u.id} className="flex items-center justify-between py-2 border-b border-indigo-200 dark:border-indigo-800 last:border-0">
                            <span className="text-[10px] font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[100px]">{u.email}</span>
-                           <button onClick={() => handleManualUpgrade(u.id, SubscriptionPlan.PRO)} className="text-[9px] font-bold text-indigo-700 dark:text-indigo-300 uppercase hover:underline">Activate</button>
+                           <button onClick={() => requestPlanChange(u, SubscriptionPlan.PRO)} className="text-[9px] font-bold text-indigo-700 dark:text-indigo-300 uppercase hover:underline">Activate</button>
                          </div>
                        ))
                     ) : (
@@ -267,15 +330,17 @@ const MissionControl: React.FC = () => {
                                 <div className="flex gap-1.5 justify-end">
                                    <button 
                                      disabled={isUpdating === user.id}
-                                     onClick={() => handleStakeholderAssign(user.id, user.stakeholder_role === StakeholderRole.INST_LEAD ? null : StakeholderRole.INST_LEAD)}
+                                     onClick={() => requestStakeholderChange(user, user.stakeholder_role === StakeholderRole.INST_LEAD ? null : StakeholderRole.INST_LEAD)}
                                      className={`p-1.5 rounded-lg transition-all ${user.stakeholder_role === StakeholderRole.INST_LEAD ? 'bg-purple-600 text-white shadow-md' : 'bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/60'}`}
+                                     title="Toggle Institutional Lens"
                                    >
                                       <Building size={12} />
                                    </button>
                                    <button 
                                      disabled={isUpdating === user.id}
-                                     onClick={() => handleManualUpgrade(user.id, user.plan === 'pro' ? SubscriptionPlan.FREE : SubscriptionPlan.PRO)}
+                                     onClick={() => requestPlanChange(user, user.plan === 'pro' ? SubscriptionPlan.FREE : SubscriptionPlan.PRO)}
                                      className={`p-1.5 rounded-lg transition-all ${user.plan === 'pro' ? 'bg-indigo-600 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300'}`}
+                                     title={user.plan === 'pro' ? 'Set to Free Tier' : 'Upgrade to Pro'}
                                    >
                                       <Zap size={12} />
                                    </button>

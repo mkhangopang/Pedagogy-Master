@@ -33,9 +33,9 @@ export class SynthesizerCore {
     // TIER 1: HIGH-CAPACITY FAST STREAMERS (Low Thinking for Fast TTFT)
     providers.set('gemini-pro', {
       id: 'gemini-pro',
-      name: 'Gemini 4 Argon (Fast Pedagogy)',
+      name: 'Gemini 4 Hydrogen (Pedagogy Master)',
       endpoint: 'native',
-      model: 'gemini-4-argon',
+      model: 'gemini-4-hydrogen',
       apiKeyEnv: 'GEMINI_API_KEY',
       maxTokens: 16384,
       thinkingLevel: ThinkingLevel.LOW,
@@ -74,12 +74,12 @@ export class SynthesizerCore {
     // TIER 2: ULTRA-LOW-LATENCY PRODUCTION ENGINES (<400ms TTFT)
     providers.set('gemini-flash', {
       id: 'gemini-flash',
-      name: 'Gemini 3.8 Flash',
+      name: 'Gemini 4 Hydrogen Fast',
       endpoint: 'native',
-      model: 'gemini-3.8-flash',
+      model: 'gemini-4-hydrogen',
       apiKeyEnv: 'GEMINI_API_KEY',
       maxTokens: 16384,
-      thinkingLevel: ThinkingLevel.MINIMAL,
+      thinkingLevel: ThinkingLevel.LOW,
       rpm: 1000,
       rpd: 50000,
       tier: 2,
@@ -140,27 +140,14 @@ export class SynthesizerCore {
       enabled: true
     });
 
-    providers.set('gemini-2.5-flash', {
-      id: 'gemini-2.5-flash',
-      name: 'Gemini 2.5 Flash',
-      endpoint: 'native',
-      model: 'gemini-2.5-flash',
-      apiKeyEnv: 'GEMINI_API_KEY',
-      maxTokens: 8192,
-      rpm: 1000,
-      rpd: 50000,
-      tier: 3,
-      enabled: true
-    });
-
     providers.set('gemini-thinking', {
       id: 'gemini-thinking',
-      name: 'Thinking Grid (Gemini 4 Argon)',
+      name: 'Thinking Grid (Gemini 4 Hydrogen)',
       endpoint: 'native',
-      model: 'gemini-4-argon',
+      model: 'gemini-4-hydrogen',
       apiKeyEnv: 'GEMINI_API_KEY',
       maxTokens: 32768,
-      thinkingLevel: ThinkingLevel.LOW,
+      thinkingLevel: ThinkingLevel.HIGH,
       rpm: 1000,
       rpd: 50000,
       tier: 3,
@@ -215,7 +202,7 @@ export class SynthesizerCore {
     console.log("⚡ [Grid] All nodes re-initialized for synthesis.");
   }
 
-  public async *synthesizeStream(prompt: string, options: any = {}): AsyncGenerator<string> {
+  public async *synthesizeStream(prompt: string, options: any = {}, _realigned = false): AsyncGenerator<string> {
     const now = Date.now();
     const history = options.history || [];
     const systemPrompt = options.systemPrompt || "You are a world-class pedagogy master.";
@@ -236,10 +223,10 @@ export class SynthesizerCore {
         return ((idxA + offset) % allEnabled.length) - ((idxB + offset) % allEnabled.length);
       });
 
-    if (candidates.length === 0) {
+    if (candidates.length === 0 && !_realigned) {
       console.warn("⚠️ [Grid Stream] All nodes temporarily marked saturated. Emergency realignment initiated.");
       this.realignGrid();
-      yield* this.synthesizeStream(prompt, options);
+      yield* this.synthesizeStream(prompt, options, true);
       return;
     }
 
@@ -260,7 +247,11 @@ export class SynthesizerCore {
         hasAnyKey = true;
 
         if (provider.endpoint === 'native') {
-          const ai = new GoogleGenAI({ apiKey });
+          const ai = new GoogleGenAI({
+            apiKey,
+            httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+          });
+          const isGemini4 = provider.model.startsWith('gemini-4-');
           const feedbackStream = await ai.models.generateContentStream({
             model: provider.model,
             contents: [
@@ -269,7 +260,7 @@ export class SynthesizerCore {
             ],
             config: { 
               systemInstruction: systemPrompt,
-              temperature: 0.1,
+              ...(isGemini4 ? {} : { temperature: 0.1 }),
               maxOutputTokens: provider.maxTokens,
               thinkingConfig: provider.thinkingLevel ? { thinkingLevel: provider.thinkingLevel } : undefined
             }
@@ -340,16 +331,19 @@ export class SynthesizerCore {
       const apiKey = resolveApiKey();
       if (apiKey) {
         hasAnyKey = true;
-        const ai = new GoogleGenAI({ apiKey });
+        const ai = new GoogleGenAI({
+          apiKey,
+          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+        });
         const fallbackStream = await ai.models.generateContentStream({
-          model: 'gemini-3.6-flash',
+          model: 'gemini-3.1-flash-lite',
           contents: [
             ...history.map((h: any) => ({ role: h.role === 'user' ? 'user' : 'model', parts: [{ text: h.content }] })),
             { role: 'user', parts: [{ text: prompt }] }
           ],
           config: {
             systemInstruction: systemPrompt,
-            temperature: 0.2
+            thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
           }
         });
         for await (const chunk of fallbackStream) {
@@ -367,7 +361,7 @@ export class SynthesizerCore {
     }
   }
 
-  public async synthesize(prompt: string, options: any = {}): Promise<any> {
+  public async synthesize(prompt: string, options: any = {}, _realigned = false): Promise<any> {
     const now = Date.now();
     const history = options.history || [];
     const systemPrompt = options.systemPrompt || "You are a world-class pedagogy master.";
@@ -390,10 +384,10 @@ export class SynthesizerCore {
         return ((idxA + offset) % allEnabled.length) - ((idxB + offset) % allEnabled.length);
       });
 
-    if (candidates.length === 0) {
+    if (candidates.length === 0 && !_realigned) {
       console.warn("⚠️ [Grid] All nodes temporarily saturated. Emergency realignment.");
       this.realignGrid();
-      return this.synthesize(prompt, options);
+      return this.synthesize(prompt, options, true);
     }
 
     for (const provider of candidates) {
@@ -411,7 +405,11 @@ export class SynthesizerCore {
         if (!apiKey) continue;
 
         if (provider.endpoint === 'native') {
-          const ai = new GoogleGenAI({ apiKey });
+          const ai = new GoogleGenAI({
+            apiKey,
+            httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+          });
+          const isGemini4 = provider.model.startsWith('gemini-4-');
           const res = await ai.models.generateContent({
             model: provider.model,
             contents: [
@@ -420,7 +418,7 @@ export class SynthesizerCore {
             ],
             config: { 
               systemInstruction: systemPrompt,
-              temperature: 0.1,
+              ...(isGemini4 ? {} : { temperature: 0.1 }),
               maxOutputTokens: provider.maxTokens,
               thinkingConfig: provider.thinkingLevel ? { thinkingLevel: provider.thinkingLevel } : undefined
             }
@@ -459,19 +457,22 @@ export class SynthesizerCore {
     try {
       const apiKey = resolveApiKey();
       if (apiKey) {
-        const ai = new GoogleGenAI({ apiKey });
+        const ai = new GoogleGenAI({
+          apiKey,
+          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+        });
         const res = await ai.models.generateContent({
-          model: 'gemini-3.6-flash',
+          model: 'gemini-3.1-flash-lite',
           contents: [
             ...history.map((h: any) => ({ role: h.role === 'user' ? 'user' : 'model', parts: [{ text: h.content }] })),
             { role: 'user', parts: [{ text: prompt }] }
           ],
           config: {
             systemInstruction: systemPrompt,
-            temperature: 0.2
+            thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
           }
         });
-        return { text: res.text || '', provider: 'Gemini 3.6 Flash (Direct Fallback)' };
+        return { text: res.text || '', provider: 'Gemini 3.1 Flash-Lite (Direct Fallback)' };
       }
     } catch (e: any) {
       console.error("Critical emergency synthesis error:", e);

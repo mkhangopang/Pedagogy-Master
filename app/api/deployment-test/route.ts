@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
     }
 
     const results: TestResult[] = [];
-    const apiKey = (process.env.API_KEY || '').trim();
+    const apiKey = resolveApiKey();
 
     const envCheck = {
       supabaseUrl: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -45,9 +45,9 @@ export async function GET(request: NextRequest) {
       status: (envCheck.supabaseUrl && envCheck.supabaseKey && envCheck.geminiKey) ? 'pass' : 'fail',
       message: envCheck.geminiKey 
         ? 'Critical environment variables detected.' 
-        : 'AI API Key missing (Checked process.env.API_KEY).',
+        : 'AI API Key missing (Checked GEMINI_API_KEY).',
       details: envCheck,
-      fix: !envCheck.geminiKey ? 'Please add API_KEY to your Vercel Environment Variables.' : undefined
+      fix: !envCheck.geminiKey ? 'Please configure GEMINI_API_KEY in your server environment.' : undefined
     });
 
     if (isR2Configured() && r2Client) {
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
       results.push({ name: 'Supabase Data Plane', status: 'fail', message: e.message });
     }
 
-    if (!apiKey && !resolveApiKey()) {
+    if (!apiKey) {
       results.push({
         name: 'Gemini AI Synthesis Engine',
         status: 'fail',
@@ -86,12 +86,22 @@ export async function GET(request: NextRequest) {
       });
     } else {
       try {
-        const key = apiKey || resolveApiKey();
-        const ai = new GoogleGenAI({ apiKey: key });
-        const response = await ai.models.generateContent({
-          model: 'gemini-3.6-flash',
-          contents: [{ role: 'user', parts: [{ text: 'Ping connectivity test' }] }]
+        const ai = new GoogleGenAI({
+          apiKey,
+          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
         });
+        let response;
+        try {
+          response = await ai.models.generateContent({
+            model: 'gemini-4-hydrogen',
+            contents: [{ role: 'user', parts: [{ text: 'Ping connectivity test' }] }]
+          });
+        } catch {
+          response = await ai.models.generateContent({
+            model: 'gemini-3.1-flash-lite',
+            contents: [{ role: 'user', parts: [{ text: 'Ping connectivity test' }] }]
+          });
+        }
         results.push({
           name: 'Gemini AI Synthesis Engine',
           status: response.text ? 'pass' : 'warning',

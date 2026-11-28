@@ -49,6 +49,7 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
   const [assessmentLoading, setAssessmentLoading] = useState(false);
   const [assessmentSavedId, setAssessmentSavedId] = useState<string | null>(null);
   const [isSpeechDictating, setIsSpeechDictating] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [translationQuota, setTranslationQuota] = useState<TranslationQuotaStatus | null>(null);
 
   const handleSaveAssessment = async (assessment: Assessment) => {
@@ -152,13 +153,12 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
   };
 
   const clearChat = () => {
-    if (window.confirm('Erase current synthesis history?')) {
-      setMessages([]);
-      setActiveTool(null);
-      setCurrentValidation(null);
-      setDiffResults({ below: null, at: null, above: null });
-      setAssessmentResult(null);
-    }
+    setMessages([]);
+    setActiveTool(null);
+    setCurrentValidation(null);
+    setDiffResults({ below: null, at: null, above: null });
+    setAssessmentResult(null);
+    setConfirmClear(false);
   };
 
   const handleDifferentiate = async (level: 'below' | 'at' | 'above') => {
@@ -301,7 +301,7 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
           promptPreview: msgContent.slice(0, 250),
           responseLength: fullContent.length,
           focusedDocId: focusedDocId || undefined,
-          model: 'gemini-3.8-flash'
+          model: 'synthesizer-grid'
         }
       });
       if (!isGuest) {
@@ -410,13 +410,34 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
           <div className="flex items-center gap-2">
             <PedagogyToolbar onToolSelect={handleToolSelect} activeTool={activeTool} />
             <div className="w-px h-6 bg-slate-200 dark:bg-slate-700 mx-2" />
-            <button 
-              onClick={clearChat}
-              className="p-2 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
-              title="Clear Synthesis History"
-            >
-              <Trash2 size={18} />
-            </button>
+            {confirmClear ? (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={clearChat}
+                  className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold uppercase"
+                >
+                  Erase
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(false)}
+                  className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold uppercase"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button 
+                type="button"
+                onClick={() => setConfirmClear(true)}
+                className="p-2 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
+                title="Clear Synthesis History"
+                aria-label="Clear Synthesis History"
+              >
+                <Trash2 size={18} />
+              </button>
+            )}
           </div>
         </div>
 
@@ -500,7 +521,7 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
                 <AlertCircle size={16} className="shrink-0" />
                 <span>
                   {isGuest
-                    ? `Guest preview limit reached (${user.queriesUsed}/${user.queriesLimit}). Create a free educator account for 25 daily runs.`
+                    ? `Guest preview limit reached (${user.queriesUsed}/${user.queriesLimit}). Create a free educator account for 12 daily runs.`
                     : `Daily free synthesis limit reached (${user.queriesUsed}/${user.queriesLimit}). Your quota resets tomorrow (UTC).`}
                 </span>
               </div>

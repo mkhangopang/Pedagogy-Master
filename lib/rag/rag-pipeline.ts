@@ -4,6 +4,15 @@ import { indexDocumentForRAG } from './document-indexer';
 import { generateEmbedding } from './embeddings';
 import { extractSLOCodes, normalizeSLO } from './slo-extractor';
 
+export function sanitizeSearchKeywords(query: string): string[] {
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .map(w => w.replace(/[^a-z0-9-]/gi, ''))
+    .filter(w => w.length > 3)
+    .slice(0, 4);
+}
+
 export interface RAGSearchOptions {
   query: string;
   documentIds?: string[];
@@ -87,8 +96,8 @@ export class RAGPipeline {
       if (extractedCodes.length > 0) {
         sloQuery = sloQuery.in('slo_code', extractedCodes);
       } else {
-        // Match by token keywords
-        const keywords = query.toLowerCase().split(/\s+/).filter(w => w.length > 3).slice(0, 4);
+        // Match by sanitized token keywords (prevents PostgREST .or() filter syntax breakage)
+        const keywords = sanitizeSearchKeywords(query);
         if (keywords.length > 0) {
           const filterStr = keywords.map(k => `slo_full_text.ilike.%${k}%`).join(',');
           sloQuery = sloQuery.or(filterStr).limit(10);

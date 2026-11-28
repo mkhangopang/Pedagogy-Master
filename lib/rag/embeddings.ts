@@ -27,16 +27,16 @@ async function callEmbeddingAPI(
   let result: any;
   try {
     result = await ai.models.embedContent({
-      model: 'text-embedding-004',
+      model: 'gemini-embedding-001',
       contents: texts,
       config: {
         outputDimensionality: 768,
       },
     });
   } catch (err: any) {
-    console.warn(`[Embedding] text-embedding-004 failed (${err.message}), falling back to gemini-embedding-001...`);
+    console.warn(`[Embedding] gemini-embedding-001 failed (${err.message}), falling back to text-embedding-004...`);
     result = await ai.models.embedContent({
-      model: 'gemini-embedding-001',
+      model: 'text-embedding-004',
       contents: texts,
       config: {
         outputDimensionality: 768,
@@ -86,7 +86,14 @@ export async function generateEmbeddingsBatch(
   const apiKey = resolveApiKey();
   if (!apiKey) throw new Error('GEMINI_API_KEY not configured (server-side only)');
 
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
 
   // BUG-01 FIX: Retry up to 3 times before giving up on a batch.
   // On permanent failure, we mark indices as null (caller must skip insertion).

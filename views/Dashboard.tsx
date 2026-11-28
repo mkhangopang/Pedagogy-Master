@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { 
   FileText, Zap, Activity, BookOpen, ArrowRight, Building, 
-  Cloud, CloudOff, Settings, Save, TrendingUp, Loader2, X
+  Cloud, CloudOff, Settings, Save, CheckCircle2, Loader2, X, ShieldCheck
 } from 'lucide-react';
-import { UserProfile, Document, SubscriptionPlan } from '../types';
+import { UserProfile, Document, UserRole } from '../types';
 import { supabase } from '../lib/supabase';
 import { logActivity } from '../lib/activity-logger';
 
@@ -20,20 +20,11 @@ interface DashboardProps {
 }
 
 const Dashboard: React.FC<DashboardProps> = ({ user, documents, health, onCheckHealth, onViewChange, onProfileUpdate, onExitGuest }) => {
-  const [latency, setLatency] = useState('110ms');
   const [isEditingBranding, setIsEditingBranding] = useState(false);
   const [tempWorkspaceName, setTempWorkspaceName] = useState(user.workspaceName || '');
   const [isSavingBranding, setIsSavingBranding] = useState(false);
 
   const brandName = user.workspaceName || 'EduNexus AI';
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const val = Math.floor(Math.random() * (140 - 90) + 90);
-      setLatency(`${val}ms`);
-    }, 5000);
-    return () => clearInterval(interval);
-  }, []);
 
   const handleSaveBranding = async () => {
     setIsSavingBranding(true);
@@ -59,6 +50,14 @@ const Dashboard: React.FC<DashboardProps> = ({ user, documents, health, onCheckH
 
   const displayName = user.isGuest ? 'Guest Preview' : (user.name || user.email.split('@')[0]);
   const isConnected = health.status === 'connected';
+  const readyDocsCount = documents.filter(d => d.status === 'ready').length;
+  const isUnlimited = user.role === UserRole.APP_ADMIN;
+  const remainingRuns = isUnlimited
+    ? '∞'
+    : Math.max(0, (user.queriesLimit || 12) - (user.queriesUsed || 0)).toString();
+  const activeTierLabel = user.isGuest
+    ? 'Guest'
+    : (user.plan || 'free').toUpperCase();
 
   return (
     <div className="space-y-8 md:space-y-12 animate-in fade-in duration-500 pb-20 px-2 md:px-0 text-left">
@@ -116,11 +115,10 @@ const Dashboard: React.FC<DashboardProps> = ({ user, documents, health, onCheckH
       </header>
 
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
-        {/* STAT FIX: Ensure Vault count includes all documents regardless of state */}
-        <StatCard title="Vault" value={documents.length.toString()} icon={<FileText size={18} className="text-indigo-600" />} color="indigo" />
-        <StatCard title="Latency" value={latency} icon={<Activity size={18} className="text-emerald-500" />} color="emerald" />
-        <StatCard title="Sync Rate" value="99.9%" icon={<Zap size={18} className="text-amber-500" />} color="amber" />
-        <StatCard title="Efficiency" value="+85%" icon={<TrendingUp size={18} className="text-purple-600" />} color="purple" />
+        <StatCard title="Vault Documents" value={documents.length.toString()} icon={<FileText size={18} className="text-indigo-600 dark:text-indigo-400" />} color="indigo" />
+        <StatCard title="Indexed Ready" value={readyDocsCount.toString()} icon={<CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400" />} color="emerald" />
+        <StatCard title="Remaining Runs" value={remainingRuns} icon={<Zap size={18} className="text-amber-600 dark:text-amber-400" />} color="amber" />
+        <StatCard title="Plan Tier" value={activeTierLabel} icon={<ShieldCheck size={18} className="text-purple-600 dark:text-purple-400" />} color="purple" />
       </section>
 
       <div className="grid grid-cols-1 gap-6">
@@ -188,7 +186,7 @@ const StatCard = ({ title, value, icon, color }: any) => (
   <div className="bg-white dark:bg-slate-900 p-5 md:p-8 rounded-[1.5rem] md:rounded-[2rem] border border-slate-200 dark:border-slate-800 flex flex-col gap-4 hover:shadow-lg transition-all group">
     <div className={`w-8 h-8 md:w-10 md:h-10 ${STAT_COLOR_MAP[color] || 'bg-slate-100 dark:bg-slate-800'} rounded-lg md:rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform`}>{icon}</div>
     <div>
-      <div className="text-xl md:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tighter">{value}</div>
+      <div className="text-xl md:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tighter tabular-nums">{value}</div>
       <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest">{title}</p>
     </div>
   </div>

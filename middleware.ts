@@ -31,7 +31,10 @@ export const config = {
     '/api/feedback',
     '/api/slo/feedback',
     '/api/auth/reset-password',
+    '/api/auth/signup',
     '/api/docs/upload',
+    '/api/docs/delete',
+    '/api/uploads',
     '/api/docs/process/:path*',
   ],
 };
@@ -40,6 +43,8 @@ interface RateWindow {
   count: number;
   resetAt: number;
 }
+
+const MAX_RATE_LIMIT_ENTRIES = 10_000;
 
 // In-memory store — resets on cold start (DB/KV quota guards enforce persistent daily limits)
 const rateLimitStore = new Map<string, RateWindow>();
@@ -52,8 +57,11 @@ const LIMITS: Record<string, { rpm: number }> = {
   '/api/feedback':            { rpm: 30 },
   '/api/slo/feedback':        { rpm: 15 },
   '/api/docs/upload':         { rpm: 6 },
+  '/api/docs/delete':         { rpm: 10 },
+  '/api/uploads':             { rpm: 6 },
   '/api/docs/process':        { rpm: 4 },
   '/api/auth/reset-password': { rpm: 5 },
+  '/api/auth/signup':         { rpm: 6 },
 };
 
 function getLimitForPath(pathname: string): number {
@@ -81,6 +89,16 @@ export function middleware(req: NextRequest) {
   let window = rateLimitStore.get(key);
 
   if (!window || now > window.resetAt) {
+    if (!window && rateLimitStore.size >= MAX_RATE_LIMIT_ENTRIES) {
+      for (const [k, entry] of rateLimitStore.entries()) {
+        if (now > entry.resetAt) rateLimitStore.delete(k);
+        if (rateLimitStore.size < MAX_RATE_LIMIT_ENTRIES) break;
+      }
+      if (rateLimitStore.size >= MAX_RATE_LIMIT_ENTRIES) {
+        const oldestKey = rateLimitStore.keys().next().value;
+        if (oldestKey) rateLimitStore.delete(oldestKey);
+      }
+    }
     window = { count: 0, resetAt: now + 60_000 };
   }
 

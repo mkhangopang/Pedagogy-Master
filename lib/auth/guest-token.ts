@@ -453,9 +453,9 @@ export async function consumeGuestQuota(params: {
 
 export function buildGuestQuotaExceededMessage(status: GuestQuotaStatus): string {
   if (status.reason === 'guest_ip_limit') {
-    return 'Guest preview limit reached on this network for today. Create a free educator account to unlock 25 daily AI syntheses, PDF uploads, and Urdu/Sindhi translations.';
+    return 'Guest preview limit reached on this network for today. Create a free educator account to unlock 12 daily AI syntheses, 2 permanent PDF uploads, and Urdu/Sindhi translations.';
   }
-  return `You have used all ${status.limit} free guest preview syntheses. Create a free educator account to unlock 25 syntheses/day, Curriculum Vault uploads, and Urdu/Sindhi translations.`;
+  return `You have used all ${status.limit} free guest preview syntheses. Create a free educator account to unlock 12 syntheses/day, 2 permanent Curriculum Vault PDFs, and Urdu/Sindhi translations.`;
 }
 
 export function extractRequestIp(headers: Headers): string {

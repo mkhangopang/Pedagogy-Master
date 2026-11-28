@@ -621,7 +621,7 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
               <div className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-[11px] font-semibold flex items-center justify-between gap-2">
                 <span>
                   {isGuest
-                    ? `Guest preview limit reached (${user.queriesUsed}/${user.queriesLimit}). Create a free account for 25 runs/day.`
+                    ? `Guest preview limit reached (${user.queriesUsed}/${user.queriesLimit}). Create a free account for 12 runs/day.`
                     : `Daily free synthesis limit reached (${user.queriesUsed}/${user.queriesLimit}). Resets tomorrow (UTC).`}
                 </span>
                 <button

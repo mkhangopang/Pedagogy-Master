@@ -10,7 +10,7 @@ import { indexDocumentForRAG } from '../../../../../lib/rag/document-indexer';
 import { IngestionStep } from '../../../../../types';
 import { IngestionQueue } from '../../../../../lib/jobs/ingestion-queue';
 import pdf from 'pdf-parse';
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import OpenAI from 'openai';
 import { createHash } from 'crypto';
 import { resolveApiKey } from '../../../../../lib/env-server';
@@ -25,9 +25,8 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 // ── CONFIG ────────────────────────────────────────────────────────────────────
-const MODEL_PRIMARY  = 'gemini-3.8-flash';
-const MODEL_LITE     = 'gemini-flash-latest';
-const MODEL_FALLBACK = 'gemini-2.5-flash';
+const MODEL_PRIMARY  = 'gemini-4-hydrogen';
+const MODEL_LITE     = 'gemini-3.1-flash-lite';
 
 const CHUNK_SIZE  = 10000;
 const OVERLAP     = 2500;
@@ -660,15 +659,13 @@ async function callAIChain(
   responseMimeType: 'application/json' | 'text/plain' = 'application/json'
 ): Promise<any> {
   const chain = [
-    // PRIMARY: Gemini 3.8 Flash — modern, state-of-the-art document extraction
+    // PRIMARY: Gemini 4 Hydrogen — fast, modern document extraction
     { provider: 'gemini', model: MODEL_PRIMARY, key: geminiKey },
-    // FALLBACK 1: Gemini Flash Latest — high quota, resilient
+    // FALLBACK 1: Gemini 3.1 Flash-Lite — high quota, resilient
     { provider: 'gemini', model: MODEL_LITE, key: geminiKey },
-    // FALLBACK 2: Gemini 2.5 Flash — fast, stable
-    { provider: 'gemini', model: MODEL_FALLBACK, key: geminiKey },
-    // FALLBACK 3: Groq (Llama 3.3 70B) — very fast, high free quota
+    // FALLBACK 2: Groq (Llama 3.3 70B) — very fast, high free quota
     { provider: 'groq', model: 'llama-3.3-70b-versatile', key: process.env.GROQ_API_KEY },
-    // FALLBACK 4: OpenAI mini
+    // FALLBACK 3: OpenAI mini
     { provider: 'openai', model: 'gpt-4o-mini', key: process.env.OPENAI_API_KEY },
   ].filter(link => !!link.key);
 
@@ -694,13 +691,16 @@ async function callAIChain(
               }
             }
           });
+          const isGemini4 = link.model.startsWith('gemini-4-');
           const response = await ai.models.generateContent({
             model: link.model,
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
             config: {
               responseMimeType,
               responseSchema: schema,
-              temperature: 0.1,
+              ...(isGemini4
+                ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+                : { temperature: 0.1 }),
             }
           });
           textResult = response.text || '';
@@ -2527,11 +2527,10 @@ export async function POST(
     }
 
   return NextResponse.json({ success: true });
-} catch (fatal: any) {
-  console.error('[Ingestion] FATAL HANDSHAKE ERROR:', fatal);
-  return NextResponse.json({ 
-    error: 'Neural Grid Handshake Failure', 
-    details: fatal.message || String(fatal) 
-  }, { status: 500 });
-}
+  } catch (fatal: any) {
+    console.error('[Ingestion] FATAL HANDSHAKE ERROR:', fatal);
+    return NextResponse.json({
+      error: 'Neural Grid Handshake Failure'
+    }, { status: 500 });
+  }
 }

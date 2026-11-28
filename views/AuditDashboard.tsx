@@ -20,7 +20,8 @@ const AuditDashboard: React.FC<AuditDashboardProps> = ({ user }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuditing, setIsAuditing] = useState(false);
   const [isGarbageCollecting, setIsGarbageCollecting] = useState(false);
-  const [gcMessage, setGcMessage] = useState<string | null>(null);
+  const [confirmGc, setConfirmGc] = useState(false);
+  const [auditBanner, setAuditBanner] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [auditStep, setAuditStep] = useState('');
   const [showReportModal, setShowReportModal] = useState(false);
 
@@ -55,13 +56,14 @@ const AuditDashboard: React.FC<AuditDashboardProps> = ({ user }) => {
 
   const runFullAudit = async () => {
     setIsAuditing(true);
+    setAuditBanner(null);
     setAuditStep('Handshaking with Cloud Nodes...');
     
     try {
       const { data: { session } } = await supabase.auth.getSession();
       
       if (!session) {
-        alert("Session expired. Please sign in again.");
+        setAuditBanner({ type: 'error', message: 'Session expired. Please sign in again.' });
         setIsAuditing(false);
         return;
       }
@@ -86,15 +88,15 @@ const AuditDashboard: React.FC<AuditDashboardProps> = ({ user }) => {
       setTimeout(() => setIsAuditing(false), 800);
     } catch (err: any) {
       console.error("Audit error:", err);
+      setAuditBanner({ type: 'error', message: err?.message || 'Audit run failed.' });
       setIsAuditing(false);
     }
   };
 
   const runGarbageCollection = async () => {
-    if (!confirm('This will permanently delete corrupted and failed documents to reclaim database space. Proceed?')) return;
-    
+    setConfirmGc(false);
     setIsGarbageCollecting(true);
-    setGcMessage(null);
+    setAuditBanner(null);
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch('/api/admin/garbage-collect', {
@@ -103,14 +105,16 @@ const AuditDashboard: React.FC<AuditDashboardProps> = ({ user }) => {
       });
       const data = await res.json();
       if (res.ok) {
-        setGcMessage(data.message + (data.reclaimed_docs > 0 ? ` (${data.reclaimed_docs} docs reclaimed)` : ''));
-        setTimeout(() => setGcMessage(null), 5000);
+        setAuditBanner({
+          type: 'success',
+          message: data.message + (data.reclaimed_docs > 0 ? ` (${data.reclaimed_docs} docs reclaimed)` : '')
+        });
       } else {
-        alert(data.error);
+        setAuditBanner({ type: 'error', message: data.error || 'Garbage collection refused.' });
       }
     } catch (err) {
       console.error(err);
-      alert('Garbage collection failed.');
+      setAuditBanner({ type: 'error', message: 'Garbage collection failed.' });
     } finally {
       setIsGarbageCollecting(false);
     }
@@ -168,14 +172,13 @@ STATUS: ${report.benchmarks?.infrastructure_health}
         </div>
         <div className="flex gap-3">
           <button 
-            onClick={runGarbageCollection}
+            onClick={() => setConfirmGc(prev => !prev)}
             disabled={isGarbageCollecting}
             className="flex items-center gap-3 px-6 py-4 bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/30 rounded-2xl font-black text-xs uppercase tracking-widest shadow-sm hover:opacity-90 transition-all active:scale-95 disabled:opacity-50"
           >
             {isGarbageCollecting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
             <span className="hidden md:inline">Garbage Collect</span>
           </button>
-          {gcMessage && <div className="absolute top-20 right-4 p-4 bg-emerald-500 text-white rounded-xl shadow-xl z-50 text-sm font-bold animate-in fade-in">{gcMessage}</div>}
           <button 
             onClick={() => setShowReportModal(true)}
             className="flex items-center gap-3 px-6 py-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-sm hover:bg-slate-50 transition-all active:scale-95"
@@ -197,6 +200,39 @@ STATUS: ${report.benchmarks?.infrastructure_health}
           </button>
         </div>
       </header>
+
+      {confirmGc && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs">
+          <span className="font-bold text-rose-800 dark:text-rose-200">
+            Permanently delete corrupted and failed documents to reclaim database space?
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => setConfirmGc(false)}
+              className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={runGarbageCollection}
+              className="px-4 py-2 rounded-xl bg-rose-600 text-white font-bold hover:bg-rose-700"
+            >
+              Confirm Cleanup
+            </button>
+          </div>
+        </div>
+      )}
+
+      {auditBanner && (
+        <div className={`flex items-center justify-between gap-4 p-4 rounded-2xl border text-xs font-bold ${
+          auditBanner.type === 'success'
+            ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-200'
+            : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-200'
+        }`}>
+          <span>{auditBanner.message}</span>
+          <button onClick={() => setAuditBanner(null)} className="hover:opacity-75"><X size={16} /></button>
+        </div>
+      )}
 
       {/* Grid Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -246,12 +282,17 @@ STATUS: ${report.benchmarks?.infrastructure_health}
               <div className="flex items-center justify-between p-5 bg-slate-50 dark:bg-slate-800/70 rounded-2xl border border-slate-200 dark:border-slate-800">
                  <div className="flex items-center gap-3">
                     <Cpu size={18} className="text-purple-600 dark:text-purple-400" />
-                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-700 dark:text-slate-200">Synthesizer Load</span>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-700 dark:text-slate-200">Pedagogical Fidelity</span>
                     <div className="w-24 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden ml-4">
-                       <div className="h-full bg-indigo-500 w-[24%] transition-all duration-1000" />
+                       <div
+                         className="h-full bg-indigo-500 transition-all duration-1000"
+                         style={{ width: `${Math.min(100, Math.max(0, Math.round((report?.benchmarks?.pedagogical_fidelity || 0) * 100)))}%` }}
+                       />
                     </div>
                  </div>
-                 <span className="text-[10px] font-black text-slate-600 dark:text-slate-300 uppercase">Balanced</span>
+                 <span className="text-[10px] font-black text-slate-600 dark:text-slate-300 uppercase tabular-nums">
+                   {report?.benchmarks?.pedagogical_fidelity != null ? `${Math.round(report.benchmarks.pedagogical_fidelity * 100)}%` : 'N/A'}
+                 </span>
               </div>
            </div>
         </section>

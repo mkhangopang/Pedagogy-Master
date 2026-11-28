@@ -18,7 +18,7 @@ export async function callOpenRouter(
   ];
 
   // Using a high-context reasoning model specifically for ingestion
-  const model = hasDocuments ? 'meta-llama/llama-3.3-70b-instruct' : 'google/gemini-2.0-flash-001';
+  const model = hasDocuments ? 'meta-llama/llama-3.3-70b-instruct' : 'google/gemini-2.5-flash';
 
   const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',

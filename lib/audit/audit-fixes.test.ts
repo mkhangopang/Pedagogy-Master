@@ -86,6 +86,9 @@ describe('Critical security and reliability regression suite', () => {
     delete process.env.LS_VARIANT_PRO;
     delete process.env.LS_VARIANT_ENTERPRISE;
     process.env.LEMON_SQUEEZY_WEBHOOK_SECRET = 'test-webhook-secret';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role';
+    const { isSupabaseConfigured } = await import('../../lib/supabase');
+    vi.mocked(isSupabaseConfigured).mockReturnValueOnce(true);
 
     const updateSpy = vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
     mockAdminFrom.mockImplementation((table: string) => {

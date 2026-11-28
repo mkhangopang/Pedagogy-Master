@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            'Daily guest preview allowance reached from this network. Please create a free educator account to continue with 25 daily syntheses.',
+            'Daily guest preview allowance reached from this network. Please create a free educator account to continue with 12 daily syntheses.',
           code: 'QUOTA_EXCEEDED',
           quota,
         },

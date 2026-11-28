@@ -35,7 +35,7 @@ export const paymentService = {
 
     const checkoutUrl = LEMON_SQUEEZY_VARIANTS[plan];
 
-    if (!checkoutUrl) return;
+    if (!checkoutUrl) return { opened: false };
 
     /** 
      * JAZZCASH / LOCAL IMPLEMENTATION LOGIC:
@@ -51,9 +51,9 @@ export const paymentService = {
 
     if (typeof window !== 'undefined' && (window as any).LemonSqueezy) {
       (window as any).LemonSqueezy.Url.Open(checkoutUrl);
-    } else {
-      window.open(checkoutUrl, '_blank');
+      return { opened: true, url: checkoutUrl };
     }
+    return { opened: false, url: checkoutUrl };
   },
 
   /**

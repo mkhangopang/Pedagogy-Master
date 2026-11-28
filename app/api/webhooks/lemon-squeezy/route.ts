@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createHmac, timingSafeEqual } from 'crypto';
-import { getSupabaseAdminClient } from '../../../../lib/supabase';
+import { getSupabaseAdminClient, isSupabaseConfigured } from '../../../../lib/supabase';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const PLAN_LIMITS: Record<string, { plan: string; queriesLimit: number }> = {
-  'pro': { plan: 'pro', queriesLimit: 500 },
-  'enterprise': { plan: 'enterprise', queriesLimit: 99999 }
+  'pro': { plan: 'pro', queriesLimit: 200 },
+  'enterprise': { plan: 'enterprise', queriesLimit: 999999 }
 };
 
 function getVariantToPlanMap(): Record<string, string> {
@@ -51,6 +51,10 @@ export async function POST(req: NextRequest) {
   const eventId = String(event?.meta?.event_id ?? '').trim();
   if (!eventId) {
     return NextResponse.json({ error: 'Missing event_id' }, { status: 400 });
+  }
+
+  if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return NextResponse.json({ error: 'Database configuration missing' }, { status: 503 });
   }
 
   const supabase = getSupabaseAdminClient();
@@ -115,7 +119,7 @@ export async function POST(req: NextRequest) {
           .from('profiles')
           .update({
             plan: 'free',
-            queries_limit: 20,
+            queries_limit: 12,
             subscription_status: 'expired',
             updated_at: new Date().toISOString()
           })

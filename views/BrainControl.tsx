@@ -23,6 +23,7 @@ const BrainControl: React.FC<BrainControlProps> = ({ brain, onUpdate }) => {
   const [isResettingGrid, setIsResettingGrid] = useState(false);
   const [copiedBlueprint, setCopiedBlueprint] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncSuccess, setSyncSuccess] = useState<string | null>(null);
   
   const [jobs, setJobs] = useState<any[]>([]);
 
@@ -62,6 +63,8 @@ const BrainControl: React.FC<BrainControlProps> = ({ brain, onUpdate }) => {
 
   const handleResetGrid = async () => {
     setIsResettingGrid(true);
+    setSyncError(null);
+    setSyncSuccess(null);
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch('/api/ai-reset', {
@@ -75,10 +78,13 @@ const BrainControl: React.FC<BrainControlProps> = ({ brain, onUpdate }) => {
           summary: 'Reset AI provider fallback chains and cached models',
           status: 'success'
         });
-        alert("GRID RE-ALIGNED: All AI nodes have been reset and are ready for synthesis.");
+        setSyncSuccess("GRID RE-ALIGNED: All AI nodes have been reset and are ready for synthesis.");
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setSyncError(err.error || "Failed to reset grid.");
       }
     } catch (e) {
-      alert("Failed to reset grid.");
+      setSyncError("Failed to reset grid.");
     } finally {
       setIsResettingGrid(false);
     }
@@ -133,6 +139,7 @@ const BrainControl: React.FC<BrainControlProps> = ({ brain, onUpdate }) => {
   const handleReloadSchema = async () => {
     setIsResyncing(true);
     setSyncError(null);
+    setSyncSuccess(null);
     try {
       const { error } = await supabase.rpc('reload_schema_cache');
       if (error) throw error;
@@ -142,9 +149,9 @@ const BrainControl: React.FC<BrainControlProps> = ({ brain, onUpdate }) => {
         summary: 'Purged database schema cache via Supabase RPC reload_schema_cache()',
         status: 'success'
       });
-      alert("API Cache purged. All new columns are now visible.");
+      setSyncSuccess("API Cache purged. All new columns are now visible.");
     } catch (e: any) {
-      alert("Grid Refusal: " + e.message);
+      setSyncError("Grid Refusal: " + e.message);
     } finally { setIsResyncing(false); }
   };
 
@@ -171,6 +178,20 @@ const BrainControl: React.FC<BrainControlProps> = ({ brain, onUpdate }) => {
           ))}
         </div>
       </header>
+
+      {syncError && (
+        <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs font-bold text-rose-700 dark:text-rose-200">
+          <div className="flex items-center gap-2"><AlertTriangle size={16} /><span>{syncError}</span></div>
+          <button onClick={() => setSyncError(null)} className="hover:opacity-75"><X size={16} /></button>
+        </div>
+      )}
+
+      {syncSuccess && (
+        <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 text-xs font-bold text-emerald-700 dark:text-emerald-200">
+          <div className="flex items-center gap-2"><CheckCircle2 size={16} /><span>{syncSuccess}</span></div>
+          <button onClick={() => setSyncSuccess(null)} className="hover:opacity-75"><X size={16} /></button>
+        </div>
+      )}
 
       {activeTab === 'prompt' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

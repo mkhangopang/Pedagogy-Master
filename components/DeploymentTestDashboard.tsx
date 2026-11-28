@@ -25,7 +25,7 @@ type TestResponse = {
     readyForProduction: boolean;
   };
   tests: TestResult[];
-  recommendations: string[];
+  recommendations?: string[];
 };
 
 export default function DeploymentTestDashboard() {
@@ -40,6 +40,10 @@ export default function DeploymentTestDashboard() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const token = session?.access_token;
+
+      if (!token) {
+        throw new Error('Please sign in with an administrator account to run system diagnostics.');
+      }
 
       const response = await fetch('/api/deployment-test', {
         headers: {
@@ -86,7 +90,7 @@ ${test.fix ? `**Fix:** ${test.fix}` : ''}
 `).join('\n')}
 
 ## Recommendations
-${testResults.recommendations.map(r => `- ${r}`).join('\n')}
+${(testResults.recommendations || []).length > 0 ? (testResults.recommendations || []).map(r => `- ${r}`).join('\n') : '- All checked infrastructure layers are healthy.'}
 `;
 
     const blob = new Blob([report], { type: 'text/markdown' });
@@ -220,19 +224,21 @@ ${testResults.recommendations.map(r => `- ${r}`).join('\n')}
             </div>
           </div>
 
-          <div className="p-8 bg-slate-800 border border-slate-700 rounded-3xl shadow-lg">
-            <h3 className="text-2xl font-bold mb-6 flex items-center gap-3">
-              📋 Strategic Recommendations
-            </h3>
-            <ul className="space-y-4">
-              {testResults.recommendations.map((rec, index) => (
-                <li key={index} className="flex gap-4 items-start text-slate-300">
-                  <span className="w-1.5 h-1.5 bg-indigo-500 rounded-full mt-2.5 shrink-0" />
-                  <span className="leading-relaxed">{rec}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {(testResults.recommendations?.length ?? 0) > 0 && (
+            <div className="p-8 bg-slate-800 border border-slate-700 rounded-3xl shadow-lg">
+              <h3 className="text-2xl font-bold mb-6 flex items-center gap-3">
+                📋 Strategic Recommendations
+              </h3>
+              <ul className="space-y-4">
+                {(testResults.recommendations || []).map((rec, index) => (
+                  <li key={index} className="flex gap-4 items-start text-slate-300">
+                    <span className="w-1.5 h-1.5 bg-indigo-500 rounded-full mt-2.5 shrink-0" />
+                    <span className="leading-relaxed">{rec}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
 

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSupabaseServerClient } from '../../../../lib/supabase';
-import { createClient } from '@supabase/supabase-js';
+import { getSupabaseAdminClient, getSupabaseServerClient, isSupabaseConfigured } from '../../../../lib/supabase';
 import { isAdminUser } from '../../../../lib/auth/user-role';
 import { UserProfile } from '../../../../types';
 
@@ -9,8 +8,12 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
+    if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return NextResponse.json({ error: 'Database admin service not configured.' }, { status: 503 });
+    }
+
     const authHeader = req.headers.get('Authorization');
-    const token = authHeader?.split(' ')[1];
+    const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const supabase = getSupabaseServerClient(token);
@@ -26,10 +29,7 @@ export async function POST(req: NextRequest) {
 
     // Initialize an admin client that bypasses RLS so we can clean up ANY failed document
     // regardless of which user owns it. We already verified the caller is Founder/Admin.
-    const adminClient = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    );
+    const adminClient = getSupabaseAdminClient();
 
     // Date 1 hour ago
     const oneHourAgo = new Date();

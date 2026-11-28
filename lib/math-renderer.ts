@@ -61,7 +61,7 @@ const mathExtension: any = {
   },
   renderer(token: any) {
     if (token.type === 'text') {
-      return token.text;
+      return escapeRawHtml(token.text || '');
     }
     try {
       const cleanText = token.text
@@ -76,7 +76,7 @@ const mathExtension: any = {
         errorColor: '#f43f5e'
       });
     } catch {
-      return token.text || token.raw;
+      return escapeRawHtml(token.text || token.raw || '');
     }
   }
 };
@@ -155,8 +155,8 @@ export function renderSTEM(text: string): string {
     processed = processed.replace(/\$(\d+\s*[-–—to]+\s*\d+)\$/g, '$1');
 
     // 4. Clean relational comparison symbols: e.g. $<, >, =$ or $<>$
-    processed = processed.replace(/\$([<>=,\s]+)\$/g, (_m, s) => s.trim());
-    processed = processed.replace(/\$(\\langle\s*,\s*\\rangle)\$/g, '<, >');
+    processed = processed.replace(/\$([<>=,\s]+)\$/g, (_m, s) => escapeRawHtml(s.trim()));
+    processed = processed.replace(/\$(\\langle\s*,\s*\\rangle)\$/g, '&lt;, &gt;');
 
     // 5. Restore literal dollar signs
     processed = processed.replace(/___ESC_DOLLAR___/g, '$');

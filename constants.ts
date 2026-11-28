@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   role                 text NOT NULL DEFAULT 'teacher',
   plan                 text NOT NULL DEFAULT 'free',
   queries_used         int  NOT NULL DEFAULT 0,
-  queries_limit        int  NOT NULL DEFAULT 25,
+  queries_limit        int  NOT NULL DEFAULT 12,
   generation_count     int  NOT NULL DEFAULT 0,
   success_rate         float DEFAULT 0,
   onboarding_completed boolean NOT NULL DEFAULT false,
@@ -176,7 +176,7 @@ BEGIN
     user_name,
     CASE WHEN is_admin THEN 'app_admin' ELSE 'teacher' END,
     CASE WHEN is_admin THEN 'enterprise' ELSE 'free' END,
-    CASE WHEN is_admin THEN 999999 ELSE 25 END
+    CASE WHEN is_admin THEN 999999 ELSE 12 END
   )
   ON CONFLICT (id) DO UPDATE SET
     email = EXCLUDED.email,

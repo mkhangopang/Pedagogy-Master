@@ -259,7 +259,7 @@ async function generateWithGeminiFallbackChain(
     throw new Error('No Gemini API key configured on server.');
   }
 
-  const modelCandidates = ['gemini-4-hydrogen', 'gemini-2.5-flash'] as const;
+  const modelCandidates = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'] as const;
   let lastError: unknown = null;
 
   for (const apiKey of keyPool.slice(0, 2)) {

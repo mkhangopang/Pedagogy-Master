@@ -79,11 +79,19 @@ export function isRetryableAuthError(err: unknown): boolean {
   if (!err) return false;
   const name = extractName(err);
   const status = extractStatus(err);
+  const code = extractCode(err);
   const raw = extractRawString(err);
   const lower = raw.toLowerCase();
 
   if (name === 'AuthRetryableFetchError' || name === 'AuthUnknownError') return true;
-  if (status === 0 || (status !== undefined && status >= 500)) return true;
+  if (status === 0 || status === 429 || (status !== undefined && status >= 500)) return true;
+  if (
+    code === 'over_email_send_rate_limit' ||
+    code === 'over_request_rate_limit' ||
+    code === 'unexpected_failure'
+  ) {
+    return true;
+  }
   if (!raw && typeof err === 'object') return true;
   if (
     lower.includes('failed to fetch') ||
@@ -92,8 +100,11 @@ export function isRetryableAuthError(err: unknown): boolean {
     lower.includes('load failed') ||
     lower.includes('fetch') ||
     lower.includes('error sending confirmation') ||
+    lower.includes('error sending email') ||
     lower.includes('confirmation mail') ||
-    lower.includes('over_email_send_rate_limit')
+    lower.includes('email rate limit') ||
+    lower.includes('over_email_send_rate_limit') ||
+    lower.includes('rate limit')
   ) {
     return true;
   }

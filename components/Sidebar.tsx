@@ -93,8 +93,15 @@ const Sidebar: React.FC<SidebarProps> = ({
     }
     try {
       await supabase.auth.signOut();
-    } catch (e) {
-      window.location.reload();
+    } catch {
+      if (typeof window !== 'undefined') {
+        Object.keys(window.localStorage).forEach((key) => {
+          if (key.startsWith('sb-') || key.includes('supabase')) {
+            window.localStorage.removeItem(key);
+          }
+        });
+      }
+      onExitGuest?.('login');
     }
   };
 

@@ -40,6 +40,7 @@ export const DocumentReader: React.FC<DocumentReaderProps> = ({ document: active
   const [loading, setLoading] = useState(true);
   const [isReindexing, setIsReindexing] = useState(false);
   const [jobStatus, setJobStatus] = useState<string | null>(null);
+  const [actionBanner, setActionBanner] = useState<{ type: 'info' | 'error'; message: string } | null>(null);
 
   const fetchSlos = useCallback(async () => {
     setLoading(true);
@@ -72,7 +73,7 @@ export const DocumentReader: React.FC<DocumentReaderProps> = ({ document: active
   const handleReindex = useCallback(async (isAutoArg: any = false, isDeep: boolean = false) => {
     const isAuto = typeof isAutoArg === 'boolean' ? isAutoArg : false;
     if (jobStatus === 'processing' || jobStatus === 'indexing') {
-      if (!isAuto) alert("A background task is already active for this document.");
+      if (!isAuto) setActionBanner({ type: 'info', message: "A background task is already active for this document." });
       return;
     }
 
@@ -87,14 +88,21 @@ export const DocumentReader: React.FC<DocumentReaderProps> = ({ document: active
       });
 
       if (res.ok) {
-        if (!isAuto) alert(isDeep ? "Deep Scan initiated. The neural grid is performing a recursive pedagogical audit." : "Re-indexing started. The neural grid is extracting surgical artifacts.");
+        if (!isAuto) {
+          setActionBanner({
+            type: 'info',
+            message: isDeep
+              ? "Deep Scan initiated. The neural grid is performing a recursive pedagogical audit."
+              : "Re-indexing started. The neural grid is extracting curriculum artifacts."
+          });
+        }
         setJobStatus('processing');
       } else {
         const err = await res.json();
-        if (!isAuto) alert(err.error || "Extraction refused.");
+        if (!isAuto) setActionBanner({ type: 'error', message: err.error || "Extraction refused." });
       }
     } catch (e) {
-      if (!isAuto) alert("Connectivity error.");
+      if (!isAuto) setActionBanner({ type: 'error', message: "Connectivity error." });
     } finally {
       setIsReindexing(false);
     }
@@ -250,6 +258,17 @@ export const DocumentReader: React.FC<DocumentReaderProps> = ({ document: active
           </button>
         </div>
       </header>
+
+      {actionBanner && (
+        <div className={`px-6 py-3 border-b flex items-center justify-between gap-4 text-xs font-bold ${
+          actionBanner.type === 'error'
+            ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-200'
+            : 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-900/60 text-indigo-700 dark:text-indigo-200'
+        }`}>
+          <span>{actionBanner.message}</span>
+          <button onClick={() => setActionBanner(null)} className="hover:opacity-75"><X size={14} /></button>
+        </div>
+      )}
 
       <main className="flex-1 overflow-y-auto custom-scrollbar bg-slate-50 dark:bg-slate-950">
         <div className="max-w-6xl mx-auto p-6 md:p-12 lg:p-20">
