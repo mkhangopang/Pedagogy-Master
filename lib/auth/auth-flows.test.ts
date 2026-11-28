@@ -205,4 +205,45 @@ describe('Sign-Up / Sign-In / Callback Auth Flows', () => {
       'https://pedagogy-master.vercel.app/reset-password?error=Link%20expired'
     );
   });
+
+  it('POST /api/auth/signup accepts all legitimate public email providers (Gmail, Yahoo, Outlook, Duck, etc.)', async () => {
+    const { POST } = await import('../../app/api/auth/signup/route');
+
+    const testEmails = [
+      'user@gmail.com',
+      'teacher@yahoo.com',
+      'educator@outlook.com',
+      'mkgopang@duck.com',
+      'academic@proton.me',
+      'tutor@icloud.com',
+    ];
+
+    for (const testEmail of testEmails) {
+      mockSignUp.mockResolvedValueOnce({
+        data: { user: { id: `u-${testEmail}`, identities: [{ id: `i-${testEmail}` }] }, session: null },
+        error: null,
+      });
+
+      const req = new NextRequest('https://pedagogy-master.vercel.app/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.99' },
+        body: JSON.stringify({
+          email: testEmail.toUpperCase(), // Test case-insensitivity
+          password: 'ValidPassword123!',
+        }),
+      });
+
+      const res = await POST(req);
+      const json = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(json.success).toBe(true);
+      expect(mockSignUp).toHaveBeenCalledWith(
+        expect.objectContaining({
+          email: testEmail.toLowerCase(),
+          password: 'ValidPassword123!',
+        })
+      );
+    }
+  });
 });

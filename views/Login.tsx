@@ -765,7 +765,9 @@ const Login: React.FC<LoginProps> = ({
                   <div className="w-full border-t border-slate-200 dark:border-slate-800"></div>
                 </div>
                 <div className="relative flex justify-center text-[10px] font-black uppercase tracking-[0.2em]">
-                  <span className="bg-white dark:bg-slate-900 px-4 text-slate-600 dark:text-slate-300">Institutional Access</span>
+                  <span className="bg-white dark:bg-slate-900 px-4 text-slate-600 dark:text-slate-300">
+                    {view === 'signup' ? 'Or Register with Any Email' : 'Or Sign In with Email'}
+                  </span>
                 </div>
               </div>
             </>
@@ -798,9 +800,14 @@ const Login: React.FC<LoginProps> = ({
             {/* Email input */}
             {(view !== 'update-password' || !hasActiveSession) && (
               <div className="space-y-1">
-                <label htmlFor="auth-email" className="text-sm font-semibold text-slate-700 dark:text-slate-200 ml-1">
-                  Email Address
-                </label>
+                <div className="flex items-center justify-between ml-1">
+                  <label htmlFor="auth-email" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                    Email Address
+                  </label>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Gmail, Yahoo, Outlook, Duck, custom or school
+                  </span>
+                </div>
                 <div className="relative">
                   <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 dark:text-slate-400" />
                   <input 
@@ -810,7 +817,7 @@ const Login: React.FC<LoginProps> = ({
                     value={email} 
                     onChange={(e) => setEmail(e.target.value)} 
                     className="w-full pl-12 pr-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 text-sm" 
-                    placeholder="name@school.edu" 
+                    placeholder="you@gmail.com, yahoo.com, or work email" 
                     required 
                   />
                 </div>
@@ -968,6 +975,29 @@ const Login: React.FC<LoginProps> = ({
                       className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold hover:border-indigo-500/40 transition-colors"
                     >
                       Reset Password
+                    </button>
+                  </div>
+                )}
+                {(String(error?.message || '').toLowerCase().includes('temporary') ||
+                  String(error?.message || '').toLowerCase().includes('delay') ||
+                  String(error?.message || '').toLowerCase().includes('could not complete')) && (
+                  <div className="pt-2 border-t border-rose-200 dark:border-rose-900/60 flex flex-wrap items-center gap-2">
+                    {onTryGuest && (
+                      <button
+                        type="button"
+                        onClick={onTryGuest}
+                        className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold transition-colors shadow-sm"
+                      >
+                        Try Guest Preview (Instant Access)
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleGoogleLogin}
+                      disabled={googleLoading}
+                      className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold hover:border-indigo-500/40 transition-colors"
+                    >
+                      Continue with Google
                     </button>
                   </div>
                 )}

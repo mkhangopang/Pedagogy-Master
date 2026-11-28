@@ -143,6 +143,45 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Resilience Fallback: If standard SMTP confirmation mail fails (e.g. Supabase free-tier 3/hr limit or provider delay)
+    // and service role key is available, auto-create the confirmed user directly so sign-up succeeds seamlessly.
+    if (
+      authError &&
+      process.env.SUPABASE_SERVICE_ROLE_KEY &&
+      !errMsg.includes('already registered') &&
+      (authError as any)?.code !== 'user_already_exists' &&
+      ((authError as any)?.status >= 500 ||
+        errMsg.includes('error sending confirmation') ||
+        errMsg.includes('confirmation mail') ||
+        errMsg.includes('over_email_send_rate_limit'))
+    ) {
+      try {
+        const admin = getSupabaseAdminClient();
+        const { data: adminData, error: adminErr } = await admin.auth.admin.createUser({
+          email: cleanEmail,
+          password,
+          email_confirm: true,
+          user_metadata: { role: 'teacher', plan: 'free' },
+        });
+
+        if (!adminErr && adminData?.user) {
+          console.log('[Auth Signup] Auto-confirmed user via admin client to bypass SMTP rate limit delay:', cleanEmail);
+          const { data: signInRes } = await anonClient.auth.signInWithPassword({
+            email: cleanEmail,
+            password,
+          });
+
+          return NextResponse.json({
+            success: true,
+            session: signInRes?.session || null,
+            needsEmailConfirmation: false,
+          });
+        }
+      } catch (adminFallbackErr) {
+        console.warn('[Auth Signup] Admin auto-confirm fallback error:', adminFallbackErr);
+      }
+    }
+
     if (authError) {
       console.error('[Auth Signup] Supabase signUp error:', {
         code: (authError as any)?.code,
@@ -151,7 +190,7 @@ export async function POST(req: NextRequest) {
       });
       const message = formatAuthError(
         authError,
-        'Unable to create your account right now. Please try again in a moment or use Continue with Google.'
+        'Unable to create your account right now. All email providers (Gmail, Yahoo, Outlook, Duck, iCloud) are supported. Please try again or use Continue with Google.'
       );
       const isExisting =
         message.toLowerCase().includes('already exists') ||

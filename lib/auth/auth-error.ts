@@ -90,7 +90,10 @@ export function isRetryableAuthError(err: unknown): boolean {
     lower.includes('networkerror') ||
     lower.includes('network request failed') ||
     lower.includes('load failed') ||
-    lower.includes('fetch')
+    lower.includes('fetch') ||
+    lower.includes('error sending confirmation') ||
+    lower.includes('confirmation mail') ||
+    lower.includes('over_email_send_rate_limit')
   ) {
     return true;
   }
@@ -165,8 +168,13 @@ export function formatAuthError(
   }
 
   // Server 5xx / Cloudflare / SMTP timeout (often serialized by auth-js as "{}")
-  if (status !== undefined && status >= 500) {
-    return 'The authentication service could not complete this request right now (temporary server or email delay). Please try again in a moment or use Continue with Google.';
+  if (
+    lower.includes('error sending confirmation') ||
+    lower.includes('confirmation mail') ||
+    lower.includes('error sending email') ||
+    (status !== undefined && status >= 500)
+  ) {
+    return 'The authentication service could not complete this request right now (temporary server or email delay). Note: All valid email providers (Gmail, Yahoo, Outlook, Duck, iCloud, custom/school domains) are supported! Please try again in a moment, use Continue with Google, or try Guest Preview for instant access.';
   }
 
   // Network / CORS / in-app browser WebView fetch block (status 0 or AuthRetryableFetchError with "{}")

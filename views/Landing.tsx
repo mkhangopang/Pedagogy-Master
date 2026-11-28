@@ -366,7 +366,7 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest }) => {
                   <span className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tighter uppercase">{APP_NAME}</span>
                 </div>
                 <p className="text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Institutional RAG engine dedicated to curriculum intelligence and high-fidelity pedagogical engineering.
+                  Curriculum intelligence and high-fidelity pedagogical engineering engine for educators, schools, tutors, and independent learners.
                 </p>
              </div>
 
