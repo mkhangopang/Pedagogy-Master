@@ -110,6 +110,8 @@ export class IngestionQueue {
       .update({
         status: JobStatus.FAILED,
         error_message: error,
+        message: error,
+        payload: { progress: 0, message: error },
         updated_at: new Date().toISOString(),
       })
       .eq('id', jobId);

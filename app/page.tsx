@@ -295,6 +295,8 @@ export default function App() {
     } catch (e) {}
 
     setIsViewHydrated(true);
+    // Mount-once URL auth token & guest session hydration
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clearGuestSession]);
 
   useEffect(() => {

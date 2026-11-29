@@ -9,11 +9,11 @@ import { getObjectBuffer } from '../../../../../lib/r2';
 import { indexDocumentForRAG } from '../../../../../lib/rag/document-indexer';
 import { IngestionStep } from '../../../../../types';
 import { IngestionQueue } from '../../../../../lib/jobs/ingestion-queue';
-import pdf from 'pdf-parse';
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import OpenAI from 'openai';
 import { createHash } from 'crypto';
 import { resolveApiKey } from '../../../../../lib/env-server';
+import { extractDocumentTextFromBuffer } from '../../../../../lib/docs/extract-text';
 import { extractSLOsFromPDFBuffer, likelyHasMultiGradeTable, extractSLOsDirectFromText } from '../../../../../lib/slo/table-extractor';
 import { saveExtractionPattern, getBestMatchingPattern, buildPatternAwarePrompt, type ExtractionPattern } from '../../../../../lib/slo/pattern-trainer';
 import { getVerifiedGroundTruth, type GroundTruthCurriculum, type CurriculumMetadata } from '../../../../../lib/curriculum/ground-truth-curricula';
@@ -1771,7 +1771,11 @@ export async function POST(
         .update({ status: 'pending', step: IngestionStep.EXTRACT, progress: 0, payload: {}, error_message: null, updated_at: new Date().toISOString() })
         .eq('id', job.id);
       await triggerSupabase.from('slo_database').delete().eq('document_id', documentId);
-      await triggerSupabase.from('documents').update({ status: 'processing' }).eq('id', documentId);
+      await triggerSupabase.from('documents').update({
+        status: 'processing',
+        error_message: null,
+        document_summary: 'Re-initializing document extraction...',
+      }).eq('id', documentId);
       job.status = 'pending';
       job.step = IngestionStep.EXTRACT;
     }
@@ -1934,52 +1938,64 @@ export async function POST(
       // STAGE 1 — EXTRACT (pdf-parse → raw text)
       // ════════════════════════════════════════════════════════
       if (job.step === IngestionStep.EXTRACT) {
+        const lowerDocName = String(doc.name || '').toLowerCase();
+        const isExplicitNonPdf =
+          lowerDocName.endsWith('.docx') ||
+          lowerDocName.endsWith('.doc') ||
+          lowerDocName.endsWith('.txt') ||
+          lowerDocName.endsWith('.md') ||
+          lowerDocName.endsWith('.markdown') ||
+          lowerDocName.endsWith('.csv');
+        const isPdfMime = !isExplicitNonPdf && (doc.mime_type === 'application/pdf' || lowerDocName.endsWith('.pdf'));
         await queue.updateProgress(job.id, {
-          step: IngestionStep.EXTRACT, progress: 10, message: 'Fetching PDF...',
+          step: IngestionStep.EXTRACT,
+          progress: 10,
+          message: isPdfMime ? 'Reading PDF curriculum...' : 'Extracting document text...',
         });
 
         let text = doc.extracted_text || '';
         let pdfBuffer: Buffer | null = null;
+        let isPdfBuffer = false;
         
-      if (!text || text.length < 200 || (doc.mime_type === 'application/pdf' && doc.file_path)) {
-        console.log(`[Stage 1] Condition met for server-side re-extraction (PDF=${doc.mime_type === 'application/pdf'}, hasPath=${!!doc.file_path}, textLen=${text.length})`);
+      if (!text || text.length < 40 || (isPdfMime && doc.file_path)) {
+        console.log(`[Stage 1] Condition met for server-side extraction (isPdf=${isPdfMime}, mime=${doc.mime_type}, hasPath=${!!doc.file_path}, textLen=${text.length})`);
         const r2Path = doc.file_path;
         if (!r2Path) {
-          if (!text || text.length < 200) throw new Error('R2_FAULT: No file_path on document and no pre-extracted text');
-          // If no R2 but we have some text, we have to stick with it
-          console.warn('[Stage 1] No binary available, continuing with limited client-side text.');
+          if (!text || text.length < 40) throw new Error('DOCUMENT_EMPTY: No uploaded file binary or extracted curriculum text was found.');
+          console.warn('[Stage 1] No binary available, continuing with client-side text.');
         } else {
+          let downloadedBuffer: Buffer | null = null;
           try {
-            pdfBuffer = await getObjectBuffer(r2Path);
-            if (!pdfBuffer)  throw new Error('R2_FAULT: File unreachable from R2');
-
-            const result = await pdf(pdfBuffer);
-            text = result.text?.trim() || '';
-            const numPages = result.numpages || (result as any).numPages || 0;
-            console.log(`[Stage 1] PDF parsed: ${text.length} chars, ${numPages} pages`);
-
-            if (text.length < 200) {
-              const isScanned = numPages > 0 && text.length < 50 * numPages;
-              throw new Error(
-                isScanned
-                  ? `SCANNED_PDF: This appears to be a scanned image PDF with no text layer. Please use a text-based PDF or convert it with OCR first.`
-                  : `PDF_TOO_SHORT: only ${text.length} chars extracted — bad PDF?`
-              );
-            }
-          } catch (e: any) {
-            console.error('[Stage 1] R2 fetch failed:', e);
-            throw new Error(`R2_FAULT: ${e.message}`);
+            downloadedBuffer = await getObjectBuffer(r2Path);
+          } catch (r2Err: any) {
+            console.error('[Stage 1] R2 download failed:', r2Err);
+            throw new Error(`R2_FAULT: ${r2Err?.message || 'Unable to download document from cloud storage.'}`);
           }
+
+          if (!downloadedBuffer) throw new Error('R2_FAULT: File unreachable from R2');
+
+          const extracted = await extractDocumentTextFromBuffer(downloadedBuffer, doc.mime_type, doc.name);
+          text = extracted.text;
+          if (extracted.kind === 'pdf') {
+            pdfBuffer = downloadedBuffer;
+            isPdfBuffer = true;
+          }
+          console.log(`[Stage 1] ${extracted.kind.toUpperCase()} parsed: ${text.length} chars, ~${extracted.numPages} pages`);
         }
       } else {
-        console.log(`[Stage 1] Using pre-extracted text from client: ${text.length} chars`);
+        console.log(`[Stage 1] Using pre-extracted text from client (${doc.mime_type || 'unknown'}): ${text.length} chars`);
       }
 
         console.log(`[Stage 1] Text sample (first 300 chars):\n${text.substring(0, 300)}`);
 
-        if (text.length < 200) throw new Error(
-          `PDF_TOO_SHORT: only ${text.length} chars extracted — bad PDF?`
-        );
+        const minLength = isPdfMime ? 200 : 40;
+        if (text.length < minLength) {
+          throw new Error(
+            isPdfMime
+              ? `PDF_TOO_SHORT: only ${text.length} chars extracted — bad PDF?`
+              : `DOCUMENT_TOO_SHORT: only ${text.length} chars extracted — ensure the document contains readable curriculum text.`
+          );
+        }
 
         const sample  = (doc.name || '') + ' ' + text.substring(0, 2000);
         const board   = detectBoard(sample);
@@ -2044,16 +2060,22 @@ export async function POST(
 
           docSummary = `ledger|slos:${updatedSlos.length}|board:${board}|subject:${subject}|direct_extracted:true`;
           console.log(`[Stage 1] Direct verbatim ledger built with ${updatedSlos.length} SLOs. Stage 2 will skip re-extraction.`);
-        } else if (likelyHasMultiGradeTable(text)) {
-           console.log('[Stage 1] Likely multi-grade table detected. Running table-aware extractor...');
+        } else if (likelyHasMultiGradeTable(text) && isPdfMime) {
+           console.log('[Stage 1] Likely multi-grade PDF table detected. Running table-aware extractor...');
            if (!pdfBuffer) {
               const r2Path = doc.file_path;
               if (r2Path) {
-                try { pdfBuffer = await getObjectBuffer(r2Path); } catch (_) {}
+                try {
+                  const candidate = await getObjectBuffer(r2Path);
+                  if (candidate && candidate.subarray(0, 5).toString('ascii') === '%PDF-') {
+                    pdfBuffer = candidate;
+                    isPdfBuffer = true;
+                  }
+                } catch (_) {}
               }
            }
            
-           if (pdfBuffer) {
+           if (pdfBuffer && isPdfBuffer) {
               const tableSlos = await extractSLOsFromPDFBuffer(pdfBuffer, subject);
               if (tableSlos.length > 0) {
                 console.log(`[Stage 1] Table extractor found ${tableSlos.length} SLOs. Populating database...`);
@@ -2498,6 +2520,7 @@ export async function POST(
           .update({
             status          : 'ready',
             rag_indexed     : true,
+            error_message   : null,
             document_summary: isLedger
               ? 'Universal JSON Ledger'
               : 'indexed',
@@ -2521,7 +2544,7 @@ export async function POST(
       try { await queue.markFailed(job.id, msg); }    catch (_) {}
       try {
         await supabase.from('documents')
-          .update({ status: 'failed', document_summary: msg })
+          .update({ status: 'failed', document_summary: msg, error_message: msg })
           .eq('id', documentId);
       } catch (_) {}
     }

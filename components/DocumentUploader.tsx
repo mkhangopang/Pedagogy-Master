@@ -95,11 +95,14 @@ export default function DocumentUploader({ userId, onComplete, onCancel }: any) 
             isPolling.current = false;
             
             // Clean extraction of human readable error from messy responses
-            let rawErr = data.summary || data.error || 'Extraction Node Fault.';
+            let rawErr = data.error || data.summary || 'Extraction Node Fault.';
+            if (rawErr === 'Fetching PDF...' && data.error) {
+              rawErr = data.error;
+            }
             let cleanErr = rawErr;
             
             if (rawErr.startsWith('slo_extraction_failed')) {
-               cleanErr = "Curriculum Extraction Failed. No SLOs were detected in the document. Please ensure the PDF contains clear text and follows a standard curriculum format.";
+               cleanErr = "Curriculum Extraction Failed. No SLOs were detected in the document. Please ensure the file contains clear text and follows a standard curriculum format.";
             } else if (rawErr.includes('{"error"')) {
                try {
                  const match = rawErr.match(/\{.*\}/);
@@ -194,7 +197,7 @@ export default function DocumentUploader({ userId, onComplete, onCancel }: any) 
     }
   }, [docId, isUploading, onComplete]);
 
-  const extractTextFromPDF = async (file: File): Promise<string> => {
+  const extractTextFromPDF = async (file: File): Promise<{ text: string; numPages: number }> => {
     try {
       const pdfjs = await import('pdfjs-dist');
       if (typeof window !== 'undefined' && pdfjs.GlobalWorkerOptions) {
@@ -229,12 +232,39 @@ export default function DocumentUploader({ userId, onComplete, onCancel }: any) 
         updateProgress(progressPercent);
       }
       
-      return fullText;
+      return { text: fullText, numPages: totalPages };
     } catch (e) {
       console.error("Local PDF extraction failed:", e);
       // Fallback to empty string, letting the server try if local fails
-      return "";
+      return { text: "", numPages: 0 };
     }
+  };
+
+  const extractTextFromDocx = async (file: File): Promise<{ text: string; numPages: number }> => {
+    try {
+      const mammothModule = await import('mammoth');
+      const mammothApi: any = mammothModule.default || mammothModule;
+      const arrayBuffer = await file.arrayBuffer();
+      const result = await mammothApi.extractRawText({ arrayBuffer });
+      const text = (result?.value || '').trim();
+      const numPages = Math.max(1, Math.ceil(text.length / 2500));
+      return { text, numPages };
+    } catch (e) {
+      console.error("Local DOCX extraction failed:", e);
+      return { text: "", numPages: 0 };
+    }
+  };
+
+  const resolveUploadMimeType = (file: File): string => {
+    const provided = (file.type || '').split(';')[0].trim().toLowerCase();
+    if (provided && provided !== 'application/octet-stream') return provided;
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith('.docx')) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    if (lower.endsWith('.doc')) return 'application/msword';
+    if (lower.endsWith('.md') || lower.endsWith('.markdown')) return 'text/markdown';
+    if (lower.endsWith('.csv')) return 'text/csv';
+    if (lower.endsWith('.txt')) return 'text/plain';
+    return 'application/pdf';
   };
 
   const handleManualSubmit = async () => {
@@ -313,17 +343,45 @@ export default function DocumentUploader({ userId, onComplete, onCancel }: any) 
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("Identity node unreachable.");
 
-      // NEW: Extract text client-side
-      let extractedText = "";
-      if (file.type === 'application/pdf') {
-        setStatus('Extracting Text Locally...');
-        updateProgress(10);
-        extractedText = await extractTextFromPDF(file);
-      } else if (file.type === 'text/plain' || file.name.endsWith('.md')) {
-        extractedText = await file.text();
+      const resolvedMime = resolveUploadMimeType(file);
+      const lowerName = file.name.toLowerCase();
+
+      if (resolvedMime === 'application/msword' || (lowerName.endsWith('.doc') && !lowerName.endsWith('.docx'))) {
+        throw new Error('Legacy binary .doc files are not supported. Please save your document as .docx or .pdf and upload again.');
       }
 
-      const handshake = await handshakeWithGateway(file.name, file.type || 'application/pdf', extractedText, session.access_token);
+      // Extract text client-side where supported so R2 offline/fallback works seamlessly
+      let extractedText = "";
+      let pageCount = 0;
+
+      if (resolvedMime === 'application/pdf' || lowerName.endsWith('.pdf')) {
+        setStatus('Extracting PDF Text...');
+        updateProgress(10);
+        const res = await extractTextFromPDF(file);
+        extractedText = res.text;
+        pageCount = res.numPages;
+      } else if (
+        resolvedMime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+        lowerName.endsWith('.docx')
+      ) {
+        setStatus('Extracting Word (.docx) Text...');
+        updateProgress(10);
+        const res = await extractTextFromDocx(file);
+        extractedText = res.text;
+        pageCount = res.numPages;
+      } else if (
+        resolvedMime.startsWith('text/') ||
+        lowerName.endsWith('.txt') ||
+        lowerName.endsWith('.md') ||
+        lowerName.endsWith('.csv')
+      ) {
+        setStatus('Reading Text Document...');
+        updateProgress(10);
+        extractedText = await file.text();
+        pageCount = Math.max(1, Math.ceil(extractedText.length / 2500));
+      }
+
+      const handshake = await handshakeWithGateway(file.name, resolvedMime, extractedText, session.access_token, pageCount);
       const { uploadUrl, documentId } = handshake;
       setDocId(documentId);
       
@@ -334,7 +392,7 @@ export default function DocumentUploader({ userId, onComplete, onCancel }: any) 
         const uploadRes = await fetch(uploadUrl, { 
           method: 'PUT', 
           body: file, 
-          headers: { 'Content-Type': file.type || 'application/pdf' } 
+          headers: { 'Content-Type': resolvedMime } 
         });
         
         if (!uploadRes.ok) throw new Error("R2_GATEWAY_REJECTION: Link severed.");
@@ -386,17 +444,17 @@ export default function DocumentUploader({ userId, onComplete, onCancel }: any) 
     }
   };
 
-  async function handshakeWithGateway(name: string, contentType: string, extractedText: string, token: string) {
+  async function handshakeWithGateway(name: string, contentType: string, extractedText: string, token: string, pageCount = 0) {
     const safeText = extractedText ? extractedText.substring(0, 500000) : "";
     
     // Attempt 1 & 2: API Gateway endpoint with retry
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
-        console.log(`[Upload Gateway] Handshake attempt ${attempt}/2 for "${name}"...`);
+        console.log(`[Upload Gateway] Handshake attempt ${attempt}/2 for "${name}" (${contentType})...`);
         const res = await fetch('/api/docs/upload', {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, contentType, extractedText: safeText })
+          body: JSON.stringify({ name, contentType, extractedText: safeText, pageCount })
         });
         
         if (res.ok) {
@@ -406,11 +464,17 @@ export default function DocumentUploader({ userId, onComplete, onCancel }: any) 
         }
 
         const err = await res.json().catch(() => ({}));
+        if (res.status >= 400 && res.status < 500 && res.status !== 408) {
+          throw new Error(err.error || `Upload Refused (Status: ${res.status})`);
+        }
         if (attempt === 2) {
           throw new Error(err.error || `Gateway Handshake Refused (Status: ${res.status})`);
         }
       } catch (err: any) {
         console.warn(`[Upload Gateway] Attempt ${attempt} failed:`, err.message);
+        if (err.message?.includes('Free plan') || err.message?.includes('Unsupported document type') || err.message?.includes('Upload Refused')) {
+          throw err;
+        }
         if (attempt === 1) {
           await new Promise(r => setTimeout(r, 1000));
         }
@@ -567,11 +631,11 @@ export default function DocumentUploader({ userId, onComplete, onCancel }: any) 
           </div>
         ) : (
           <label className="group relative cursor-pointer block">
-            <input type="file" className="hidden" accept=".pdf,.txt,.md" onChange={handleFileUpload} />
+            <input type="file" className="hidden" accept=".pdf,.docx,.txt,.md,.csv" onChange={handleFileUpload} />
             <div className="py-20 md:py-24 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-[3rem] group-hover:border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all text-center">
               <UploadCloud size={64} className="text-slate-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-all mx-auto mb-6" />
               <p className="text-xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">Select Curriculum</p>
-              <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase mt-2 tracking-[0.2em]">Linearized Institutional Assets Only</p>
+              <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase mt-2 tracking-[0.2em]">PDF, Word (.docx), TXT, or Markdown</p>
             </div>
           </label>
         )}

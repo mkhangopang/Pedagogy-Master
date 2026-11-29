@@ -95,13 +95,18 @@ export async function GET(
       sloCount = countRes.count ?? 0;
     }
 
+    const failureReason = docData.error_message || jobRes.data?.error_message || null;
+    const resolvedSummary = docData.status === 'failed'
+      ? (failureReason || docData.document_summary || 'Document extraction failed.')
+      : (jobPayload.message || docData.document_summary);
+
     return NextResponse.json({
       id: docData.id,
       status: isComplete ? 'complete' : (docData.status || 'processing'),
       name: docData.name,
       progress: realProgress,
-      summary: jobPayload.message || docData.document_summary,
-      error: docData.error_message || jobRes.data?.error_message,
+      summary: resolvedSummary,
+      error: failureReason,
       sloCount,
       slos,
       extracted_text: includeText ? (docData.extracted_text || null) : undefined,

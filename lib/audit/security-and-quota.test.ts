@@ -125,4 +125,25 @@ describe('Security, quota, AI SDK, and public signup regression suite', () => {
     );
     expect(badUpload.status).toBe(400);
   });
+
+  it('correctly identifies DOCX files by extension/ZIP magic bytes even if mime_type is blank or mislabeled', async () => {
+    const { inferDocumentMimeType, detectDocumentKind, extractDocumentTextFromBuffer } = await import('../../lib/docs/extract-text');
+
+    expect(inferDocumentMimeType('BIO 9 SLOS.DOCX', '')).toBe(
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    );
+
+    const zipMagic = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]);
+    expect(detectDocumentKind(zipMagic, 'application/pdf', 'BIO 9 SLOS.DOCX')).toBe('docx');
+
+    const txtBuf = Buffer.from('SLO-B-09-A-01 Students will describe cell organelles cleanly.', 'utf8');
+    const txtRes = await extractDocumentTextFromBuffer(txtBuf, 'text/plain', 'bio.txt');
+    expect(txtRes.kind).toBe('text');
+    expect(txtRes.text).toContain('SLO-B-09-A-01');
+
+    const legacyDocBuf = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1]);
+    await expect(extractDocumentTextFromBuffer(legacyDocBuf, 'application/msword', 'old.doc')).rejects.toThrow(
+      /UNSUPPORTED_LEGACY_DOC/
+    );
+  });
 });
