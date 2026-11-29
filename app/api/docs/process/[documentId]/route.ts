@@ -14,10 +14,10 @@ import OpenAI from 'openai';
 import { createHash } from 'crypto';
 import { resolveApiKey } from '../../../../../lib/env-server';
 import { extractDocumentTextFromBuffer } from '../../../../../lib/docs/extract-text';
-import { extractSLOsFromPDFBuffer, likelyHasMultiGradeTable, extractSLOsDirectFromText } from '../../../../../lib/slo/table-extractor';
+import { extractSLOsFromPDFBuffer, likelyHasMultiGradeTable, extractSLOsDirectFromText, extractDomainMapFromText } from '../../../../../lib/slo/table-extractor';
 import { saveExtractionPattern, getBestMatchingPattern, buildPatternAwarePrompt, type ExtractionPattern } from '../../../../../lib/slo/pattern-trainer';
 import { getVerifiedGroundTruth, type GroundTruthCurriculum, type CurriculumMetadata } from '../../../../../lib/curriculum/ground-truth-curricula';
-import { sortCurriculumObjectRecursively } from '../../../../../lib/curriculum/sort-curriculum-slos';
+import { standardizeCurriculum as standardizeCurriculumCore } from '../../../../../lib/curriculum/standardize-curriculum';
 
 export type { CurriculumMetadata, GroundTruthCurriculum };
 
@@ -149,7 +149,14 @@ function normalizeCode(raw: any, subjectCode?: string): string | null {
     .replace(/[.\s]/g, '')
     .trim();
 
-  // Grade-range codes: M-01-02-A-01 (cross-grade benchmarks) → take first grade
+  // Practical/Skills 3-part codes: [SLO:X-09-01] → <SUBJ>09X01
+  const practicalThreePart = s.match(/^([A-Z])-(\d{1,2})-(\d{1,3})$/);
+  if (practicalThreePart) {
+    const subj = subjectCode || 'GEN';
+    return `${subj}${practicalThreePart[2].padStart(2, '0')}${practicalThreePart[1]}${practicalThreePart[3].padStart(2, '0')}`;
+  }
+
+  // Grade-range codes: M-01-02-A-01 or B-09-10-X-04 (cross-grade benchmarks) → take primary grade
   const gradeRange = s.match(/^([A-Z]{1,4})-?(\d{2})-(\d{2})-?([A-Z])-?(\d{1,3})$/);
   if (gradeRange) {
     s = `${gradeRange[1]}${gradeRange[2]}${gradeRange[4]}${gradeRange[5].padStart(2, '0')}`;
@@ -281,19 +288,7 @@ function linearizeSloText(text: string): string {
 
 // ── DOMAIN SCANNER ────────────────────────────────────────────────────────────
 function scanDomains(text: string): Record<string, string> {
-  const map: Record<string, string> = {};
-  const re = /DOMAIN\s+([A-Z])\s*[:\-]\s*([^\n\r]{5,80})/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) {
-    const l = m[1].toUpperCase();
-    if (!map[l]) {
-      let rawName = m[2].trim().replace(/\s+/g, ' ');
-      // Clean up common bleeding text from tables
-      rawName = rawName.split(/Grade\s*[-–]?\s*[IVX]+/i)[0].trim();
-      map[l] = rawName;
-    }
-  }
-  return map;
+  return extractDomainMapFromText(text);
 }
 
 // ── SAFE JSON PARSER ──────────────────────────────────────────────────────────
@@ -433,7 +428,7 @@ function processSlos(
     let dname  = s.domain_name || null;
 
     if (code) {
-      const m = code.match(/^[A-Z]{1,3}(\d{2})([A-Z])\d{2}$/);
+      const m = code.match(/^[A-Z]{1,4}(\d{2})([A-Z])\d{2,4}$/);
       if (m) {
         if (!grade)  grade  = m[1];
         if (!domain) domain = m[2];
@@ -1208,318 +1203,15 @@ RULES:
   }
 }
 
-// ── UNIVERSAL CURRICULUM STANDARDIZER (Grok Ingestion Engine v1.0) ────────────
-// ── STANDARDIZE CURRICULUM (UNIVERSAL CURRICULUM SLO STANDARDIZATION ENGINE) ──
+// ── UNIVERSAL CURRICULUM STANDARDIZER ──────────────────────────────────────────
 function standardizeCurriculum(
   slos: any[],
   boardKey: string,
   subjectCode: string,
-  docName: string
+  docName: string,
+  sourceText?: string
 ): { jsonText: string; updatedSlos: any[] } {
-  const warnings: string[] = [];
-  const subjectName = SUBJECTS[subjectCode] || subjectCode;
-
-  // 1. Helper to extract precise Subject, Grade, Domain, and Number from SLO code string
-  const parseSloMeta = (raw: string | undefined): { subject?: string; grade?: string; domain?: string; number?: number } => {
-    if (!raw) return {};
-    const clean = raw.trim().replace(/[\[\]]/g, '');
-
-    // Pattern 1: [SLO: B-10-M-01] / SLO:B-10-M- 08 / B-11-C-05 / SLO:B-9-B-01
-    const m1 = clean.match(/(?:SLO:)?\s*([A-Za-z]+)?[-_\s]*(\d{1,2})[-_\s]*([A-Za-z])[-_\s]*(\d{1,4})/i);
-    if (m1) {
-      return {
-        subject: m1[1] ? m1[1].toUpperCase() : undefined,
-        grade: m1[2].padStart(2, '0'),
-        domain: m1[3].toUpperCase(),
-        number: parseInt(m1[4], 10)
-      };
-    }
-
-    // Pattern 2: Practical/Skills format: [SLO:X-09-01] / X-09-02 / SLO:X-11-03
-    const m2 = clean.match(/(?:SLO:)?\s*([A-Za-z])[-_\s]+(\d{1,2})[-_\s]+(\d{1,4})/i);
-    if (m2) {
-      return {
-        grade: m2[2].padStart(2, '0'),
-        domain: m2[1].toUpperCase(),
-        number: parseInt(m2[3], 10)
-      };
-    }
-
-    // Pattern 3: Compact 6-char code: M09A01 / B10M01 / C11A05
-    const m3 = clean.match(/^([A-Za-z]+)(\d{2})([A-Za-z])(\d{1,4})$/i);
-    if (m3) {
-      return {
-        subject: m3[1].toUpperCase(),
-        grade: m3[2],
-        domain: m3[3].toUpperCase(),
-        number: parseInt(m3[4], 10)
-      };
-    }
-
-    // Pattern 4: Fallback trailing number
-    const m4 = clean.match(/[-_\sA-Za-z]*(\d{1,4})\s*$/);
-    if (m4) {
-      return {
-        number: parseInt(m4[1], 10)
-      };
-    }
-
-    return {};
-  };
-
-  // 2. Helper to clean full_text from stray artifacts and running headers
-  const cleanSloText = (rawText: string | undefined): { text: string; truncated: boolean } => {
-    if (!rawText) return { text: '', truncated: false };
-    let cleaned = rawText.replace(/`+/g, '').trim();
-    // Strip running page furniture/headers if leaked
-    cleaned = cleaned.replace(/Curriculum of [^\n\r]+Grades [IVXLCDM\d-]+/gi, '').trim();
-    cleaned = cleaned.replace(/Grade\s*–?\s*[IVXLCDM\d]+\s*Grade\s*–?\s*[IVXLCDM\d]+/gi, '').trim();
-    cleaned = cleaned.replace(/Page\s+\d+\s+of\s+\d+/gi, '').trim();
-    cleaned = cleaned.replace(/\s{2,}/g, ' ').trim();
-
-    const isTruncated = cleaned.endsWith('...') || cleaned.endsWith('…') || (cleaned.length > 30 && !/[.!?:]$/.test(cleaned) && cleaned.slice(-1) !== ')');
-    return { text: cleaned, truncated: isTruncated };
-  };
-
-  // 3. Detect Grade System (Roman vs. Arabic vs. Mixed)
-  let gradeSystem = 'Arabic';
-  const rawGrades = slos.map(s => String(s.grade || s.grade_level || ''));
-  const hasRoman = rawGrades.some(g => {
-    const u = g.toUpperCase();
-    return u === 'I' || u === 'II' || u === 'III' || u === 'IV' || u === 'V' || u === 'VI' || u === 'VII' || u === 'VIII' || u === 'IX' || u === 'X' || u === 'XI' || u === 'XII';
-  });
-  if (hasRoman) {
-    gradeSystem = 'Roman';
-  }
-
-  const ROMAN_BY_NUM: Record<string, string> = {
-    '00': 'ECE', '01': 'I', '02': 'II', '03': 'III', '04': 'IV', '05': 'V', '06': 'VI',
-    '07': 'VII', '08': 'VIII', '09': 'IX', '10': 'X', '11': 'XI', '12': 'XII',
-    '13': 'XIII'
-  };
-
-  const sortedSlosWithIndex = slos.map((s, idx) => ({ ...s, original_index: idx }));
-
-  const groups: Record<string, Record<string, any[]>> = {};
-  const domainMetadataMap: Record<string, { domain_name: string; standard?: string }> = {};
-
-  for (const s of sortedSlosWithIndex) {
-    const rawCode = s.raw_code_as_found || s.slo_code || s.code || s.original_code || '';
-    const parsed = parseSloMeta(rawCode);
-
-    // Resolve Grade: Prefer code's grade if explicit, otherwise normalize s.grade
-    let normGrade = parsed.grade || normalizeGrade(s.grade || s.grade_level || '');
-    if (!normGrade || normGrade === '99') {
-      normGrade = '09';
-    }
-
-    // Resolve Domain: Prefer code's domain if explicit letter A-Z
-    let domainStr = parsed.domain;
-    if (!domainStr || !/[A-Z]/.test(domainStr)) {
-      let rawDomain = s.domain || 'A';
-      domainStr = typeof rawDomain === 'string' ? rawDomain.toUpperCase().trim().substring(0, 1) : 'A';
-      if (!domainStr || !/[A-Z]/.test(domainStr)) domainStr = 'A';
-    }
-
-    // Extract SLO number
-    const sloNum = parsed.number ?? 999;
-
-    if (!groups[normGrade]) {
-      groups[normGrade] = {};
-    }
-
-    if (!groups[normGrade][domainStr]) {
-      groups[normGrade][domainStr] = [];
-    }
-
-    const domainTitle = (s.domain_name && s.domain_name !== 'General Core' && !s.domain_name.startsWith('Domain ')) 
-      ? s.domain_name 
-      : `Domain ${domainStr}`;
-
-    if (!domainMetadataMap[`${normGrade}_${domainStr}`] || domainMetadataMap[`${normGrade}_${domainStr}`].domain_name.startsWith('Domain ')) {
-      domainMetadataMap[`${normGrade}_${domainStr}`] = {
-        domain_name: domainTitle,
-        standard: s.standard || undefined
-      };
-    }
-
-    groups[normGrade][domainStr].push({
-      ...s,
-      parsed_number: sloNum,
-      parsed_domain: domainStr,
-      parsed_grade: normGrade
-    });
-  }
-
-  // Filter and sort grade keys strictly ascending numeric (00, 01, 02, ... 09, 10, 11, 12)
-  const validGrades = Object.keys(groups).filter(g => g !== '99').sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
-
-  let gradeRange = 'General';
-  if (validGrades.length > 0) {
-    const minG = validGrades[0];
-    const maxG = validGrades[validGrades.length - 1];
-    const displayMin = gradeSystem === 'Roman' ? (ROMAN_BY_NUM[minG] || minG) : parseInt(minG, 10).toString();
-    const displayMax = gradeSystem === 'Roman' ? (ROMAN_BY_NUM[maxG] || maxG) : parseInt(maxG, 10).toString();
-    gradeRange = `${displayMin}-${displayMax}`;
-  }
-
-  const gradesObject: Record<string, any> = {};
-  const updatedSlos: any[] = [];
-  let totalDomainsCount = 0;
-  let totalSlosCount = 0;
-
-  for (const gradeKey of validGrades) {
-    const numVal = parseInt(gradeKey, 10);
-    const dispName = gradeSystem === 'Roman' ? (ROMAN_BY_NUM[gradeKey] || `Grade ${numVal}`) : `Grade ${numVal || gradeKey}`;
-    const domainsForGrade: Record<string, any> = {};
-
-    // STRICT ORDERING REQUIREMENT #2: DOMAIN ORDER
-    // Domains are ordered strictly alphabetically (A -> Z), keeping X (practical/skills) at the end
-    const domainKeys = Object.keys(groups[gradeKey]).sort((a, b) => {
-      if (a === 'X' && b !== 'X') return 1;
-      if (b === 'X' && a !== 'X') return -1;
-      return a.localeCompare(b);
-    });
-
-    totalDomainsCount += domainKeys.length;
-
-    for (const domainKey of domainKeys) {
-      const parentDomainSlos = groups[gradeKey][domainKey] || [];
-      const meta = domainMetadataMap[`${gradeKey}_${domainKey}`] || { domain_name: `Domain ${domainKey}` };
-      const dname = meta.domain_name;
-
-      // STRICT ORDERING REQUIREMENT #3: SLO NUMBER SEQUENCE
-      // Sort strictly by ascending numeric SLO NUMBER (e.g. 01, 02, 03, ... 08, 09, 11, 12...)
-      // Gaps preserved, zero Bloom taxonomy ordering.
-      const sortedInDomain = [...parentDomainSlos].sort((a, b) => {
-        const numA = a.parsed_number ?? 999;
-        const numB = b.parsed_number ?? 999;
-        if (numA !== numB) return numA - numB;
-        return (a.original_index ?? 0) - (b.original_index ?? 0);
-      });
-
-      const slosInDomainOutput: any[] = [];
-
-      sortedInDomain.forEach((s, idx) => {
-        totalSlosCount++;
-        const originalCode = s.raw_code_as_found || s.slo_code || s.code || s.original_code || `[SLO:${subjectCode}-${gradeKey}-${domainKey}-${String(idx + 1).padStart(2, '0')}]`;
-        const numVal = s.parsed_number !== 999 ? s.parsed_number : (idx + 1);
-        const numStr = String(numVal).padStart(2, '0');
-        const universalSloId = `SLO:${subjectCode}-${gradeKey}-${domainKey}-${numStr}`;
-
-        const rawStatement = s.slo_full_text || s.full_text || s.description || '';
-        const { text: cleanStatement, truncated } = cleanSloText(rawStatement);
-
-        const sloEntry: any = {
-          slo_id: universalSloId,
-          original_code: originalCode,
-          bloom_level: s.bloom_level || 'Understand',
-          full_text: cleanStatement
-        };
-
-        if (truncated) {
-          sloEntry.truncated = true;
-        }
-
-        slosInDomainOutput.push(sloEntry);
-
-        updatedSlos.push({
-          ...s,
-          slo_code: universalSloId,
-          raw_code_as_found: originalCode,
-          slo_full_text: cleanStatement,
-          domain: domainKey,
-          domain_name: dname,
-          grade_level: gradeKey,
-          grade: gradeKey
-        });
-      });
-
-      domainsForGrade[domainKey] = {
-        domain_name: dname,
-        ...(meta.standard ? { standard: meta.standard } : {}),
-        slos: slosInDomainOutput
-      };
-    }
-
-    gradesObject[gradeKey] = {
-      display_name: dispName,
-      domains: domainsForGrade
-    };
-  }
-
-  // ── EXPLICIT POST-PROCESSING NUMERIC SORT PHASE ───────────────────────────
-  // Iterate through all grades and all domains, extract the numeric ID segment
-  // from each SLO's 'slo_id' using a regex match, and strictly re-sort the 'slos'
-  // array by this numeric value before emitting the final JSON.
-  const extractNumericFromSloId = (idStr: string | undefined): number => {
-    if (!idStr) return 999999;
-    // Regex matches the final numeric segment (e.g., "SLO:B-10-M-01" -> 1, "SLO:B-10-M-17" -> 17)
-    const match = idStr.match(/(?:[-_:.\s]|\b)(\d{1,5})\s*$/);
-    if (match) {
-      return parseInt(match[1], 10);
-    }
-    const allNums = idStr.match(/\d+/g);
-    if (allNums && allNums.length > 0) {
-      return parseInt(allNums[allNums.length - 1], 10);
-    }
-    return 999999;
-  };
-
-  for (const gKey of Object.keys(gradesObject)) {
-    const gradeEntry = gradesObject[gKey];
-    if (gradeEntry && gradeEntry.domains) {
-      for (const dKey of Object.keys(gradeEntry.domains)) {
-        const domainEntry = gradeEntry.domains[dKey];
-        if (domainEntry && Array.isArray(domainEntry.slos)) {
-          domainEntry.slos.sort((sloA: any, sloB: any) => {
-            const numA = extractNumericFromSloId(sloA.slo_id || sloA.original_code);
-            const numB = extractNumericFromSloId(sloB.slo_id || sloB.original_code);
-            return numA - numB;
-          });
-        }
-      }
-    }
-  }
-
-  const jsonObject: {
-    curriculum: {
-      name: string;
-      subject: string;
-      subject_code: string;
-      grade_range: string;
-      board?: string;
-    };
-    grades: Record<string, any>;
-    metadata: {
-      total_grades: number;
-      total_domains: number;
-      total_slos: number;
-    };
-    warnings: string[];
-  } = {
-    curriculum: {
-      name: docName || 'Universal Curriculum Standards',
-      subject: subjectName,
-      subject_code: subjectCode,
-      grade_range: gradeRange,
-      board: boardKey || 'SINDH'
-    },
-    grades: gradesObject,
-    metadata: {
-      total_grades: validGrades.length,
-      total_domains: totalDomainsCount,
-      total_slos: totalSlosCount
-    },
-    warnings: warnings
-  };
-
-  const sortedJsonObject = sortCurriculumObjectRecursively(jsonObject);
-
-  return {
-    jsonText: JSON.stringify(sortedJsonObject, null, 2),
-    updatedSlos
-  };
+  return standardizeCurriculumCore(slos, boardKey, subjectCode, docName, sourceText, SUBJECTS);
 }
 
 // ── LEDGER JSON BUILDER ───────────────────────────────────────────────────────
@@ -2009,8 +1701,9 @@ export async function POST(
         const directSlos = extractSLOsDirectFromText(text, subject, board);
         if (directSlos.length >= 10) {
           console.log(`[Stage 1] Direct Verbatim Extractor identified ${directSlos.length} pristine SLOs from source document.`);
+          const sourceDocumentText = text;
           
-          const records = directSlos.map(s => ({
+          const records = directSlos.map((s, idx) => ({
             document_id: documentId,
             slo_code: s.slo_code,
             raw_code_as_found: s.raw_slo_num,
@@ -2023,19 +1716,18 @@ export async function POST(
             board: board,
             extraction_confidence: 1.0,
             page_number: s.page,
+            char_offset: typeof s.char_offset === 'number' ? s.char_offset : idx,
             created_at: new Date().toISOString()
           }));
 
-          const { jsonText, updatedSlos } = standardizeCurriculum(records, board, subject, doc.name);
+          const { jsonText, updatedSlos } = standardizeCurriculum(records, board, subject, doc.name, sourceDocumentText);
           text = jsonText;
 
-          // Clear any partial extraction if we are doing direct fresh
           await supabase.from('slo_database').delete().eq('document_id', documentId);
 
-          // Insert in batches
           const BATCH_SIZE = 100;
           for (let i = 0; i < updatedSlos.length; i += BATCH_SIZE) {
-            const batch = updatedSlos.slice(i, i + BATCH_SIZE).map(s => ({
+            const batch = updatedSlos.slice(i, i + BATCH_SIZE).map((s, idx) => ({
               document_id: documentId,
               slo_code: s.slo_code,
               slo_full_text: s.slo_full_text,
@@ -2048,6 +1740,7 @@ export async function POST(
               grade_level: s.grade_level,
               extraction_confidence: 1.0,
               page_number: s.page_number || null,
+              char_offset: typeof s.char_offset === 'number' ? s.char_offset : (i + idx),
               is_truncated: s.is_truncated || false,
               is_orphan_domain: s.is_orphan_domain || false,
               raw_code_as_found: s.raw_code_as_found,
@@ -2094,7 +1787,7 @@ export async function POST(
                   created_at: new Date().toISOString()
                 }));
 
-                const { jsonText, updatedSlos } = standardizeCurriculum(records, board, subject, doc.name);
+                const { jsonText, updatedSlos } = standardizeCurriculum(records, board, subject, doc.name, text);
                 text = jsonText;
 
                 // Clear any partial extraction if we're doing table-aware fresh
@@ -2380,12 +2073,17 @@ export async function POST(
             await queue.markFailed(job.id, `SLO extraction failed. 0 SLOs found (Regex found ${regexCount} blocks).`);
             return;
           } else {
-            // Fetch all SLOs from DB to ensure we have the complete list if we resumed
-            const { data: allDbSlos } = await supabase.from('slo_database').select('*').eq('document_id', documentId);
+            // Fetch all SLOs from DB ordered by document offset to preserve exact sequence
+            const { data: allDbSlos } = await supabase
+              .from('slo_database')
+              .select('*')
+              .eq('document_id', documentId)
+              .order('char_offset', { ascending: true })
+              .order('slo_code', { ascending: true });
             const fullSloList = (allDbSlos && allDbSlos.length > 0) ? allDbSlos : slos;
             
-            console.log(`[Stage 2] Standardizing and sorting ${fullSloList.length} SLOs using Grok Curriculum Engine...`);
-            const { jsonText, updatedSlos } = standardizeCurriculum(fullSloList, board, subject, doc.name);
+            console.log(`[Stage 2] Standardizing and sorting ${fullSloList.length} SLOs in document sequence...`);
+            const { jsonText, updatedSlos } = standardizeCurriculum(fullSloList, board, subject, doc.name, rawText);
             
             // Re-sync standardized SLOs back into the DB (delete raw ones, insert standardized ones)
             await supabase.from('slo_database').delete().eq('document_id', documentId);
@@ -2485,11 +2183,13 @@ export async function POST(
         const { data: enrichedSlos } = await supabase
           .from('slo_database')
           .select('*')
-          .eq('document_id', documentId);
+          .eq('document_id', documentId)
+          .order('char_offset', { ascending: true })
+          .order('slo_code', { ascending: true });
           
         let txt = '';
         if (enrichedSlos && enrichedSlos.length > 0) {
-          console.log(`[Stage 4] Compiling 100% enriched Grok structured JSON for RAG and viewer...`);
+          console.log(`[Stage 4] Compiling 100% enriched structured JSON for RAG and viewer...`);
           const { jsonText } = standardizeCurriculum(enrichedSlos, boardCode, subjectCode, docName);
           txt = jsonText;
           

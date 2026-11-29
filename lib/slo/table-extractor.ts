@@ -70,6 +70,7 @@ export interface ExtractedSLORecord {
   subject: string;
   bloom_level: string | null;
   page: number;
+  char_offset?: number;
 }
 
 const NON_SLO_PATTERNS = [
@@ -371,10 +372,92 @@ export function likelyHasMultiGradeTable(extractedText: string): boolean {
   return matches >= 2;
 }
 
-/**
- * Direct Verbatim SLO Extractor for standardized curriculum documents
- * Guaranteed zero-hallucination extraction of explicit [SLO:...] tags.
- */
+export interface DocumentDomainHeading {
+  domain: string;
+  name: string;
+  start: number;
+  end: number;
+}
+
+export function cleanDomainHeadingTitle(raw: string): string {
+  if (!raw) return '';
+  let title = raw.replace(/\s+/g, ' ').trim();
+  title = title
+    .replace(/\bSLO\s+Code\b[\s\S]*$/i, '')
+    .replace(/\bStudent\s+Learning\s+Outcome(?:\s+Statement)?\b[\s\S]*$/i, '')
+    .replace(/\bGrade\s*[-–]?\s*[IXV0-9]+(?:\s+Student\s+Learning\s+Outcomes)?[\s\S]*$/i, '')
+    .replace(/\bPage\s+\d+(?:\s+of\s+\d+)?[\s\S]*$/i, '')
+    .replace(/\bStandard\s*:[\s\S]*$/i, '')
+    .replace(/\bBench\s*mark(?:\s*\d+)?\s*:[\s\S]*$/i, '')
+    .replace(/[\s|:;\-]+$/, '')
+    .trim();
+  return title;
+}
+
+export function extractDocumentDomainHeadings(text: string): DocumentDomainHeading[] {
+  if (!text) return [];
+  const headings: DocumentDomainHeading[] = [];
+  const re = /(?:^|[\r\n])\s*Domain\s+([A-Z])\s*[:\-–]\s*([^\r\n]{2,160})/gi;
+  let m: RegExpExecArray | null;
+
+  while ((m = re.exec(text)) !== null) {
+    const domain = m[1].toUpperCase();
+    const cleaned = cleanDomainHeadingTitle(m[2]);
+    if (cleaned.length >= 2) {
+      headings.push({
+        domain,
+        name: cleaned,
+        start: m.index,
+        end: m.index + m[0].length,
+      });
+    }
+  }
+
+  return headings;
+}
+
+export function extractDomainMapFromText(text: string): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const h of extractDocumentDomainHeadings(text)) {
+    if (!map[h.domain]) {
+      map[h.domain] = h.name;
+    }
+  }
+  return map;
+}
+
+export function cleanSloStatementText(rawText: string): string {
+  if (!rawText) return '';
+  let cleaned = rawText
+    .replace(/`+/g, '')
+    .replace(/[\r\n\t ]+/g, ' ')
+    .trim();
+
+  cleaned = cleaned.replace(
+    /\s+Domain\s+[A-Z]\s*[:\-–]\s*[A-Z][^\r\n]*$/i,
+    ''
+  );
+
+  cleaned = cleaned
+    .replace(/\bSLO\s+Code\s+Student\s+Learning\s+Outcome(?:\s+Statement)?\b/gi, '')
+    .replace(/\bStudent\s+Learning\s+Outcome\s+Statement\b/gi, '')
+    .replace(
+      /(?:Sindh|National|Punjab|Federal|KPK|Balochistan|AJK)\s+[A-Za-z\s]{0,30}Curriculum\s*(?:Framework)?(?:\s*\([^)]*\))?(?:\s*\|\s*Student\s+Learning\s+Outcomes\s*\(SLOs\))?(?:\s*(?:for\s+Sindh\s+)?Grades?\s*[IVXLCDM\d–-]+)?/gi,
+      ''
+    )
+    .replace(/Curriculum of [^\n\r]+Grades [IVXLCDM\d-]+/gi, '')
+    .replace(/\bGrade\s+[IXV0-9]+\s+Student\s+Learning\s+Outcomes(?:\s*\|\s*Page\s*\d+(?:\s+of\s*\d+)?)?/gi, '')
+    .replace(/Grade\s*[-–]?\s*[IXV0-9]+\s+Grade\s*[-–]?\s*[IXV0-9]+/gi, '')
+    .replace(/\b\d+\s*\|\s*Page\b/gi, '')
+    .replace(/\bPage\s+\d+\s+of\s+\d+\b/gi, '')
+    .replace(/\bPage\s+\d+\b/gi, '')
+    .replace(/^[\s\]\)\.\,\-\/\:\|]+/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
+  return cleaned;
+}
+
 export function extractSLOsDirectFromText(
   text: string,
   subjectCode: string = 'GEN',
@@ -395,73 +478,139 @@ export function extractSLOsDirectFromText(
 
   if (rawMatches.length < 5) return [];
 
-  const domainNames = SUBJECT_DOMAINS[subjectCode] || MATH_DOMAIN_NAMES;
-  const records: ExtractedSLORecord[] = [];
+  const domainHeadings = extractDocumentDomainHeadings(text);
+  const docDomainMap: Record<string, string> = {};
+  for (const h of domainHeadings) {
+    if (!docDomainMap[h.domain]) {
+      docDomainMap[h.domain] = h.name;
+    }
+  }
+  const fallbackDomainNames = SUBJECT_DOMAINS[subjectCode] || {};
+
+  interface IntermediateRecord {
+    record: ExtractedSLORecord;
+    candidateGrades?: string[];
+  }
+  const intermediate: IntermediateRecord[] = [];
+  const gradeHistogram: Record<string, number> = {};
 
   for (let i = 0; i < rawMatches.length; i++) {
     const cur = rawMatches[i];
     const next = rawMatches[i + 1];
-    let rawText = text.substring(cur.end, next ? next.start : cur.end + 1200);
+    let stopAt = next ? next.start : Math.min(text.length, cur.end + 1500);
 
-    // Clean running headers, footers, page artifacts
-    let cleaned = rawText.replace(/[\r\n\t ]+/g, ' ').trim();
-    cleaned = cleaned.replace(/(?:Sindh|National|Punjab|Federal)\s+Curriculum[^\n\r]*?(?:Grade\s+[IXV0-9\-]+)+/gi, '');
-    cleaned = cleaned.replace(/(?:Sindh|National|Punjab|Federal)\s+Curriculum[^\n\r]*?\d+/gi, '');
-    cleaned = cleaned.replace(/\b\d+\s*\|\s*Page\b/gi, '');
-    cleaned = cleaned.replace(/\bPage\s*\d+\b/gi, '');
-    cleaned = cleaned.replace(/Grade\s+[IXV0-9\-]+\s+Grade\s+[IXV0-9\-]+/gi, '');
-    cleaned = cleaned.replace(/^[\s\]\)\.\,\-\/\:\|]+/g, '').trim();
+    for (const h of domainHeadings) {
+      if (h.start > cur.end && h.start < stopAt) {
+        stopAt = h.start;
+        break;
+      }
+    }
+
+    const rawText = text.substring(cur.end, stopAt);
+    const cleaned = cleanSloStatementText(rawText);
 
     if (!cleaned) continue;
+
+    let activeHeading: DocumentDomainHeading | undefined;
+    for (const h of domainHeadings) {
+      if (h.end <= cur.start) {
+        activeHeading = h;
+      } else {
+        break;
+      }
+    }
 
     let codeStr = cur.rawCode.replace(/\s+/g, '').toUpperCase();
     if (codeStr === 'P-11-X15') codeStr = 'P-11-X-15';
     if (codeStr === 'P-11-X16') codeStr = 'P-11-X-16';
     if (codeStr.startsWith('P-110-')) codeStr = 'P-11-' + codeStr.substring(6);
 
-    const parts = codeStr.split('-');
+    const parts = codeStr.split('-').filter(Boolean);
     let grade = '09';
-    let domain = 'A';
+    let domain = activeHeading?.domain || 'A';
     let num = '01';
+    let candidateGrades: string[] | undefined;
 
     if (parts.length === 4) {
       grade = parts[1];
       domain = parts[2];
       num = parts[3];
     } else if (parts.length === 5) {
-      grade = parts[1];
+      const g1 = parts[1].replace(/\D/g, '').padStart(2, '0');
+      const g2 = parts[2].replace(/\D/g, '').padStart(2, '0');
+      candidateGrades = [g1, g2];
+      grade = g1;
       domain = parts[3];
       num = parts[4];
     } else if (parts.length === 3) {
-      grade = parts[0];
-      domain = parts[1];
-      num = parts[2];
+      if (/^[A-Z]$/i.test(parts[0]) && /^\d{1,2}$/.test(parts[1])) {
+        domain = parts[0];
+        grade = parts[1];
+        num = parts[2];
+      } else if (/^\d{1,2}$/.test(parts[0]) && /^[A-Z]$/i.test(parts[1])) {
+        grade = parts[0];
+        domain = parts[1];
+        num = parts[2];
+      } else {
+        grade = activeHeading ? grade : parts[1];
+        domain = parts[0];
+        num = parts[2];
+      }
     }
 
-    // Normalize grade to 2 digits
     const gNum = parseInt(grade.replace(/\D/g, ''), 10);
     if (!isNaN(gNum)) {
       grade = gNum.toString().padStart(2, '0');
     }
 
-    const dName = domainNames[domain] || `Domain ${domain}`;
-    const bloom = detectBloomLevel(cleaned);
-    const sloCode = `SLO:${subjectCode}-${grade}-${domain}-${num.padStart(2, '0')}`;
+    if (!candidateGrades) {
+      gradeHistogram[grade] = (gradeHistogram[grade] || 0) + 1;
+    }
 
-    records.push({
-      slo_code: sloCode,
-      raw_slo_num: cur.fullMatch,
-      slo_full_text: cleaned,
-      grade_level: grade,
-      domain: domain,
-      domain_name: dName,
-      competency: domain,
-      subject: subjectCode,
-      bloom_level: bloom,
-      page: 1
+    domain = domain.toUpperCase().slice(0, 1) || activeHeading?.domain || 'A';
+
+    const matchingHeadingName =
+      activeHeading && activeHeading.domain === domain
+        ? activeHeading.name
+        : docDomainMap[domain];
+    const dName = matchingHeadingName || fallbackDomainNames[domain] || `Domain ${domain}`;
+
+    const bloom = detectBloomLevel(cleaned);
+    const numPadded = num.replace(/\D/g, '').padStart(2, '0') || '01';
+    const sloCode = `SLO:${subjectCode}-${grade}-${domain}-${numPadded}`;
+
+    intermediate.push({
+      candidateGrades,
+      record: {
+        slo_code: sloCode,
+        raw_slo_num: cur.fullMatch,
+        slo_full_text: cleaned,
+        grade_level: grade,
+        domain,
+        domain_name: dName,
+        competency: domain,
+        subject: subjectCode,
+        bloom_level: bloom,
+        page: 1,
+        char_offset: cur.start,
+      },
     });
   }
 
-  return records;
+  const sortedGradesByFreq = Object.entries(gradeHistogram).sort((a, b) => b[1] - a[1]);
+  const dominantGrade = sortedGradesByFreq.length > 0 ? sortedGradesByFreq[0][0] : undefined;
+
+  return intermediate.map(({ record, candidateGrades }) => {
+    if (candidateGrades && dominantGrade && candidateGrades.includes(dominantGrade)) {
+      const numSuffix = record.slo_code.split('-').pop() || '01';
+      return {
+        ...record,
+        grade_level: dominantGrade,
+        slo_code: `SLO:${subjectCode}-${dominantGrade}-${record.domain}-${numSuffix}`,
+      };
+    }
+    return record;
+  });
 }
+
 

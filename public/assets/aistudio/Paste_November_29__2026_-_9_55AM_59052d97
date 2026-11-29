@@ -1,0 +1,564 @@
+{
+  "curriculum": {
+    "name": "Bio 9 SLOs.docx",
+    "subject": "Biology",
+    "subject_code": "B",
+    "grade_range": "9-10",
+    "board": "SINDH"
+  },
+  "grades": {
+    "10": {
+      "display_name": "Grade 10",
+      "domains": {
+        "X": {
+          "domain_name": "Domain X",
+          "slos": [
+            {
+              "slo_id": "SLO:B-10-X-04",
+              "original_code": "[SLO:B-09-10-X-04]",
+              "bloom_level": "Remember",
+              "full_text": "Use techniques, apparatus and materials safely: Identify apparatus from diagrams or descriptions, Draw and label diagrams of apparatus and biological specimens."
+            }
+          ]
+        }
+      }
+    },
+    "09": {
+      "display_name": "Grade 9",
+      "domains": {
+        "A": {
+          "domain_name": "Cell Biology",
+          "slos": [
+            {
+              "slo_id": "SLO:B-09-A-01",
+              "original_code": "[SLO:B-09-A-01]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of biology"
+            },
+            {
+              "slo_id": "SLO:B-09-A-02",
+              "original_code": "[SLO:B-09-A-02]",
+              "bloom_level": "Apply",
+              "full_text": "Point out Quranic instructions to reveal the study of Life",
+              "truncated": true
+            },
+            {
+              "slo_id": "SLO:B-09-A-03",
+              "original_code": "[SLO:B-09-A-03]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the major fields of biology as Botany, Zoology and Microbiology",
+              "truncated": true
+            },
+            {
+              "slo_id": "SLO:B-09-A-04",
+              "original_code": "[SLO:B-09-A-04]",
+              "bloom_level": "Apply",
+              "full_text": "Define with examples that biology has many sub fields: Morphology, Cell biology, Histology, Anatomy, Physiology, Molecular biology, Genetics, Taxonomy, Paleontology, Environmental biology, Marine biology, Fresh water biology, Developmental biology, Parasitology, Pathology, Immunology, Pharmacology",
+              "truncated": true
+            },
+            {
+              "slo_id": "SLO:B-09-A-05",
+              "original_code": "[SLO:B-09-A-05]",
+              "bloom_level": "Understand",
+              "full_text": "Relate that biology connects with other natural sciences and distinguish in terms of the broad subject matter as well as interdisciplinary researchers working together to share knowledge between the below fields: Biophysics, Biochemistry, Computational Biology, Biogeography, Biostatistics, Biotechnology, Bio-economics",
+              "truncated": true
+            },
+            {
+              "slo_id": "SLO:B-09-A-06",
+              "original_code": "[SLO:B-09-A-06]",
+              "bloom_level": "Remember",
+              "full_text": "Identify the careers in Biology and explain with examples how biology is a subset of the natural sciences."
+            },
+            {
+              "slo_id": "SLO:B-09-A-07",
+              "original_code": "[SLO:B-09-A-07]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the steps of the scientific method that is recognition of biological problem, Observation, Hypothesis, Deduction, Experiments, Results",
+              "truncated": true
+            },
+            {
+              "slo_id": "SLO:B-09-A-08",
+              "original_code": "[SLO:B-09-A-08]",
+              "bloom_level": "Evaluate",
+              "full_text": "Evaluate the terms \"hypothesis\", theory and law in the context of research in the natural science with the help of example. Domain B: Molecular Biology SLO Code Student Learning Outcome Statement",
+              "truncated": true
+            }
+          ]
+        },
+        "B": {
+          "domain_name": "Genetics",
+          "slos": [
+            {
+              "slo_id": "SLO:B-09-B-01",
+              "original_code": "[SLO:B-09-B-01]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the concept of biochemistry / Molecular Biology by introducing levels of organization."
+            },
+            {
+              "slo_id": "SLO:B-09-B-02",
+              "original_code": "[SLO:B-09-B-02]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the various types of common biomolecules (Protein, Carbohydrates, Lipids and Nucleic acid) including their locations inside the cell and main roles."
+            },
+            {
+              "slo_id": "SLO:B-09-B-03",
+              "original_code": "[SLO:B-09-B-03]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the structure, function and sources of protein with structure of amino acids."
+            },
+            {
+              "slo_id": "SLO:B-09-B-04",
+              "original_code": "[SLO:B-09-B-04]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the concept of carbohydrates and outline the structure, function and sources of carbohydrates."
+            },
+            {
+              "slo_id": "SLO:B-09-B-05",
+              "original_code": "[SLO:B-09-B-05]",
+              "bloom_level": "Remember",
+              "full_text": "Identify carbohydrates as monosaccharides, disaccharides and polysaccharides."
+            },
+            {
+              "slo_id": "SLO:B-09-B-06",
+              "original_code": "[SLO:B-09-B-06]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the structure, function and sources of lipids."
+            },
+            {
+              "slo_id": "SLO:B-09-B-07",
+              "original_code": "[SLO:B-09-B-07]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the structure of DNA as a double helix macromolecule made of nucleotides with base pairing in between the two helices through complementary base pairing."
+            },
+            {
+              "slo_id": "SLO:B-09-B-08",
+              "original_code": "[SLO:B-09-B-08]",
+              "bloom_level": "Remember",
+              "full_text": "State the function of DNA as carrier of hereditary information."
+            },
+            {
+              "slo_id": "SLO:B-09-B-09",
+              "original_code": "[SLO:B-09-B-09]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the structure of RNA as single stranded macromolecule made of nucleotides with nitrogenous base overhangs."
+            },
+            {
+              "slo_id": "SLO:B-09-B-10",
+              "original_code": "[SLO:B-09-B-10]",
+              "bloom_level": "Apply",
+              "full_text": "Demonstrate how RNA functions as a tool for converting hereditary information into functional proteins."
+            },
+            {
+              "slo_id": "SLO:B-09-B-11",
+              "original_code": "[SLO:B-09-B-11]",
+              "bloom_level": "Apply",
+              "full_text": "Outline how information in the DNA is transformed on RNA and then into Proteins for expression. Domain C: Cell and Its Organelles SLO Code Student Learning Outcome Statement",
+              "truncated": true
+            }
+          ]
+        },
+        "C": {
+          "domain_name": "Evolution",
+          "slos": [
+            {
+              "slo_id": "SLO:B-09-C-01",
+              "original_code": "[SLO:B-09-C-01]",
+              "bloom_level": "Understand",
+              "full_text": "Describe cell as the basic unit of life."
+            },
+            {
+              "slo_id": "SLO:B-09-C-02",
+              "original_code": "[SLO:B-09-C-02]",
+              "bloom_level": "Understand",
+              "full_text": "Sketch animal and plant cells, point out different organelles (nucleus with the concept of Chromosome structure, mitochondria, cell membranes, etc) and outline their roles. Compare animal and plant cells."
+            },
+            {
+              "slo_id": "SLO:B-09-C-03",
+              "original_code": "[SLO:B-09-C-03]",
+              "bloom_level": "Apply",
+              "full_text": "Outline structural advantages of plant and animal cells with reference to Cell wall, Plastids, Centrioles, and Lysosomes etc."
+            },
+            {
+              "slo_id": "SLO:B-09-C-04",
+              "original_code": "[SLO:B-09-C-04]",
+              "bloom_level": "Remember",
+              "full_text": "Identify different types of cells (Mesophyll cell, epidermal cell, neurons, muscle, red blood cell, liver cell) and sketch their structures."
+            },
+            {
+              "slo_id": "SLO:B-09-C-05",
+              "original_code": "[SLO:B-09-C-05]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the concept of division of labour and how it applies: Within Cell organelles (Mitochondria and chloroplast etc.) and Multi cellular organisms (Muscle fibre and Neuron etc.)."
+            },
+            {
+              "slo_id": "SLO:B-09-C-06",
+              "original_code": "[SLO:B-09-C-06]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of Stem cells as unspecialized cell."
+            },
+            {
+              "slo_id": "SLO:B-09-C-07",
+              "original_code": "[SLO:B-09-C-07]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of Cell cycle."
+            },
+            {
+              "slo_id": "SLO:B-09-C-08",
+              "original_code": "[SLO:B-09-C-08]",
+              "bloom_level": "Understand",
+              "full_text": "Describe mitosis, meiosis and stages of mitosis, meiosis (by use of sketch and diagrams)."
+            },
+            {
+              "slo_id": "SLO:B-09-C-09",
+              "original_code": "[SLO:B-09-C-09]",
+              "bloom_level": "Understand",
+              "full_text": "Compare the processes of mitosis and meiosis."
+            },
+            {
+              "slo_id": "SLO:B-09-C-10",
+              "original_code": "[SLO:B-09-C-10]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the significance of mitosis and meiosis. Domain D: Tissues, Organs and Systems SLO Code Student Learning Outcome Statement",
+              "truncated": true
+            }
+          ]
+        },
+        "D": {
+          "domain_name": "Ecology",
+          "slos": [
+            {
+              "slo_id": "SLO:B-09-D-01",
+              "original_code": "[SLO:B-09-D-01]",
+              "bloom_level": "Understand",
+              "full_text": "Distinguish between tissues, organs and systems with examples from animals and plants."
+            },
+            {
+              "slo_id": "SLO:B-09-D-02",
+              "original_code": "[SLO:B-09-D-02]",
+              "bloom_level": "Apply",
+              "full_text": "The concept of emergent properties as gain in functionalities and how it applies to the following: going from organelles to cells, going from cells to tissues, going from tissues to organs, going from organs to systems, going from systems to living organisms."
+            },
+            {
+              "slo_id": "SLO:B-09-D-03",
+              "original_code": "[SLO:B-09-D-03]",
+              "bloom_level": "Apply",
+              "full_text": "Enlist the different types of tissue come together to form the stomach (organ) in the human body."
+            },
+            {
+              "slo_id": "SLO:B-09-D-04",
+              "original_code": "[SLO:B-09-D-04]",
+              "bloom_level": "Understand",
+              "full_text": "Discuss the different types of tissue come together to form the leaf."
+            },
+            {
+              "slo_id": "SLO:B-09-D-05",
+              "original_code": "[SLO:B-09-D-05]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the organ systems come together to form the human body."
+            },
+            {
+              "slo_id": "SLO:B-09-D-06",
+              "original_code": "[SLO:B-09-D-06]",
+              "bloom_level": "Apply",
+              "full_text": "Tabulate disorders (Food poisoning, Tuberculosis, Heart attack, diabetes, Parkinson's disease and infertility) with related organs and their symptoms."
+            },
+            {
+              "slo_id": "SLO:B-09-D-07",
+              "original_code": "[SLO:B-09-D-07]",
+              "bloom_level": "Understand",
+              "full_text": "Concept of homeostasis and describe its advantages."
+            },
+            {
+              "slo_id": "SLO:B-09-D-08",
+              "original_code": "[SLO:B-09-D-08]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the various organs and systems of the human body to maintain homeostasis."
+            },
+            {
+              "slo_id": "SLO:B-09-D-09",
+              "original_code": "[SLO:B-09-D-09]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the various organs and systems of plants to maintain homeostasis. Domain E: Evolution, Biodiversity and Classification SLO Code Student Learning Outcome Statement",
+              "truncated": true
+            }
+          ]
+        },
+        "E": {
+          "domain_name": "Human Physiology",
+          "slos": [
+            {
+              "slo_id": "SLO:B-09-E-01",
+              "original_code": "[SLO:B-09-E-01]",
+              "bloom_level": "Apply",
+              "full_text": "Understand concepts of evolution of living organisms and the theory of evolution by natural selection with examples."
+            },
+            {
+              "slo_id": "SLO:B-09-E-02",
+              "original_code": "[SLO:B-09-E-02]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of Species."
+            },
+            {
+              "slo_id": "SLO:B-09-E-03",
+              "original_code": "[SLO:B-09-E-03]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of speciation."
+            },
+            {
+              "slo_id": "SLO:B-09-E-04",
+              "original_code": "[SLO:B-09-E-04]",
+              "bloom_level": "Remember",
+              "full_text": "State the sources of variations which can lead to speciation and evolution."
+            },
+            {
+              "slo_id": "SLO:B-09-E-05",
+              "original_code": "[SLO:B-09-E-05]",
+              "bloom_level": "Understand",
+              "full_text": "Interpret the significance of Darwin's observations made during his voyage on HMS Beagle."
+            },
+            {
+              "slo_id": "SLO:B-09-E-06",
+              "original_code": "[SLO:B-09-E-06]",
+              "bloom_level": "Remember",
+              "full_text": "To understand the evidences of evolution with regards to the following: Paleontology (fossil record), Comparative anatomy (homologous structures, vestigial structures), Selective breeding and biogeography, evolution of eukaryotes from prokaryotes."
+            },
+            {
+              "slo_id": "SLO:B-09-E-07",
+              "original_code": "[SLO:B-09-E-07]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of biodiversity and classification."
+            },
+            {
+              "slo_id": "SLO:B-09-E-08",
+              "original_code": "[SLO:B-09-E-08]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the advantages of classification."
+            },
+            {
+              "slo_id": "SLO:B-09-E-09",
+              "original_code": "[SLO:B-09-E-09]",
+              "bloom_level": "Understand",
+              "full_text": "Discuss the history of classification schemes."
+            },
+            {
+              "slo_id": "SLO:B-09-E-10",
+              "original_code": "[SLO:B-09-E-10]",
+              "bloom_level": "Remember",
+              "full_text": "List the three distinct domains into which living organisms are broadly classified."
+            },
+            {
+              "slo_id": "SLO:B-09-E-11",
+              "original_code": "[SLO:B-09-E-11]",
+              "bloom_level": "Remember",
+              "full_text": "List the taxonomic ranks of classification."
+            },
+            {
+              "slo_id": "SLO:B-09-E-12",
+              "original_code": "[SLO:B-09-E-12]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the concept of binomial nomenclature system."
+            },
+            {
+              "slo_id": "SLO:B-09-E-13",
+              "original_code": "[SLO:B-09-E-13]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the complications of classifying viruses. Domain H: Form and Functions of Plants SLO Code Student Learning Outcome Statement",
+              "truncated": true
+            }
+          ]
+        },
+        "H": {
+          "domain_name": "Biotechnology",
+          "slos": [
+            {
+              "slo_id": "SLO:B-09-H-01",
+              "original_code": "[SLO:B-09-H-01]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the concept of mineral nutrition in plants."
+            },
+            {
+              "slo_id": "SLO:B-09-H-02",
+              "original_code": "[SLO:B-09-H-02]",
+              "bloom_level": "Analyze",
+              "full_text": "Categorize minerals nutrients of plants into macronutrients and micronutrients."
+            },
+            {
+              "slo_id": "SLO:B-09-H-03",
+              "original_code": "[SLO:B-09-H-03]",
+              "bloom_level": "Remember",
+              "full_text": "State that nitrogen is important in protein synthesis and magnesium for chlorophyll formation."
+            },
+            {
+              "slo_id": "SLO:B-09-H-04",
+              "original_code": "[SLO:B-09-H-04]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the internal structure of root and root hair."
+            },
+            {
+              "slo_id": "SLO:B-09-H-05",
+              "original_code": "[SLO:B-09-H-05]",
+              "bloom_level": "Apply",
+              "full_text": "Conceptualize transport and its needs."
+            },
+            {
+              "slo_id": "SLO:B-09-H-06",
+              "original_code": "[SLO:B-09-H-06]",
+              "bloom_level": "Understand",
+              "full_text": "Explain osmotic adjustments in plants."
+            },
+            {
+              "slo_id": "SLO:B-09-H-07",
+              "original_code": "[SLO:B-09-H-07]",
+              "bloom_level": "Understand",
+              "full_text": "Describe how roots take up water and mineral salts by passive and active absorption."
+            },
+            {
+              "slo_id": "SLO:B-09-H-08",
+              "original_code": "[SLO:B-09-H-08]",
+              "bloom_level": "Understand",
+              "full_text": "Describe transpiration and relate this process with cell surface and stomatal opening and closing."
+            },
+            {
+              "slo_id": "SLO:B-09-H-09",
+              "original_code": "[SLO:B-09-H-09]",
+              "bloom_level": "Understand",
+              "full_text": "Describe temperature, wind and humidity as the factors affecting the rate of transpiration."
+            },
+            {
+              "slo_id": "SLO:B-09-H-10",
+              "original_code": "[SLO:B-09-H-10]",
+              "bloom_level": "Understand",
+              "full_text": "Describe mechanism of transport of water and salts in plants."
+            },
+            {
+              "slo_id": "SLO:B-09-H-11",
+              "original_code": "[SLO:B-09-H-11]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the mechanism of food translocation by the theory of pressure flow mechanism."
+            },
+            {
+              "slo_id": "SLO:B-09-H-12",
+              "original_code": "[SLO:B-09-H-12]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the process of gaseous exchange in plants."
+            },
+            {
+              "slo_id": "SLO:B-09-H-13",
+              "original_code": "[SLO:B-09-H-13]",
+              "bloom_level": "Apply",
+              "full_text": "Define reproduction and its types, asexual reproduction i.e. spore formation and vegetative propagation."
+            },
+            {
+              "slo_id": "SLO:B-09-H-14",
+              "original_code": "[SLO:B-09-H-14]",
+              "bloom_level": "Understand",
+              "full_text": "Distinguish between natural vegetative propagation (through stem, sucker and leaves) and artificial propagation (stem cuttings and grafting)."
+            },
+            {
+              "slo_id": "SLO:B-09-H-15",
+              "original_code": "[SLO:B-09-H-15]",
+              "bloom_level": "Apply",
+              "full_text": "Rationalize how Apomixis is a type of asexual reproduction. Domain I: Metabolism SLO Code Student Learning Outcome Statement",
+              "truncated": true
+            }
+          ]
+        },
+        "I": {
+          "domain_name": "Domain I",
+          "slos": [
+            {
+              "slo_id": "SLO:B-09-I-01",
+              "original_code": "[SLO:B-09-I-01]",
+              "bloom_level": "Apply",
+              "full_text": "Understand metabolism and its types by providing illustrative examples."
+            },
+            {
+              "slo_id": "SLO:B-09-I-02",
+              "original_code": "[SLO:B-09-I-02]",
+              "bloom_level": "Understand",
+              "full_text": "Define Enzymes and describe their characteristics."
+            },
+            {
+              "slo_id": "SLO:B-09-I-03",
+              "original_code": "[SLO:B-09-I-03]",
+              "bloom_level": "Understand",
+              "full_text": "Explain how enzymes help in metabolism."
+            },
+            {
+              "slo_id": "SLO:B-09-I-04",
+              "original_code": "[SLO:B-09-I-04]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the mechanism of enzyme action."
+            },
+            {
+              "slo_id": "SLO:B-09-I-05",
+              "original_code": "[SLO:B-09-I-05]",
+              "bloom_level": "Evaluate",
+              "full_text": "Assess the factors which could influence enzyme activity."
+            },
+            {
+              "slo_id": "SLO:B-09-I-06",
+              "original_code": "[SLO:B-09-I-06]",
+              "bloom_level": "Understand",
+              "full_text": "Describe competitive and non-competitive inhibition."
+            },
+            {
+              "slo_id": "SLO:B-09-I-07",
+              "original_code": "[SLO:B-09-I-07]",
+              "bloom_level": "Apply",
+              "full_text": "Define bio-energetic and its role in understanding the conversions of energy in an organism."
+            },
+            {
+              "slo_id": "SLO:B-09-I-08",
+              "original_code": "[SLO:B-09-I-08]",
+              "bloom_level": "Understand",
+              "full_text": "Discuss the role of ATP as energy currency."
+            },
+            {
+              "slo_id": "SLO:B-09-I-09",
+              "original_code": "[SLO:B-09-I-09]",
+              "bloom_level": "Understand",
+              "full_text": "Describe photosynthesis in plants."
+            },
+            {
+              "slo_id": "SLO:B-09-I-10",
+              "original_code": "[SLO:B-09-I-10]",
+              "bloom_level": "Understand",
+              "full_text": "Define cellular respiration and differentiate between aerobic and anaerobic respiration. Domain X: Experimentation Skills (Practical Skills) SLO Code Student Learning Outcome Statement",
+              "truncated": true
+            }
+          ]
+        },
+        "X": {
+          "domain_name": "Domain X",
+          "slos": [
+            {
+              "slo_id": "SLO:B-09-X-01",
+              "original_code": "[SLO:X-09-01]",
+              "bloom_level": "Apply",
+              "full_text": "Carry out simple experiments of: Diffusion, Osmosis, Food tests, Rates of enzyme-catalyzed reactions, pH and indicator use (hydrogen-carbonate, litmus, universal indicator), Photosynthesis (rate and limiting factors), Effect of mineral ions on plant growth, Transpiration, Heart rate and breathing rate, Respiration, Tropic response, Nervous responses, Observation and dissection of seeds and flowers, Germination, Continuous and discontinuous variation, Sampling techniques."
+            },
+            {
+              "slo_id": "SLO:B-09-X-02",
+              "original_code": "[SLO:X-09-02]",
+              "bloom_level": "Apply",
+              "full_text": "Use of a microscope to examine biological specimens."
+            },
+            {
+              "slo_id": "SLO:B-09-X-03",
+              "original_code": "[SLO:X-09-03]",
+              "bloom_level": "Apply",
+              "full_text": "Calculate the magnification of biological specimens."
+            }
+          ]
+        }
+      }
+    }
+  },
+  "metadata": {
+    "total_grades": 2,
+    "total_domains": 9,
+    "total_slos": 80
+  },
+  "warnings": []
+}

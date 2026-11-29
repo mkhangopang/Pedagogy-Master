@@ -80,12 +80,17 @@ export async function GET(
     if (isComplete) {
       const sloRes = await supabase
         .from('slo_database')
-        .select('slo_code, slo_full_text, grade_level, domain, domain_name, subject, bloom_level')
+        .select('slo_code, slo_full_text, grade_level, domain, domain_name, subject, bloom_level, char_offset')
         .eq('document_id', documentId)
         .order('slo_code', { ascending: true })
         .limit(500);
 
-      slos = sloRes.data || [];
+      slos = [...(sloRes.data || [])].sort((a: any, b: any) => {
+        const offA = typeof a.char_offset === 'number' ? a.char_offset : Number.MAX_SAFE_INTEGER;
+        const offB = typeof b.char_offset === 'number' ? b.char_offset : Number.MAX_SAFE_INTEGER;
+        if (offA !== offB && offA !== 0 && offB !== 0) return offA - offB;
+        return String(a.slo_code || '').localeCompare(String(b.slo_code || ''));
+      });
       sloCount = slos.length;
     } else {
       const countRes = await supabase

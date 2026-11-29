@@ -24,6 +24,8 @@ interface SloRecord {
   grade_level?: string;
   domain_tag?: string;
   domain_name?: string;
+  domain?: string;
+  char_offset?: number;
 }
 
 interface DocumentReaderProps {
@@ -164,20 +166,34 @@ export const DocumentReader: React.FC<DocumentReaderProps> = ({ document: active
       s.slo_full_text.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    // WORLD-CLASS SORTING: Subject -> Grade -> Domain -> Number
+    // Preserve document order first if char_offset is meaningful, otherwise Subject -> Numeric Grade -> Domain (X last) -> Number
     const sorted = [...filtered].sort((a, b) => {
       const pa = parseSLOCode(a.slo_code);
       const pb = parseSLOCode(b.slo_code);
-      
-      if (!pa || !pb) return a.slo_code.localeCompare(b.slo_code);
-      
-      // 1. Subject (M, B, S...)
+
+      if (!pa || !pb) {
+        const offA = typeof a.char_offset === 'number' ? a.char_offset : Number.MAX_SAFE_INTEGER;
+        const offB = typeof b.char_offset === 'number' ? b.char_offset : Number.MAX_SAFE_INTEGER;
+        if (offA !== offB) return offA - offB;
+        return a.slo_code.localeCompare(b.slo_code);
+      }
+
       if (pa.subject !== pb.subject) return pa.subject.localeCompare(pb.subject);
-      // 2. Grade (09, 10...)
-      if (pa.grade !== pb.grade) return pa.grade.localeCompare(pb.grade);
-      // 3. Domain (A, B...)
-      if (pa.domain !== pb.domain) return pa.domain.localeCompare(pb.domain);
-      // 4. Number (01, 02...)
+
+      const gA = parseInt(a.grade_level || pa.grade, 10) || 0;
+      const gB = parseInt(b.grade_level || pb.grade, 10) || 0;
+      if (gA !== gB) return gA - gB;
+
+      const offA = typeof a.char_offset === 'number' ? a.char_offset : Number.MAX_SAFE_INTEGER;
+      const offB = typeof b.char_offset === 'number' ? b.char_offset : Number.MAX_SAFE_INTEGER;
+      if (offA !== offB && offA !== 0 && offB !== 0) return offA - offB;
+
+      if (pa.domain !== pb.domain) {
+        if (pa.domain === 'X' && pb.domain !== 'X') return 1;
+        if (pb.domain === 'X' && pa.domain !== 'X') return -1;
+        return pa.domain.localeCompare(pb.domain);
+      }
+
       return pa.number - pb.number;
     });
 
@@ -189,7 +205,12 @@ export const DocumentReader: React.FC<DocumentReaderProps> = ({ document: active
       
       // Create a composite key to ensure subject-grade grouping
       const groupKey = subject ? `${subject} - Grade ${grade}` : `Grade ${grade}`;
-      const domain = slo.domain_name || slo.domain_tag || pa?.domain || 'Core Curriculum';
+      const domCode = (slo.domain || pa?.domain || '').toUpperCase();
+      const rawDomName = slo.domain_name || slo.domain_tag || '';
+      const domain =
+        domCode && rawDomName && !rawDomName.startsWith('Domain ')
+          ? `Domain ${domCode}: ${rawDomName}`
+          : rawDomName || (domCode ? `Domain ${domCode}` : 'Core Curriculum');
       
       if (!groups[groupKey]) groups[groupKey] = {};
       if (!groups[groupKey][domain]) groups[groupKey][domain] = [];
@@ -326,12 +347,12 @@ export const DocumentReader: React.FC<DocumentReaderProps> = ({ document: active
                   <div className="text-[9px] md:text-[10px] font-black text-amber-700 dark:text-amber-300 uppercase tracking-[0.2em]">Live Stream Active</div>
                 </div>
               )}
-              {Object.entries(groupedSlos).sort((a, b) => a[0].localeCompare(b[0])).map(([groupKey, domains]) => (
+              {Object.entries(groupedSlos).map(([groupKey, domains]) => (
                 <div key={groupKey} className="space-y-8 md:space-y-12">
                   <h2 className="text-xl md:text-3xl font-black text-indigo-900 dark:text-indigo-300 uppercase tracking-tighter border-b border-indigo-200 dark:border-indigo-900 pb-4">
                     {groupKey}
                   </h2>
-                  {Object.entries(domains).sort((a, b) => a[0].localeCompare(b[0])).map(([domain, items]) => (
+                  {Object.entries(domains).map(([domain, items]) => (
                     <section key={`${groupKey}-${domain}`} className="animate-in fade-in slide-in-from-bottom-4 duration-700 md:ml-8">
                        <div className="flex items-center gap-4 md:gap-6 mb-6 md:mb-8">
                           <div className="p-2 md:p-3 bg-indigo-600 text-white rounded-xl md:rounded-2xl shadow-xl shadow-indigo-500/20">

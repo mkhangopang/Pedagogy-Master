@@ -69,23 +69,24 @@ export function sortSloArray<T extends Record<string, any>>(slos: T[]): T[] {
  * 2. 'domains' dictionaries are ordered alphabetically (A -> Z, with 'X' at the end).
  * 3. 'grades' dictionaries are ordered in ascending numerical order ('01', '02', ... '09', '10', '11', '12').
  */
-export function sortCurriculumObjectRecursively(target: any): any {
+export function sortCurriculumObjectRecursively(
+  target: any,
+  domainOrderMap?: Record<string, number>
+): any {
   if (target === null || typeof target !== 'object') {
     return target;
   }
 
   if (Array.isArray(target)) {
-    // If this is an array of SLO items, sort it
     const isSloArray = target.length > 0 && target.every(item => item && typeof item === 'object' && ('slo_id' in item || 'original_code' in item || 'slo_code' in item));
     if (isSloArray) {
-      return sortSloArray(target).map(item => sortCurriculumObjectRecursively(item));
+      return sortSloArray(target).map(item => sortCurriculumObjectRecursively(item, domainOrderMap));
     }
-    return target.map(item => sortCurriculumObjectRecursively(item));
+    return target.map(item => sortCurriculumObjectRecursively(item, domainOrderMap));
   }
 
   const result: Record<string, any> = {};
 
-  // Sort keys if this object represents 'grades' or 'domains'
   let keys = Object.keys(target);
 
   const isGradesContainer = keys.some(k => /^\d{1,2}$/.test(k) || /^grade\s*\d+/i.test(k));
@@ -99,6 +100,11 @@ export function sortCurriculumObjectRecursively(target: any): any {
     });
   } else if (isDomainsContainer) {
     keys = keys.sort((a, b) => {
+      if (domainOrderMap && domainOrderMap[a] !== undefined && domainOrderMap[b] !== undefined) {
+        if (domainOrderMap[a] !== domainOrderMap[b]) {
+          return domainOrderMap[a] - domainOrderMap[b];
+        }
+      }
       if (a === 'X' && b !== 'X') return 1;
       if (b === 'X' && a !== 'X') return -1;
       return a.localeCompare(b);
@@ -109,11 +115,63 @@ export function sortCurriculumObjectRecursively(target: any): any {
     const value = target[key];
 
     if (key === 'slos' && Array.isArray(value)) {
-      result[key] = sortSloArray(value).map(item => sortCurriculumObjectRecursively(item));
+      result[key] = sortSloArray(value).map(item => sortCurriculumObjectRecursively(item, domainOrderMap));
     } else {
-      result[key] = sortCurriculumObjectRecursively(value);
+      result[key] = sortCurriculumObjectRecursively(value, domainOrderMap);
     }
   }
 
   return result;
 }
+
+export function stringifyOrderedCurriculumJson(
+  value: any,
+  domainOrderMap?: Record<string, number>,
+  indentLevel: number = 0
+): string {
+  const indent = '  '.repeat(indentLevel);
+  const childIndent = '  '.repeat(indentLevel + 1);
+
+  if (value === null || value === undefined || typeof value !== 'object') {
+    return JSON.stringify(value);
+  }
+
+  if (Array.isArray(value)) {
+    if (value.length === 0) return '[]';
+    const items = value.map(item => `${childIndent}${stringifyOrderedCurriculumJson(item, domainOrderMap, indentLevel + 1)}`);
+    return `[\n${items.join(',\n')}\n${indent}]`;
+  }
+
+  let keys = Object.keys(value).filter(k => value[k] !== undefined);
+  if (keys.length === 0) return '{}';
+
+  const isGradesContainer = keys.some(k => /^\d{1,2}$/.test(k) || /^grade\s*\d+/i.test(k));
+  const isDomainsContainer = keys.some(k => /^[A-Z]$/.test(k));
+
+  if (isGradesContainer) {
+    keys = [...keys].sort((a, b) => {
+      const numA = parseInt(a.replace(/\D/g, ''), 10) || 0;
+      const numB = parseInt(b.replace(/\D/g, ''), 10) || 0;
+      return numA - numB;
+    });
+  } else if (isDomainsContainer) {
+    keys = [...keys].sort((a, b) => {
+      if (domainOrderMap && domainOrderMap[a] !== undefined && domainOrderMap[b] !== undefined) {
+        if (domainOrderMap[a] !== domainOrderMap[b]) {
+          return domainOrderMap[a] - domainOrderMap[b];
+        }
+      }
+      if (a === 'X' && b !== 'X') return 1;
+      if (b === 'X' && a !== 'X') return -1;
+      return a.localeCompare(b);
+    });
+  }
+
+  const entries = keys.map(k => {
+    const serializedVal = stringifyOrderedCurriculumJson(value[k], domainOrderMap, indentLevel + 1);
+    return `${childIndent}${JSON.stringify(k)}: ${serializedVal}`;
+  });
+
+  return `{\n${entries.join(',\n')}\n${indent}}`;
+}
+
