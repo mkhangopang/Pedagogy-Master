@@ -57,11 +57,19 @@ export interface ParsedSloMeta {
 
 export function parseSloMeta(raw: string | undefined, preferredGrade?: string): ParsedSloMeta {
   if (!raw) return {};
-  const clean = raw.trim().replace(/[\[\]]/g, '').trim();
+  const clean = raw
+    .trim()
+    .replace(/[\[\]]/g, '')
+    .replace(/[\u2013\u2014\u2212]/g, '-')
+    .replace(/^(?:5L0|SL[O0]|LO|SW)\s*:\s*/i, '')
+    .trim();
 
-  // 1. Cross-grade code first (anchored): e.g. [SLO:B-09-10-X-04]
-  const mCross = clean.match(
-    /^(?:SLO\s*:\s*)?([A-Za-z]{1,4})[-_\s]+(\d{1,2})[-_\s]+(\d{1,2})[-_\s]+([A-Za-z])[-_\s]+(\d{1,4})$/i
+  // Normalize internal separators (-, _, :, whitespace) when parsing code segments
+  const normalized = clean.replace(/[-_:\s]+/g, '-').replace(/^-+|-+$/g, '');
+
+  // 1. Cross-grade code first (anchored): e.g. B-09-10-X-04
+  const mCross = normalized.match(
+    /^([A-Za-z]{1,4})-(\d{1,2})-(\d{1,2})-([A-Za-z])-(\d{1,4})$/i
   );
   if (mCross) {
     const g1 = mCross[2].padStart(2, '0');
@@ -78,9 +86,9 @@ export function parseSloMeta(raw: string | undefined, preferredGrade?: string): 
     };
   }
 
-  // 2. Standard 4-part (anchored): [SLO:B-09-A-01] / SLO:B-10-M-08 / B-11-C-05
-  const m1 = clean.match(
-    /^(?:SLO\s*:\s*)?([A-Za-z]{1,4})[-_\s]*(\d{1,2})[-_\s]*([A-Za-z])[-_\s]*(\d{1,4})$/i
+  // 2. Standard 4-part (anchored): B-09-A-01 / B:09-I-04 / B-10 – S-01 / B-10-M- 08
+  const m1 = normalized.match(
+    /^([A-Za-z]{1,4})-(\d{1,2})-([A-Za-z])-(\d{1,4})$/i
   );
   if (m1) {
     return {
@@ -91,9 +99,9 @@ export function parseSloMeta(raw: string | undefined, preferredGrade?: string): 
     };
   }
 
-  // 3. Practical/Skills 3-part format (anchored): [SLO:X-09-01] / X-09-02
-  const m2 = clean.match(
-    /^(?:SLO\s*:\s*)?([A-Za-z])[-_\s]+(\d{1,2})[-_\s]+(\d{1,4})$/i
+  // 3. Practical/Skills 3-part format (anchored): X-09-01 / X-09-02
+  const m2 = normalized.match(
+    /^([A-Za-z])-(\d{1,2})-(\d{1,4})$/i
   );
   if (m2) {
     return {
@@ -103,19 +111,20 @@ export function parseSloMeta(raw: string | undefined, preferredGrade?: string): 
     };
   }
 
-  // 4. Compact code: M09A01 / B10M01 / CS09A01
-  const m3 = clean.match(/^(?:SLO\s*:\s*)?([A-Za-z]{1,4})(\d{2})([A-Za-z])(\d{1,4})$/i);
+  // 4. Compact or partially joined code: M09A01 / B10M01 / CS09A01 / P-11-X15
+  const compact = normalized.replace(/-/g, '');
+  const m3 = compact.match(/^([A-Za-z]{1,4})(\d{1,2})([A-Za-z])(\d{1,4})$/i);
   if (m3) {
     return {
       subject: m3[1].toUpperCase(),
-      grade: m3[2],
+      grade: m3[2].padStart(2, '0'),
       domain: m3[3].toUpperCase(),
       number: parseInt(m3[4], 10),
     };
   }
 
   // 5. Fallback trailing number
-  const m4 = clean.match(/[-_\sA-Za-z]*(\d{1,4})\s*$/);
+  const m4 = normalized.match(/[-A-Za-z]*(\d{1,4})\s*$/);
   if (m4) {
     return {
       number: parseInt(m4[1], 10),

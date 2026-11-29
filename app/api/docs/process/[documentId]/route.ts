@@ -144,8 +144,10 @@ function normalizeCode(raw: any, subjectCode?: string): string | null {
   if (typeof raw !== 'string') raw = String(raw);
 
   let s = raw.toUpperCase()
+    .replace(/[\u2013\u2014\u2212]/g, '-')
     .replace(/^\[?(?:5L0|SL[O0]|LO|SW|SLO)\s*[:\s]*/i, '')
-    .replace(/[\[\]():]/g, '')
+    .replace(/[\[\]()]/g, '')
+    .replace(/:/g, '-')
     .replace(/[.\s]/g, '')
     .trim();
 
@@ -1080,7 +1082,8 @@ async function enrichSlos(documentId: string, supabase: any, apiKey: string, job
   const { data: slos, error } = await supabase
     .from('slo_database')
     .select('*')
-    .eq('document_id', documentId);
+    .eq('document_id', documentId)
+    .range(0, 4999);
 
   if (error || !slos || slos.length === 0) {
     console.warn(`[Enrich] No SLOs found for document ${documentId}`);
@@ -1697,37 +1700,145 @@ export async function POST(
 
         let docSummary = `raw|board:${board}|subject:${subject}|len:${text.length}`;
 
-        // ── DIRECT VERBATIM SLO EXTRACTION (High Fidelity) ───────────────────
-        const directSlos = extractSLOsDirectFromText(text, subject, board);
-        if (directSlos.length >= 10) {
-          console.log(`[Stage 1] Direct Verbatim Extractor identified ${directSlos.length} pristine SLOs from source document.`);
-          const sourceDocumentText = text;
-          
-          const records = directSlos.map((s, idx) => ({
-            document_id: documentId,
-            slo_code: s.slo_code,
-            raw_code_as_found: s.raw_slo_num,
-            slo_full_text: s.slo_full_text,
-            grade_level: s.grade_level,
-            domain: s.domain,
-            domain_name: s.domain_name,
-            bloom_level: s.bloom_level,
-            subject: SUBJECTS[subject] || subject,
-            board: board,
-            extraction_confidence: 1.0,
-            page_number: s.page,
-            char_offset: typeof s.char_offset === 'number' ? s.char_offset : idx,
-            created_at: new Date().toISOString()
-          }));
-
-          const { jsonText, updatedSlos } = standardizeCurriculum(records, board, subject, doc.name, sourceDocumentText);
-          text = jsonText;
-
-          await supabase.from('slo_database').delete().eq('document_id', documentId);
+        // Helper to deduplicate slo_code and insert safely in batches with single-row fallback
+        const insertStandardizedBatchSafe = async (rows: any[], logPrefix: string) => {
+          const usedCodes = new Set<string>();
+          const safeRows = rows.map((row) => {
+            if (!row.slo_code) return row;
+            let candidate = row.slo_code;
+            if (usedCodes.has(candidate)) {
+              let suffix = 2;
+              while (usedCodes.has(`${candidate}_v${suffix}`)) suffix++;
+              candidate = `${candidate}_v${suffix}`;
+            }
+            usedCodes.add(candidate);
+            return { ...row, slo_code: candidate };
+          });
 
           const BATCH_SIZE = 100;
-          for (let i = 0; i < updatedSlos.length; i += BATCH_SIZE) {
-            const batch = updatedSlos.slice(i, i + BATCH_SIZE).map((s, idx) => ({
+          for (let i = 0; i < safeRows.length; i += BATCH_SIZE) {
+            const batch = safeRows.slice(i, i + BATCH_SIZE);
+            const { error } = await supabase.from('slo_database').insert(batch);
+            if (error) {
+              console.warn(`${logPrefix} Batch insert error at ${i} (${error.message}); falling back to row-by-row insert.`);
+              for (const row of batch) {
+                const { error: rowErr } = await supabase.from('slo_database').insert(row);
+                if (rowErr) {
+                  console.error(`${logPrefix} Row insert skipped (${row.slo_code}):`, rowErr.message);
+                }
+              }
+            }
+          }
+        };
+
+        // ── COORDINATE-AWARE MULTI-COLUMN PDF EXTRACTION FIRST ────────────────
+        // Horizontal progression grids (e.g. Grade IX | X | XI | XII) blend adjacent
+        // columns if parsed linearly; always run pdfjs-dist coordinate extraction first
+        // when multi-grade table headers are present.
+        let handledStructuredExtraction = false;
+
+        if (isPdfMime && likelyHasMultiGradeTable(text)) {
+          console.log('[Stage 1] Multi-grade PDF table detected. Running coordinate-aware table extractor first...');
+          if (!pdfBuffer && doc.file_path) {
+            try {
+              const candidate = await getObjectBuffer(doc.file_path);
+              if (candidate && candidate.subarray(0, 5).toString('ascii') === '%PDF-') {
+                pdfBuffer = candidate;
+                isPdfBuffer = true;
+              }
+            } catch (_) {}
+          }
+
+          if (pdfBuffer && isPdfBuffer) {
+            const tableSlos = await extractSLOsFromPDFBuffer(pdfBuffer, subject);
+            if (tableSlos.length >= 5) {
+              console.log(`[Stage 1] Coordinate table extractor found ${tableSlos.length} SLOs. Standardizing...`);
+              const sourceDocumentText = text;
+
+              const records = tableSlos.map((s, idx) => ({
+                document_id: documentId,
+                slo_code: s.slo_code,
+                raw_code_as_found: s.raw_slo_num,
+                slo_full_text: s.slo_full_text,
+                grade_level: s.grade_level,
+                domain: s.domain,
+                domain_name: s.domain_name,
+                bloom_level: s.bloom_level,
+                subject: SUBJECTS[subject] || subject,
+                board: board,
+                extraction_confidence: 1.0,
+                page_number: s.page,
+                char_offset: typeof s.char_offset === 'number' ? s.char_offset : idx,
+                created_at: new Date().toISOString()
+              }));
+
+              const { jsonText, updatedSlos } = standardizeCurriculum(records, board, subject, doc.name, sourceDocumentText);
+              text = jsonText;
+
+              await supabase.from('slo_database').delete().eq('document_id', documentId);
+
+              const rowsToInsert = updatedSlos.map((s, idx) => ({
+                document_id: documentId,
+                slo_code: s.slo_code,
+                slo_full_text: s.slo_full_text,
+                domain: s.domain,
+                domain_name: s.domain_name,
+                bloom_level: s.bloom_level,
+                cognitive_complexity: s.cognitive_complexity,
+                keywords: s.keywords || [],
+                subject: s.subject,
+                grade_level: s.grade_level,
+                extraction_confidence: 1.0,
+                page_number: s.page_number || null,
+                char_offset: typeof s.char_offset === 'number' ? s.char_offset : idx,
+                is_truncated: s.is_truncated || false,
+                is_orphan_domain: s.is_orphan_domain || false,
+                raw_code_as_found: s.raw_code_as_found,
+                created_at: new Date().toISOString(),
+                board: board
+              }));
+
+              await insertStandardizedBatchSafe(rowsToInsert, '[Stage 1 Table]');
+
+              docSummary = `ledger|slos:${updatedSlos.length}|board:${board}|subject:${subject}|table_aware:true`;
+              console.log(`[Stage 1] Table-extracted ledger built with ${updatedSlos.length} SLOs. Stage 2 will skip re-extraction.`);
+
+              await saveExtractionPattern(supabase, text, updatedSlos, board, SUBJECTS[subject] || subject);
+              handledStructuredExtraction = true;
+            }
+          }
+        }
+
+        // ── DIRECT VERBATIM SLO EXTRACTION (Single-column PDFs, DOCX, TXT) ──
+        if (!handledStructuredExtraction) {
+          const directSlos = extractSLOsDirectFromText(text, subject, board);
+          if (directSlos.length >= 5) {
+            console.log(`[Stage 1] Direct Verbatim Extractor identified ${directSlos.length} pristine SLOs from source document.`);
+            const sourceDocumentText = text;
+
+            const records = directSlos.map((s, idx) => ({
+              document_id: documentId,
+              slo_code: s.slo_code,
+              raw_code_as_found: s.raw_slo_num,
+              slo_full_text: s.slo_full_text,
+              grade_level: s.grade_level,
+              domain: s.domain,
+              domain_name: s.domain_name,
+              bloom_level: s.bloom_level,
+              subject: SUBJECTS[subject] || subject,
+              board: board,
+              extraction_confidence: 1.0,
+              page_number: s.page,
+              char_offset: typeof s.char_offset === 'number' ? s.char_offset : idx,
+              created_at: new Date().toISOString()
+            }));
+
+            const { jsonText, updatedSlos } = standardizeCurriculum(records, board, subject, doc.name, sourceDocumentText);
+            text = jsonText;
+
+            await supabase.from('slo_database').delete().eq('document_id', documentId);
+
+            const rowsToInsert = updatedSlos.map((s, idx) => ({
               document_id: documentId,
               slo_code: s.slo_code,
               slo_full_text: s.slo_full_text,
@@ -1740,92 +1851,19 @@ export async function POST(
               grade_level: s.grade_level,
               extraction_confidence: 1.0,
               page_number: s.page_number || null,
-              char_offset: typeof s.char_offset === 'number' ? s.char_offset : (i + idx),
+              char_offset: typeof s.char_offset === 'number' ? s.char_offset : idx,
               is_truncated: s.is_truncated || false,
               is_orphan_domain: s.is_orphan_domain || false,
               raw_code_as_found: s.raw_code_as_found,
               created_at: new Date().toISOString(),
               board: board
             }));
-            const { error } = await supabase.from('slo_database').insert(batch);
-            if (error) console.error('[Stage 1] Direct insert error:', error.message);
+
+            await insertStandardizedBatchSafe(rowsToInsert, '[Stage 1 Direct]');
+
+            docSummary = `ledger|slos:${updatedSlos.length}|board:${board}|subject:${subject}|direct_extracted:true`;
+            console.log(`[Stage 1] Direct verbatim ledger built with ${updatedSlos.length} SLOs. Stage 2 will skip re-extraction.`);
           }
-
-          docSummary = `ledger|slos:${updatedSlos.length}|board:${board}|subject:${subject}|direct_extracted:true`;
-          console.log(`[Stage 1] Direct verbatim ledger built with ${updatedSlos.length} SLOs. Stage 2 will skip re-extraction.`);
-        } else if (likelyHasMultiGradeTable(text) && isPdfMime) {
-           console.log('[Stage 1] Likely multi-grade PDF table detected. Running table-aware extractor...');
-           if (!pdfBuffer) {
-              const r2Path = doc.file_path;
-              if (r2Path) {
-                try {
-                  const candidate = await getObjectBuffer(r2Path);
-                  if (candidate && candidate.subarray(0, 5).toString('ascii') === '%PDF-') {
-                    pdfBuffer = candidate;
-                    isPdfBuffer = true;
-                  }
-                } catch (_) {}
-              }
-           }
-           
-           if (pdfBuffer && isPdfBuffer) {
-              const tableSlos = await extractSLOsFromPDFBuffer(pdfBuffer, subject);
-              if (tableSlos.length > 0) {
-                console.log(`[Stage 1] Table extractor found ${tableSlos.length} SLOs. Populating database...`);
-                
-                const records = tableSlos.map(s => ({
-                  document_id: documentId,
-                  slo_code: s.slo_code,
-                  slo_full_text: s.slo_full_text,
-                  grade_level: s.grade_level,
-                  domain: s.domain,
-                  domain_name: s.domain_name,
-                  subject: s.subject || SUBJECTS[subject] || subject,
-                  board: board,
-                  extraction_confidence: 1.0,
-                  page_number: s.page,
-                  created_at: new Date().toISOString()
-                }));
-
-                const { jsonText, updatedSlos } = standardizeCurriculum(records, board, subject, doc.name, text);
-                text = jsonText;
-
-                // Clear any partial extraction if we're doing table-aware fresh
-                await supabase.from('slo_database').delete().eq('document_id', documentId);
-
-                // Insert in batches
-                const BATCH_SIZE = 100;
-                for (let i = 0; i < updatedSlos.length; i += BATCH_SIZE) {
-                  const batch = updatedSlos.slice(i, i + BATCH_SIZE).map(s => ({
-                    document_id: documentId,
-                    slo_code: s.slo_code,
-                    slo_full_text: s.slo_full_text,
-                    domain: s.domain,
-                    domain_name: s.domain_name,
-                    bloom_level: s.bloom_level,
-                    cognitive_complexity: s.cognitive_complexity,
-                    keywords: s.keywords || [],
-                    subject: s.subject,
-                    grade_level: s.grade_level,
-                    extraction_confidence: 1.0,
-                    page_number: s.page_number || null,
-                    is_truncated: s.is_truncated || false,
-                    is_orphan_domain: s.is_orphan_domain || false,
-                    raw_code_as_found: s.raw_code_as_found,
-                    created_at: new Date().toISOString(),
-                    board: board
-                  }));
-                  const { error } = await supabase.from('slo_database').insert(batch);
-                  if (error) console.error('[Stage 1] Table insert error:', error.message);
-                }
-
-                docSummary = `ledger|slos:${updatedSlos.length}|board:${board}|subject:${subject}|table_aware:true`;
-                console.log('[Stage 1] Table-extracted ledger built. Stage 2 will skip re-extraction.');
-
-                // Save pattern memory
-                await saveExtractionPattern(supabase, text, updatedSlos, board, SUBJECTS[subject] || subject);
-              }
-           }
         }
 
         await supabase.from('documents').update({
@@ -2003,13 +2041,13 @@ export async function POST(
                   usedTablePath = true;
 
                   // Write to slo_database
-                  const records = tableResults.map(s => ({
+                  const records = tableResults.map((s, idx) => ({
                     document_id: documentId,
                     slo_code: s.slo_code,
                     slo_full_text: s.slo_full_text,
                     domain: s.domain,
                     domain_name: s.domain_name,
-                    bloom_level: null,
+                    bloom_level: s.bloom_level || null,
                     cognitive_complexity: null,
                     keywords: [],
                     subject: s.subject || SUBJECTS[subject] || subject,
@@ -2019,7 +2057,7 @@ export async function POST(
                     is_truncated: false,
                     is_orphan_domain: false,
                     raw_code_as_found: s.raw_slo_num,
-                    char_offset: 0,
+                    char_offset: typeof s.char_offset === 'number' ? s.char_offset : idx,
                     benchmark: null,
                     board: board,
                     teaching_strategies: [],
@@ -2185,7 +2223,8 @@ export async function POST(
           .select('*')
           .eq('document_id', documentId)
           .order('char_offset', { ascending: true })
-          .order('slo_code', { ascending: true });
+          .order('slo_code', { ascending: true })
+          .range(0, 4999);
           
         let txt = '';
         if (enrichedSlos && enrichedSlos.length > 0) {

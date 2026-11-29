@@ -1,0 +1,3115 @@
+{
+  "curriculum": {
+    "name": "Biology_Curriculum_19_August_2024_with_Notification[2].pdf",
+    "subject": "Biology",
+    "subject_code": "B",
+    "grade_range": "10-12",
+    "board": "SINDH"
+  },
+  "grades": {
+    "10": {
+      "display_name": "Grade 10",
+      "domains": {
+        "J": {
+          "domain_name": "HUMAN PHYSIOLOGY",
+          "slos": [
+            {
+              "slo_id": "SLO:B-10-J-15",
+              "original_code": "[SLO:B-10-J-15]",
+              "bloom_level": "Apply",
+              "full_text": "Enlist the harmful effects of smoking related to cardiovascular diseases (CVD)"
+            },
+            {
+              "slo_id": "SLO:B-10-J-16",
+              "original_code": "[SLO:B-10-J-16]",
+              "bloom_level": "Remember",
+              "full_text": "Identify the air passageway and role of lungs."
+            },
+            {
+              "slo_id": "SLO:B-10-J-17",
+              "original_code": "[SLO:B-10-J-17]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the mechanism of breathing in terms of movement of ribs and diaphragm."
+            },
+            {
+              "slo_id": "SLO:B-10-J-18",
+              "original_code": "[SLO:B-10-J-18]",
+              "bloom_level": "Understand",
+              "full_text": "Differentiate between the composition of inspired and expired air."
+            },
+            {
+              "slo_id": "SLO:B-10-J-19",
+              "original_code": "[SLO:B-10-J-19]",
+              "bloom_level": "Remember",
+              "full_text": "Identify sign and symptoms of disorders i.e. Bronchitis, Asthma, pneumonia, emphysema and lung cancer."
+            },
+            {
+              "slo_id": "SLO:B-10-J-20",
+              "original_code": "[SLO:B-10-J-20]",
+              "bloom_level": "Remember",
+              "full_text": "Recognize structure and general functions of each organ of the urinary system."
+            },
+            {
+              "slo_id": "SLO:B-10-J-21",
+              "original_code": "[SLO:B-10-J-21]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the external and internal structure and functions of kidney 57"
+            },
+            {
+              "slo_id": "SLO:B-10-J-22",
+              "original_code": "[SLO:B-10-J-22]",
+              "bloom_level": "Apply",
+              "full_text": "Understand structure and function of nephron as basic unit of kidney."
+            },
+            {
+              "slo_id": "SLO:B-10-J-23",
+              "original_code": "[SLO:B-10-J-23]",
+              "bloom_level": "Remember",
+              "full_text": "Identify the role of kidney in the formation and composition of urine."
+            },
+            {
+              "slo_id": "SLO:B-10-J-24",
+              "original_code": "[SLO:B-10-J-24]",
+              "bloom_level": "Remember",
+              "full_text": "Identify that how kidney works as osmoregulatory organ."
+            },
+            {
+              "slo_id": "SLO:B-10-J-25",
+              "original_code": "[SLO:B-10-J-25]",
+              "bloom_level": "Remember",
+              "full_text": "Outline the causes of kidney failure and treatments. N/A Benchmark 2: Identify and explain the functions of the major organs of the circulatory system in the human body."
+            }
+          ]
+        },
+        "K": {
+          "domain_name": "COORDINATION AND CONTROL",
+          "slos": [
+            {
+              "slo_id": "SLO:B-10-K-01",
+              "original_code": "[SLO:B-10-K-01]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of neuron, outline the types of neurons with diagrams."
+            },
+            {
+              "slo_id": "SLO:B-10-K-02",
+              "original_code": "[SLO:B-10-K-02]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of stimulus and response with examples."
+            },
+            {
+              "slo_id": "SLO:B-10-K-03",
+              "original_code": "[SLO:B-10-K-03]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the mechanism of nerve impulse as electrochemical signal that travel across neuron"
+            },
+            {
+              "slo_id": "SLO:B-10-K-04",
+              "original_code": "[SLO:B-10-K-04]",
+              "bloom_level": "Apply",
+              "full_text": "Sketch synapses"
+            },
+            {
+              "slo_id": "SLO:B-10-K-05",
+              "original_code": "[SLO:B-10-K-05]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of neurotransmitters"
+            },
+            {
+              "slo_id": "SLO:B-10-K-06",
+              "original_code": "[SLO:B-10-K-06]",
+              "bloom_level": "Apply",
+              "full_text": "Sketch out the involvement of the nervous system when a"
+            },
+            {
+              "slo_id": "SLO:B-10-K-07",
+              "original_code": "[SLO:B-10-K-07]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the nervous system and its role."
+            },
+            {
+              "slo_id": "SLO:B-10-K-08",
+              "original_code": "[SLO:B-10-K-08]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of central nervous system and peripheral nervous system."
+            },
+            {
+              "slo_id": "SLO:B-10-K-09",
+              "original_code": "[SLO:B-10-K-09]",
+              "bloom_level": "Apply",
+              "full_text": "Define drugs and their effect on nervous system."
+            },
+            {
+              "slo_id": "SLO:B-10-K-10",
+              "original_code": "[SLO:B-10-K-10]",
+              "bloom_level": "Understand",
+              "full_text": "Concept of gland and differentiate between endocrine and exocrine glands. Emphasis the endocrine system."
+            },
+            {
+              "slo_id": "SLO:B-10-K-11",
+              "original_code": "[SLO:B-10-K-11]",
+              "bloom_level": "Remember",
+              "full_text": "List out major endocrine glands and their hormones with functions."
+            }
+          ]
+        },
+        "L": {
+          "domain_name": "REPRODUCTION AND INHERITANCE",
+          "slos": [
+            {
+              "slo_id": "SLO:B-10-L-01",
+              "original_code": "[SLO:B-10-L-01]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of Reproduction, types of reproduction i.e. asexual and sexual reproduction."
+            },
+            {
+              "slo_id": "SLO:B-10-L-02",
+              "original_code": "[SLO:B-10-L-02]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the process of gametogenesis and fertilization."
+            },
+            {
+              "slo_id": "SLO:B-10-L-03",
+              "original_code": "[SLO:B-10-L-03]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the role of hormones in both male and female sexual development."
+            },
+            {
+              "slo_id": "SLO:B-10-L-04",
+              "original_code": "[SLO:B-10-L-04]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of gene, allele genotype, phenotype, homozygous, heterozygous, dominant, and recessive."
+            },
+            {
+              "slo_id": "SLO:B-10-L-05",
+              "original_code": "SLO:B-10-L-05]",
+              "bloom_level": "Apply",
+              "full_text": "Understand the concept of Mendelian inheritance laws with the help of"
+            },
+            {
+              "slo_id": "SLO:B-10-L-06",
+              "original_code": "[SLO:B-10-L-06]",
+              "bloom_level": "Apply",
+              "full_text": "Correlate the Mendalian factors with chromosomes."
+            },
+            {
+              "slo_id": "SLO:B-10-L-07",
+              "original_code": "[SLO:B-10-L-07]",
+              "bloom_level": "Understand",
+              "full_text": "Concept of Autosome and sex chromosomes, describe sex determination in humans. Explain common disorders related to female reproductive system"
+            }
+          ]
+        },
+        "M": {
+          "domain_name": "DISEASES AND IMMUNITY",
+          "slos": [
+            {
+              "slo_id": "SLO:B-10-M-01",
+              "original_code": "[SLO:B-10-M-01]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of illness, infection, disease and pathogen."
+            },
+            {
+              "slo_id": "SLO:B-10-M-02",
+              "original_code": "[SLO:B-10-M-02]",
+              "bloom_level": "Remember",
+              "full_text": "List different types of pathogens, e.g. Viruses, Bacteria, Protozoa and Fungi; list their common diseases such as polio, typhoid, malaria and ringworm."
+            },
+            {
+              "slo_id": "SLO:B-10-M-03",
+              "original_code": "[SLO:B-10-M-03]",
+              "bloom_level": "Remember",
+              "full_text": "Concept of immunity and list the role of the immune system."
+            },
+            {
+              "slo_id": "SLO:B-10-M-04",
+              "original_code": "[SLO:B-10-M-04]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of innate and adaptive immunity with examples; three lines of defenses; components of human immune system i.e., Lymphatic system, lymph nodes and lymph;"
+            },
+            {
+              "slo_id": "SLO:B-10-M-05",
+              "original_code": "[SLO:B-10-M-05]",
+              "bloom_level": "Remember",
+              "full_text": "State the function of adaptive immunity"
+            },
+            {
+              "slo_id": "SLO:B-10-M-06",
+              "original_code": "[SLO:B-10-M-06]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of vaccine which helps to boost immunity with examples of polio and typhoid. bronchioles in trapping airborne microorganisms."
+            },
+            {
+              "slo_id": "SLO:B-10-M-07",
+              "original_code": "[SLO:B-10-M-07]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the discovery of Penicillin."
+            },
+            {
+              "slo_id": "SLO:B-10-M-08",
+              "original_code": "[SLO:B-10-M- 08]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of Antibiotics"
+            },
+            {
+              "slo_id": "SLO:B-10-M-09",
+              "original_code": "[SLO:B-10-M- 09]",
+              "bloom_level": "Understand",
+              "full_text": "Understand diabetes and its sub-types explain the effects on the human body."
+            },
+            {
+              "slo_id": "SLO:B-10-M-11",
+              "original_code": "[SLO:B-10-M-11]",
+              "bloom_level": "Remember",
+              "full_text": "Understand Covid19 and list the harmful effects on the human body."
+            },
+            {
+              "slo_id": "SLO:B-10-M-12",
+              "original_code": "[SLO:B-10-M-12]",
+              "bloom_level": "Apply",
+              "full_text": "Understand that HIV compromises the Immune system and over times leads to development Acquired Immune Deficiency Syndrome (AIDS)."
+            },
+            {
+              "slo_id": "SLO:B-10-M-13",
+              "original_code": "[SLO:B-10-M-13]",
+              "bloom_level": "Understand",
+              "full_text": "Describe infectious and non-infectious diseases and their types with examples."
+            },
+            {
+              "slo_id": "SLO:B-10-M-14",
+              "original_code": "[SLO:B-10-M-14]",
+              "bloom_level": "Apply",
+              "full_text": "Define zoonotic diseases and give their types."
+            },
+            {
+              "slo_id": "SLO:B-10-M-15",
+              "original_code": "[SLO:B-10-M-15]",
+              "bloom_level": "Understand",
+              "full_text": "Describe vector borne diseases with Examples."
+            },
+            {
+              "slo_id": "SLO:B-10-M-16",
+              "original_code": "[SLO:B-10-M-16]",
+              "bloom_level": "Apply",
+              "full_text": "Enlist allergies with some common types."
+            },
+            {
+              "slo_id": "SLO:B-10-M-17",
+              "original_code": "[SLO:B-10-M-17]",
+              "bloom_level": "Apply",
+              "full_text": "Understand plant diseases commonly present in Pakistan, in terms of their effect on plant health and yield and their treatment. (Rust, smut, red rot of sugarcane)"
+            }
+          ]
+        },
+        "N": {
+          "domain_name": "BIOTECHNOLOGY",
+          "slos": [
+            {
+              "slo_id": "SLO:B-10-N-01",
+              "original_code": "[SLO:B-10-N-01]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of biotechnology."
+            },
+            {
+              "slo_id": "SLO:B-10-N-02",
+              "original_code": "[SLO:B-10-N-02]",
+              "bloom_level": "Apply",
+              "full_text": "Understand with examples that food biotechnology is advanced field of agriculture especially in Pakistan."
+            },
+            {
+              "slo_id": "SLO:B-10-N-03",
+              "original_code": "[SLO:B-10-N-03]",
+              "bloom_level": "Apply",
+              "full_text": "Understand with examples that medical biotechnology has advanced healthcare methods in diabetes and cancer."
+            },
+            {
+              "slo_id": "SLO:B-10-N-04",
+              "original_code": "[SLO:B-10-N-04]",
+              "bloom_level": "Remember",
+              "full_text": "State the potential advantages that genetic editing provides in the context of medicine and agriculture, give some examples."
+            },
+            {
+              "slo_id": "SLO:B-10-N-05",
+              "original_code": "[SLO:B-10-N-05]",
+              "bloom_level": "Analyze",
+              "full_text": "Analyze the benefits of marine biotechnology, with the help of examples."
+            },
+            {
+              "slo_id": "SLO:B-10-N-06",
+              "original_code": "[SLO:B-10-N-06]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the bioremediation can help us in taking better care of our environment with an example."
+            },
+            {
+              "slo_id": "SLO:B-10-N-07",
+              "original_code": "[SLO:B-10-N-07]",
+              "bloom_level": "Apply",
+              "full_text": "The concept and applications of industrial biotechnology with examples."
+            }
+          ]
+        }
+      }
+    },
+    "11": {
+      "display_name": "Grade 11",
+      "domains": {
+        "B": {
+          "domain_name": "MOLECULAR BIOLOGY",
+          "slos": [
+            {
+              "slo_id": "SLO:B-11-B-01",
+              "original_code": "SLO:B-11-B-01]",
+              "bloom_level": "Apply",
+              "full_text": "Define biochemistry /molecular biology by introducing levels of organization."
+            },
+            {
+              "slo_id": "SLO:B-11-B-02",
+              "original_code": "[SLO:B-11-B-02]",
+              "bloom_level": "Understand",
+              "full_text": "Describe Briefly the different types of bonds found in biological molecules (Hydrogen bond, covalent bond, Ionic, hydrophobic and hydrophilic interactions)"
+            },
+            {
+              "slo_id": "SLO:B-11-B-03",
+              "original_code": "[SLO:B-11-B-03]",
+              "bloom_level": "Understand",
+              "full_text": "Distinguish Carbohydrates, Proteins, Lipids and Nucleic acids as the four fundamentals kinds of biological molecules"
+            },
+            {
+              "slo_id": "SLO:B-11-B-04",
+              "original_code": "[SLO:B-11-B-04]",
+              "bloom_level": "Understand",
+              "full_text": "Describe and draw sketches of the condensation (dehydration) synthesis and hydrolysis reactions for the making and breaking of macromolecule polymers. 25"
+            },
+            {
+              "slo_id": "SLO:B-11-B-05",
+              "original_code": "[SLO:B-11-B-05]",
+              "bloom_level": "Remember",
+              "full_text": "State the properties of water (high polarity, hydrogen bonding, high specific heat, high heat of vaporization, cohesion, adhesion hydrophobic exclusion, ionization and lower density of ice) allow it to be the medium of life."
+            },
+            {
+              "slo_id": "SLO:B-11-B-06",
+              "original_code": "[SLO:B-11-B-06]",
+              "bloom_level": "Understand",
+              "full_text": "Define carbohydrates and classify them."
+            },
+            {
+              "slo_id": "SLO:B-11-B-07",
+              "original_code": "[SLO:B-11-B-07]",
+              "bloom_level": "Remember",
+              "full_text": "Compare and contrast the properties and roles of mono saccharides and write their formulae."
+            },
+            {
+              "slo_id": "SLO:B-11-B-08",
+              "original_code": "[SLO:B-11-B-08]",
+              "bloom_level": "Understand",
+              "full_text": "Compare the isomers and stereo isomers of glucose."
+            },
+            {
+              "slo_id": "SLO:B-11-B-09",
+              "original_code": "[SLO:B-11-B-09]",
+              "bloom_level": "Understand",
+              "full_text": "Distinguish the properties and roles of disaccharides"
+            },
+            {
+              "slo_id": "SLO:B-11-B-10",
+              "original_code": "[SLO:B-11-B-10]",
+              "bloom_level": "Understand",
+              "full_text": "Describe glycosidic bonds in disaccharides."
+            },
+            {
+              "slo_id": "SLO:B-11-B-11",
+              "original_code": "[SLO:B-11-B-11]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the structure properties and roles of polysaccharides starch, glycogen, cellulose and chitin. Role of glycosidic bond in polysaccharides"
+            },
+            {
+              "slo_id": "SLO:B-11-B-12",
+              "original_code": "[SLO:B-11-B-12]",
+              "bloom_level": "Remember",
+              "full_text": "Define protein, amino acid, recognized essential 26 amino acid and structural formula of amino acid. Also identify essential and non- essential amino acids."
+            },
+            {
+              "slo_id": "SLO:B-11-B-13",
+              "original_code": "[SLO:B-11-B-13]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the synthesis and breakage of peptide linkages."
+            },
+            {
+              "slo_id": "SLO:B-11-B-14",
+              "original_code": "[SLO:B-11-B-14]",
+              "bloom_level": "Evaluate",
+              "full_text": "Justify the significance of the sequence of amino acids through the example of sickle cell hemoglobin"
+            },
+            {
+              "slo_id": "SLO:B-11-B-15",
+              "original_code": "[SLO:B-11-B-15]",
+              "bloom_level": "Understand",
+              "full_text": "Classify proteins as globular and fibrous proteins."
+            },
+            {
+              "slo_id": "SLO:B-11-B-16",
+              "original_code": "[SLO:B-11-B-16]",
+              "bloom_level": "Remember",
+              "full_text": "List the roles of structural proteins and functional proteins with three examples"
+            },
+            {
+              "slo_id": "SLO:B-11-B-17",
+              "original_code": "[SLO:B-11-B-17]",
+              "bloom_level": "Apply",
+              "full_text": "Define lipids"
+            },
+            {
+              "slo_id": "SLO:B-11-B-18",
+              "original_code": "[SLO:B-11-B-18]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the properties and roles of acylglycerols, phospholipids, terpenes and waxes."
+            },
+            {
+              "slo_id": "SLO:B-11-B-19",
+              "original_code": "[SLO:B-11-B-19]",
+              "bloom_level": "Apply",
+              "full_text": "Illustrate the molecular structure (making and breaking) of an acylglycerol, a phospholipid and a terpene 27"
+            },
+            {
+              "slo_id": "SLO:B-11-B-20",
+              "original_code": "[SLO:B-11-B-20]",
+              "bloom_level": "Evaluate",
+              "full_text": "Evaluate steroids and prostaglandins as important groups of lipids"
+            },
+            {
+              "slo_id": "SLO:B-11-B-21",
+              "original_code": "[SLO:B-11-B-21]",
+              "bloom_level": "Understand",
+              "full_text": "Describe nucleic acids and molecular structure of nucleotides."
+            },
+            {
+              "slo_id": "SLO:B-11-B-22",
+              "original_code": "[SLO:B-11-B-22]",
+              "bloom_level": "Understand",
+              "full_text": "Distinguish among the nitrogenous bases found in the nucleotides of nucleic acids."
+            },
+            {
+              "slo_id": "SLO:B-11-B-23",
+              "original_code": "[SLO:B-11-B-23]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the examples of a mononucleotide (ATP) and a dinucleotide (NAD)."
+            },
+            {
+              "slo_id": "SLO:B-11-B-24",
+              "original_code": "[SLO:B-11-B-24]",
+              "bloom_level": "Apply",
+              "full_text": "Illustrate the formation of phosphordiester bond"
+            },
+            {
+              "slo_id": "SLO:B-11-B-25",
+              "original_code": "[SLO:B-11-B-25]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the double helical structure of DNA as proposed by Watson and Crick."
+            },
+            {
+              "slo_id": "SLO:B-11-B-26",
+              "original_code": "[SLO:B-11-B-26]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the general structure of RNA."
+            },
+            {
+              "slo_id": "SLO:B-11-B-27",
+              "original_code": "[SLO:B-11-B-27]",
+              "bloom_level": "Understand",
+              "full_text": "Distinguish in terms of functions and roles, the three types of RNA"
+            },
+            {
+              "slo_id": "SLO:B-11-B-28",
+              "original_code": "[SLO:B-11-B-28]",
+              "bloom_level": "Understand",
+              "full_text": "Discuss the Central Dogma. 28"
+            },
+            {
+              "slo_id": "SLO:B-11-B-29",
+              "original_code": "[SLO:B-11-B-29]",
+              "bloom_level": "Understand",
+              "full_text": "Define conjugated molecules and describe the roles of common conjugated molecules i.e. glycolipids, glycoproteins, lipoproteins and nucleoproteins 29"
+            }
+          ]
+        },
+        "C": {
+          "domain_name": "CELL AND ITS ORGANELLES",
+          "slos": [
+            {
+              "slo_id": "SLO:B-11-C-01",
+              "original_code": "[SLO:B-11-C-01]",
+              "bloom_level": "Understand",
+              "full_text": "Describe that cell is the basic unit of all living organisms with respect to properties of life. (Irritability, Metabolism Nutrition, Homeostasis, Growth, Reproduction)"
+            },
+            {
+              "slo_id": "SLO:B-11-C-02",
+              "original_code": "[SLO:B-11-C-02]",
+              "bloom_level": "Understand",
+              "full_text": "Compare and contrast the working of a light microscope and electron microscope with focus on magnification, resolution and contrast."
+            },
+            {
+              "slo_id": "SLO:B-11-C-03",
+              "original_code": "[SLO:B-11-C-03]",
+              "bloom_level": "Understand",
+              "full_text": "Differentiate between prokaryotic and eukaryotic cells with diagrams."
+            },
+            {
+              "slo_id": "SLO:B-11-C-04",
+              "original_code": "[SLO:B-11-C-04]",
+              "bloom_level": "Remember",
+              "full_text": "Identify the Microscopic structure of animal and plant cells."
+            },
+            {
+              "slo_id": "SLO:B-11-C-05",
+              "original_code": "[SLO: B-11-C-05]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the locations, chemical composition and significance of the primary, secondary cell wall and of middle lamella. 30"
+            },
+            {
+              "slo_id": "SLO:B-11-C-06",
+              "original_code": "[SLO: B-11-C-06]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the structure and functions of organelles. Cell membrane, Endoplasmic reticulum (SER and RER), Ribosomes, Golgi apparatus, Lysosomes, Peroxisomes, Glyoxysomes, Vacuoles, Mitochondria, Plastids, Centrioles, Cytoskeleton and Nucleus. Benchmark 2: Students should be able to describe the different stages of cell division and the roles of organelles in this process Benchmark 2: Students will be able to understand terms such as stem cells, the structure of cell membrane and its role in transport of material."
+            },
+            {
+              "slo_id": "SLO:B-11-C-07",
+              "original_code": "[SLO:B-11-C-07]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the structure of the cell membrane and the techniques that can be used to study it."
+            },
+            {
+              "slo_id": "SLO:B-11-C-08",
+              "original_code": "[SLO:B-11-C-08]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the methods of membrane transport mechanisms with diagrams: [Diffusion, Facilitated diffusion, Osmosis, Active transport (endocytosis and exocytosis)]."
+            },
+            {
+              "slo_id": "SLO:B-11-C-09",
+              "original_code": "[SLO:B-11-C-09]",
+              "bloom_level": "Apply",
+              "full_text": "Define cell signaling."
+            },
+            {
+              "slo_id": "SLO:B-11-C-10",
+              "original_code": "[SLO:B-11-C-10]",
+              "bloom_level": "Understand",
+              "full_text": "Discuss the pathway of a signal from outside the cell to the inside. (Protein signal and steroid signal)"
+            },
+            {
+              "slo_id": "SLO:B-11-C-11",
+              "original_code": "[SLO:B-11-C-11]",
+              "bloom_level": "Apply",
+              "full_text": "Define Stem cells and advantages of using stem cells 31"
+            },
+            {
+              "slo_id": "SLO:B-11-C-12",
+              "original_code": "[SLO:B-11-C-12]",
+              "bloom_level": "Analyze",
+              "full_text": "Categorize different types of stem cells"
+            },
+            {
+              "slo_id": "SLO:B-11-C-13",
+              "original_code": "[SLO:B-11-C-13]",
+              "bloom_level": "Evaluate",
+              "full_text": "Evaluate the advantages and disadvantages of using induced Pluripotent Stem Cells."
+            },
+            {
+              "slo_id": "SLO:B-11-C-14",
+              "original_code": "[SLO:B-11-C-14]",
+              "bloom_level": "Apply",
+              "full_text": "Draw the stages of Mitosis and meiosis . 32"
+            }
+          ]
+        },
+        "E": {
+          "domain_name": "EVOLUTION, BIODIVERSITY AND CLASSIFICATION",
+          "slos": [
+            {
+              "slo_id": "SLO:B-11-E-01",
+              "original_code": "[SLO:B-11-E-01]",
+              "bloom_level": "Understand",
+              "full_text": "Describe non- vascular plants (Bryophytes)"
+            },
+            {
+              "slo_id": "SLO:B-11-E-02",
+              "original_code": "[SLO:B-11-E-02]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the life cycle of polytrichome"
+            },
+            {
+              "slo_id": "SLO:B-11-E-03",
+              "original_code": "[SLO:B-11-E-03]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the general features of vascular plants"
+            },
+            {
+              "slo_id": "SLO:B-11-E-04",
+              "original_code": "[SLO:B-11-E-04]",
+              "bloom_level": "Remember",
+              "full_text": "Identify the division between vascular plants [Psilopsida, Lycopsida, Sphenopsida Pteriopsida, Spermopsida (gymnosperms, angiosperms)]"
+            },
+            {
+              "slo_id": "SLO:B-11-E-05",
+              "original_code": "[SLO:B-11-E-05]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the life cycle of ferns as example of Pteriopsida."
+            },
+            {
+              "slo_id": "SLO:B-11-E-06",
+              "original_code": "[SLO:B-11-E-06]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the general characteristic of gymnosperms and classify them into classes."
+            },
+            {
+              "slo_id": "SLO:B-11-E-07",
+              "original_code": "[SLO:B-11-E-07]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the life cycle of Pinus 36"
+            },
+            {
+              "slo_id": "SLO:B-11-E-08",
+              "original_code": "[SLO:B-11-E-08]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the general characteristics of angiosperms and classify them into classes"
+            },
+            {
+              "slo_id": "SLO:B-11-E-09",
+              "original_code": "[SLO:B-11-E-09]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the life cycle of angiosperms"
+            },
+            {
+              "slo_id": "SLO:B-11-E-10",
+              "original_code": "[SLO:B-11-E-10]",
+              "bloom_level": "Understand",
+              "full_text": "Describe general characteristics and economic importance of the following angiospermic families Brassicacaeae Solanaceae Poaceae"
+            },
+            {
+              "slo_id": "SLO:B-11-E-11",
+              "original_code": "[SLO:B-11-E-11]",
+              "bloom_level": "Apply",
+              "full_text": "Basis of classification of animals."
+            },
+            {
+              "slo_id": "SLO:B-11-E-12",
+              "original_code": "[SLO:B-11-E-12]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the general characteristics, importance and example of Porifera, Cnidaria, Platyhelminthes, Aschelminthes, Annelida, Mollusca, Arthrpoda and Echinodermata."
+            },
+            {
+              "slo_id": "SLO:B-11-E-13",
+              "original_code": "[SLO:B-11-E-13]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the general characteristics of chordates distinguish between invertebrate chordates and vertebrate chordates."
+            },
+            {
+              "slo_id": "SLO:B-11-E-14",
+              "original_code": "[SLO:B-11-E-14]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the general characteristics of cyclostomes, pisces, amphibian, reptiles, aves and mammals. 37"
+            }
+          ]
+        },
+        "F": {
+          "domain_name": "ACELLULAR LIFE",
+          "slos": [
+            {
+              "slo_id": "SLO:B-11-F-01",
+              "original_code": "[SLO:B-11-F-01]",
+              "bloom_level": "Evaluate",
+              "full_text": "Justify the status of viruses among living and nonliving things."
+            },
+            {
+              "slo_id": "SLO:B-11-F-02",
+              "original_code": "[SLO:B-11-F-02]",
+              "bloom_level": "Remember",
+              "full_text": "Trace the history of viruses since their discovery."
+            },
+            {
+              "slo_id": "SLO:B-11-F-03",
+              "original_code": "[SLO:B-11-F-03]",
+              "bloom_level": "Understand",
+              "full_text": "Classify viruses on the basis of their hosts, morphology and genomic constituent."
+            },
+            {
+              "slo_id": "SLO:B-11-F-04",
+              "original_code": "[SLO:B-11-F-04]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the structure of a model bacteriophage, and HIV."
+            },
+            {
+              "slo_id": "SLO:B-11-F-05",
+              "original_code": "[SLO:B-11-F-05]",
+              "bloom_level": "Evaluate",
+              "full_text": "Justify that a virus must have a host cell to parasitize in order to complete its life cycle."
+            },
+            {
+              "slo_id": "SLO:B-11-F-06",
+              "original_code": "[SLO:B-11-F-06]",
+              "bloom_level": "Understand",
+              "full_text": "Explain a virus survives inside a host cell, protected from the immune system."
+            },
+            {
+              "slo_id": "SLO:B-11-F-07",
+              "original_code": "[SLO:B-11-F-07]",
+              "bloom_level": "Apply",
+              "full_text": "38 Determine the method a virus employs to survive/ pass over unfavorable conditions when it does not have a host to complete the life cycle."
+            },
+            {
+              "slo_id": "SLO:B-11-F-08",
+              "original_code": "[SLO:B-11-F-08]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the Lytic and Lysogenic life cycles of a virus. N/A Benchmark 2: Students should be able to analyze the role of acellular life forms in maintaining the balance of ecosystems, causing diseases and the treatment of these diseases."
+            },
+            {
+              "slo_id": "SLO:B-11-F-09",
+              "original_code": "[SLO:B-11-F-09]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the usage of bacteriophage in genetic engineering."
+            },
+            {
+              "slo_id": "SLO:B-11-F-10",
+              "original_code": "[SLO:B-11-F-10]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the lifecycle of HIV."
+            },
+            {
+              "slo_id": "SLO:B-11-F-11",
+              "original_code": "[SLO:B-11-F-11]",
+              "bloom_level": "Remember",
+              "full_text": "Justify the name of the virus i.e. “Human Immunodeficiency Virus” by establishing T- helper cells as the basis of immune system."
+            },
+            {
+              "slo_id": "SLO:B-11-F-12",
+              "original_code": "[SLO:B-11-F-12]",
+              "bloom_level": "Analyze",
+              "full_text": "Deduce the specificity of HIV on its host cells."
+            },
+            {
+              "slo_id": "SLO:B-11-F-13",
+              "original_code": "[SLO:B-11-F-13]",
+              "bloom_level": "Remember",
+              "full_text": "List the symptoms of AIDS."
+            },
+            {
+              "slo_id": "SLO:B-11-F-14",
+              "original_code": "[SLO:B-11-F-14]",
+              "bloom_level": "Understand",
+              "full_text": "Explain opportunistic diseases that may attack an AIDS victim. 39"
+            },
+            {
+              "slo_id": "SLO:B-11-F-15",
+              "original_code": "[SLO:B-11-F-15]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the Treatments available for AIDS."
+            },
+            {
+              "slo_id": "SLO:B-11-F-16",
+              "original_code": "[SLO:B-11-F-16]",
+              "bloom_level": "Remember",
+              "full_text": "List some common control measures against the transmission of HIV."
+            },
+            {
+              "slo_id": "SLO:B-11-F-17",
+              "original_code": "[SLO:B-11-F-17]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the causative agent, symptoms, treatment and prevention of the following viral diseases: hepatitis C, herpes, polio and leaf curl virus disease of cotton."
+            },
+            {
+              "slo_id": "SLO:B-11-F-18",
+              "original_code": "[SLO:B-11-F-18]",
+              "bloom_level": "Remember",
+              "full_text": "List the sources of transmission for each of the above-mentioned diseases."
+            },
+            {
+              "slo_id": "SLO:B-11-F-19",
+              "original_code": "[SLO:B-11-F-19]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the structure of prions and viroids."
+            },
+            {
+              "slo_id": "SLO:B-11-F-20",
+              "original_code": "[SLO:B-11-F-20]",
+              "bloom_level": "Remember",
+              "full_text": "List the diseases caused by prions and viroids."
+            },
+            {
+              "slo_id": "SLO:B-11-F-21",
+              "original_code": "[SLO:B-11-F-21]",
+              "bloom_level": "Understand",
+              "full_text": "Interpret how viral infections cause global economic loss."
+            },
+            {
+              "slo_id": "SLO:B-11-F-22",
+              "original_code": "[SLO:B-11-F-22]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the limitations of the vaccine for the common cold / flu virus 40"
+            }
+          ]
+        },
+        "G": {
+          "domain_name": "PROKARYOTES, PROTISTS AND FUNGI",
+          "slos": [
+            {
+              "slo_id": "SLO:B-11-G-01",
+              "original_code": "[SLO:B-11-G-01]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the Taxonomic position of prokaryotes in terms of domains archaea and bacteria and in terms of kingdom monera."
+            },
+            {
+              "slo_id": "SLO:B-11-G-02",
+              "original_code": "[SLO:B-11-G-02]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the phylogenetic position of prokaryotes."
+            },
+            {
+              "slo_id": "SLO:B-11-G-03",
+              "original_code": "[SLO:B-11-G-03]",
+              "bloom_level": "Evaluate",
+              "full_text": "Justify the occurrence of bacteria in the widest range of habitats."
+            },
+            {
+              "slo_id": "SLO:B-11-G-04",
+              "original_code": "[SLO:B-11-G-04]",
+              "bloom_level": "Apply",
+              "full_text": "Draw a labeled diagram of a generalized bacterial cell."
+            },
+            {
+              "slo_id": "SLO:B-11-G-05",
+              "original_code": "[SLO:B-11-G-05]",
+              "bloom_level": "Evaluate",
+              "full_text": "Justify cyanobacteria are considered as the most prominent of the photosynthetic bacteria."
+            },
+            {
+              "slo_id": "SLO:B-11-G-06",
+              "original_code": "[SLO:B-11-G-06]",
+              "bloom_level": "Understand",
+              "full_text": "Describe detailed structure and chemical composition of bacterial cell wall and extra protective layers. 41"
+            },
+            {
+              "slo_id": "SLO:B-11-G-07",
+              "original_code": "[SLO:B-11-G-07]",
+              "bloom_level": "Understand",
+              "full_text": "Compare cell wall differences in Gram- positive and Gram- negative bacteria."
+            },
+            {
+              "slo_id": "SLO:B-11-G-08",
+              "original_code": "[SLO:B-11-G-08]",
+              "bloom_level": "Evaluate",
+              "full_text": "Illustrate with diagrams the great diversity of shapes and sizes found in bacteria. N/A Benchmark 2: Evaluate functions of Bacteria and their life cycles."
+            },
+            {
+              "slo_id": "SLO:B-11-G-09",
+              "original_code": "[SLO:B-11-G-09]",
+              "bloom_level": "Evaluate",
+              "full_text": "Justify the endospore formation in bacteria as a mechanism of survival to withstand unfavorable conditions."
+            },
+            {
+              "slo_id": "SLO:B-11-G-10",
+              "original_code": "[SLO:B-11-G-10]",
+              "bloom_level": "Understand",
+              "full_text": "Explain motility in bacteria."
+            },
+            {
+              "slo_id": "SLO:B-11-G-11",
+              "original_code": "[SLO:B-11-G-11]",
+              "bloom_level": "Understand",
+              "full_text": "Describe with diagram structure of bacterial flagellum."
+            },
+            {
+              "slo_id": "SLO:B-11-G-12",
+              "original_code": "[SLO:B-11-G-12]",
+              "bloom_level": "Understand",
+              "full_text": "Describe genomic organization of bacteria with respect to circular DNA and plasmids."
+            },
+            {
+              "slo_id": "SLO:B-11-G-13",
+              "original_code": "[SLO:B-11-G-13]",
+              "bloom_level": "Understand",
+              "full_text": "Classify bacteria on the basis of methods of obtaining energy and carbon."
+            },
+            {
+              "slo_id": "SLO:B-11-G-14",
+              "original_code": "[SLO:B-11-G-14]",
+              "bloom_level": "Understand",
+              "full_text": "Differentiate between the mechanism of photosynthesis in Cyanobacteria and other photosynthetic bacteria. 42"
+            },
+            {
+              "slo_id": "SLO:B-11-G-15",
+              "original_code": "[SLO:B-11-G-15]",
+              "bloom_level": "Remember",
+              "full_text": "List the phases in the growth of bacteria."
+            },
+            {
+              "slo_id": "SLO:B-11-G-16",
+              "original_code": "[SLO:B-11-G-16]",
+              "bloom_level": "Understand",
+              "full_text": "Describe different methods of reproduction in bacteria. N/A Benchmark 3: Explain the ecological significance of these organisms, including their role in nutrient cycling, decomposition, and mutualistic relationships."
+            },
+            {
+              "slo_id": "SLO:B-11-G-17",
+              "original_code": "[SLO:B-11-G-17]",
+              "bloom_level": "Understand",
+              "full_text": "Describe bacteria as recyclers of nature. Outline the ecological and economic importance of bacteria."
+            },
+            {
+              "slo_id": "SLO:B-11-G-18",
+              "original_code": "[SLO:B-11-G-18]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the use of bacteria in research and technology."
+            },
+            {
+              "slo_id": "SLO:B-11-G-19",
+              "original_code": "[SLO:B-11-G-19]",
+              "bloom_level": "Understand",
+              "full_text": "Describe common bacterial diseases in man e.g. cholera, typhoid, tuberculosis, and pneumonia; emphasizing their symptoms, causative bacteria, treatments, and preventative measures."
+            },
+            {
+              "slo_id": "SLO:B-11-G-20",
+              "original_code": "[SLO:B-11-G-20]",
+              "bloom_level": "Understand",
+              "full_text": "Describe common bacterial diseases in plants e.g. spots, blights, soft rots, wilts, and galls; emphasizing their symptoms, causative bacteria, and preventative measures."
+            },
+            {
+              "slo_id": "SLO:B-11-G-21",
+              "original_code": "[SLO:B-11-G-21]",
+              "bloom_level": "Apply",
+              "full_text": "Define the term normal flora. 43"
+            },
+            {
+              "slo_id": "SLO:B-11-G-22",
+              "original_code": "[SLO:B-11-G-22]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the benefits of the bacterial flora of humans."
+            },
+            {
+              "slo_id": "SLO:B-11-G-23",
+              "original_code": "[SLO:B-11-G-23]",
+              "bloom_level": "Apply",
+              "full_text": "Enlist the chemical and physical methods used to control harmful bacteria."
+            },
+            {
+              "slo_id": "SLO:B-11-G-24",
+              "original_code": "[SLO:B-11-G-24]",
+              "bloom_level": "Understand",
+              "full_text": "Explain protists as a diverse group of eukaryotes that has polyphyletic origin and defined only by exclusion from other groups."
+            },
+            {
+              "slo_id": "SLO:B-11-G-25",
+              "original_code": "[SLO:B-11-G-25]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the salient features with examples of protozoa, algae, myxomycota and oomycota as the major groups of protists."
+            },
+            {
+              "slo_id": "SLO:B-11-G-26",
+              "original_code": "[SLO:B-11-G-26]",
+              "bloom_level": "Evaluate",
+              "full_text": "Justify how protists are important for humans."
+            },
+            {
+              "slo_id": "SLO:B-11-G-27",
+              "original_code": "[SLO:B-11-G-27]",
+              "bloom_level": "Understand",
+              "full_text": "Classify fungi into zygomycota, ascomycota, deutromycota and basidiomycota and give the diagnostic features of each group."
+            },
+            {
+              "slo_id": "SLO:B-11-G-28",
+              "original_code": "[SLO:B-11-G-28]",
+              "bloom_level": "Understand",
+              "full_text": "Explain yeast as unicellular fungi that are used for baking and brewing and are also becoming very important for genetic research. 44"
+            },
+            {
+              "slo_id": "SLO:B-11-G-29",
+              "original_code": "[SLO:B-11-G-29]",
+              "bloom_level": "Remember",
+              "full_text": "Name a few fungi from which antibiotics are obtained."
+            },
+            {
+              "slo_id": "SLO:B-11-G-30",
+              "original_code": "[SLO:B-11-G-30]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the mutualism established in mycorrhizae and lichen associations."
+            },
+            {
+              "slo_id": "SLO:B-11-G-31",
+              "original_code": "[SLO:B-11-G-31]",
+              "bloom_level": "Apply",
+              "full_text": "Give examples of edible fungi."
+            },
+            {
+              "slo_id": "SLO:B-11-G-32",
+              "original_code": "[SLO:B-11-G-32]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the ecological impact of fungi causing Decomposition and recycling of materials."
+            },
+            {
+              "slo_id": "SLO:B-11-G-33",
+              "original_code": "[SLO:B-11-G-33]",
+              "bloom_level": "Understand",
+              "full_text": "Discuss the pathogenic role of fungi. 45"
+            }
+          ]
+        },
+        "H": {
+          "domain_name": "FORM AND FUNCTIONS OF PLANTS",
+          "slos": [
+            {
+              "slo_id": "SLO:B-11-H-01",
+              "original_code": "[SLO:B-11-H-01]",
+              "bloom_level": "Remember",
+              "full_text": "List the macro and micronutrients of plants highlighting the role of each nutrient."
+            },
+            {
+              "slo_id": "SLO:B-11-H-02",
+              "original_code": "[SLO:B-11-H-02]",
+              "bloom_level": "Remember",
+              "full_text": "State the examples of carnivorous plant."
+            },
+            {
+              "slo_id": "SLO:B-11-H-03",
+              "original_code": "[SLO:B-11-H-03]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the role of stomata and palisade tissue in the exchange of gases in plants."
+            },
+            {
+              "slo_id": "SLO:B-11-H-04",
+              "original_code": "[SLO:B-11-H-04]",
+              "bloom_level": "Apply",
+              "full_text": "Relate transpiration with gaseous exchange in plants."
+            },
+            {
+              "slo_id": "SLO:B-11-H-05",
+              "original_code": "[SLO:B-11-H-05]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the xylem elements in vessels, tracheids, fibers and phloem elements i.e. sieve tube, companion cells and relate their structures with functions. 46"
+            },
+            {
+              "slo_id": "SLO:B-11-H-06",
+              "original_code": "[SLO:B-11-H-06]",
+              "bloom_level": "Understand",
+              "full_text": "Discuss the movement of water between plant cells, and between the cells and their environment in terms of water potential."
+            },
+            {
+              "slo_id": "SLO:B-11-H-07",
+              "original_code": "[SLO:B-11-H-07]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the movement of water lateral roots in terms of symplast, apoplast and vacuolar pathways."
+            },
+            {
+              "slo_id": "SLO:B-11-H-08",
+              "original_code": "[SLO:B-11-H-08]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the vertical movement of water in xylem through TACT mechanism."
+            },
+            {
+              "slo_id": "SLO:B-11-H-09",
+              "original_code": "[SLO:B-11-H-09]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the mechanisms involved in the opening and closing of stomata."
+            },
+            {
+              "slo_id": "SLO:B-11-H-10",
+              "original_code": "[SLO:B-11-H-10]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the movement of sugars within plants. 47"
+            },
+            {
+              "slo_id": "SLO:B-11-H-11",
+              "original_code": "[SLO:B-11-H-11]",
+              "bloom_level": "Apply",
+              "full_text": "Define osmotic adjustment."
+            },
+            {
+              "slo_id": "SLO:B-11-H-12",
+              "original_code": "[SLO:B-11-H-12]",
+              "bloom_level": "Remember",
+              "full_text": "State movement of water into or out of the cell in isotonic, hypotonic, and hypertonic conditions."
+            },
+            {
+              "slo_id": "SLO:B-11-H-13",
+              "original_code": "[SLO:B-11-H-13]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the osmotic adjustments in hydrophytes, halophytes, xerophytes and mesophytes."
+            },
+            {
+              "slo_id": "SLO:B-11-H-14",
+              "original_code": "[SLO:B-11-H-14]",
+              "bloom_level": "Remember",
+              "full_text": "List the adaptations in plants to cope with low and high temperatures"
+            },
+            {
+              "slo_id": "SLO:B-11-H-15",
+              "original_code": "[SLO:B-11-H-15]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the turgor pressure and its significance in providing support to herbaceous plants."
+            },
+            {
+              "slo_id": "SLO:B-11-H-16",
+              "original_code": "[SLO:B-11-H-16]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the structure of supporting tissues in plants."
+            },
+            {
+              "slo_id": "SLO:B-11-H-17",
+              "original_code": "[SLO:B-11-H-17]",
+              "bloom_level": "Understand",
+              "full_text": "Define growth and explain primary and secondary growth in plants."
+            },
+            {
+              "slo_id": "SLO:B-11-H-18",
+              "original_code": "[SLO:B-11-H-18]",
+              "bloom_level": "Evaluate",
+              "full_text": "Justify the formation of annual rings 48"
+            },
+            {
+              "slo_id": "SLO:B-11-H-19",
+              "original_code": "[SLO:B-11-H-19]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the influence of apical meristem on the growth of lateral shoots."
+            },
+            {
+              "slo_id": "SLO:B-11-H-20",
+              "original_code": "[SLO:B-11-H-20]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the role of important plant growth regulators."
+            },
+            {
+              "slo_id": "SLO:B-11-H-21",
+              "original_code": "[SLO:B-11-H-21]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the types of movement in plants in response to light, force of gravity, touch and chemicals."
+            },
+            {
+              "slo_id": "SLO:B-11-H-22",
+              "original_code": "[SLO:B-11-H-22]",
+              "bloom_level": "Apply",
+              "full_text": "Define photoperiodism."
+            },
+            {
+              "slo_id": "SLO:B-11-H-23",
+              "original_code": "[SLO:B-11-H-23]",
+              "bloom_level": "Understand",
+              "full_text": "Classify with examples plants on the basis of photoperiodism and Describe the mechanism of photoperiodism with reference to the mode of action of phytochrome."
+            },
+            {
+              "slo_id": "SLO:B-11-H-24",
+              "original_code": "[SLO:B-11-H-24]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the role of low temperature treatment on flower production especially to biennials and perennials. 49"
+            }
+          ]
+        },
+        "I": {
+          "domain_name": "METABOLISM",
+          "slos": [
+            {
+              "slo_id": "SLO:B-11-I-01",
+              "original_code": "[SLO:B-11-I-01]",
+              "bloom_level": "Remember",
+              "full_text": "Describe enzyme structure. Identify the role and component parts of the active site of an enzyme."
+            },
+            {
+              "slo_id": "SLO:B-11-I-02",
+              "original_code": "[SLO:B-11-I-02]",
+              "bloom_level": "Understand",
+              "full_text": "Differentiate among the three types of cofactors i.e. in-organic ions, prosthetic group and coenzymes, with examples."
+            },
+            {
+              "slo_id": "SLO:B-11-I-03",
+              "original_code": "[SLO:B-11-I-03]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the mechanism of enzyme action with the help of lock and key and Induced Fit Model, compare induce fit model with Lock and Key model."
+            },
+            {
+              "slo_id": "SLO:B-11-I-04",
+              "original_code": "[SLO:B-11-I-04]",
+              "bloom_level": "Understand",
+              "full_text": "Explain enzyme catalysis with example of specific reactions 50"
+            },
+            {
+              "slo_id": "SLO:B-11-I-05",
+              "original_code": "[SLO:B-11-I-05]",
+              "bloom_level": "Understand",
+              "full_text": "Define energy of activation and discuss through graph how an enzyme speeds up a reaction by lowering the energy of activation. N/A Benchmark2: Students will be able to describe the factors that affect enzyme activity, including temperature, pH, substrate concentration, and inhibitors, and explain how used to control enzyme act these factors can be activity."
+            },
+            {
+              "slo_id": "SLO:B-11-I-06",
+              "original_code": "[SLO:B-11-I-06]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the effect of temperature on the rate of enzyme action with example of human and thermophilic bacteria"
+            },
+            {
+              "slo_id": "SLO:B-11-I-07",
+              "original_code": "[SLO:B-11-I-07]",
+              "bloom_level": "Understand",
+              "full_text": "Investigate the effect of pH on enzyme activity Compare the optimum pH of different enzymes like trypsin, pepsin and papain."
+            },
+            {
+              "slo_id": "SLO:B-11-I-08",
+              "original_code": "[SLO:B-11-I-08]",
+              "bloom_level": "Apply",
+              "full_text": "Demonstrate that the concentration of enzyme affects the rate of enzyme action."
+            },
+            {
+              "slo_id": "SLO:B-11-I-09",
+              "original_code": "[SLO: B-11-I-09]",
+              "bloom_level": "Understand",
+              "full_text": "Describe enzymatic inhibition, its types and its significance with examples."
+            },
+            {
+              "slo_id": "SLO:B-11-I-10",
+              "original_code": "[SLO:B-11-I-10]",
+              "bloom_level": "Remember",
+              "full_text": "Name the molecules which act as inhibitors."
+            },
+            {
+              "slo_id": "SLO:B-11-I-11",
+              "original_code": "[SLO:B-11-I-11]",
+              "bloom_level": "Analyze",
+              "full_text": "Categorize inhibitors into competitive and non-competitive inhibitors. 51"
+            },
+            {
+              "slo_id": "SLO:B-11-I-12",
+              "original_code": "[SLO:B-11-I-12]",
+              "bloom_level": "Understand",
+              "full_text": "Explain feedback inhibition."
+            },
+            {
+              "slo_id": "SLO:B-11-I-13",
+              "original_code": "[SLO:B-11-I-13]",
+              "bloom_level": "Understand",
+              "full_text": "Classify enzymes on the basis of the catalytic reactions (oxido- reductases, transferases, hydrolases, isomerases, and ligases)."
+            },
+            {
+              "slo_id": "SLO:B-11-I-14",
+              "original_code": "[SLO:B-11-I-14]",
+              "bloom_level": "Understand",
+              "full_text": "Classify enzymes on the basis of their substrate (lipases, diastase, amylase, protease, etc.). Benchmark 2: Students should be able to explain the processes of cellular respiration and photosynthesis and the energy conversions. Benchmark3: Explain in detail how photosynthesis and respiration occurs and understand the processes involved."
+            },
+            {
+              "slo_id": "SLO:B-11-I-15",
+              "original_code": "[SLO:B-11-I-15]",
+              "bloom_level": "Understand",
+              "full_text": "Define photosynthesis and explain the role of light, carbon dioxide and water in photosynthesis"
+            },
+            {
+              "slo_id": "SLO:B-11-I-16",
+              "original_code": "[SLO:B-11-I-16]",
+              "bloom_level": "Remember",
+              "full_text": "Identify the two general kinds of photosynthetic pigments (carotenoids and chlorophylls)"
+            },
+            {
+              "slo_id": "SLO:B-11-I-17",
+              "original_code": "[SLO:B-11-I-17]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the roles of photosynthetic pigments in the absorption and conversion of light energy"
+            },
+            {
+              "slo_id": "SLO:B-11-I-18",
+              "original_code": "[SLO:B-11-I-18]",
+              "bloom_level": "Understand",
+              "full_text": "Differentiate between the absorption spectra of chlorophyll ‘a’ and ‘b’ 52"
+            },
+            {
+              "slo_id": "SLO:B-11-I-19",
+              "original_code": "[SLO:B-11-I-19]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the arrangement of photosynthetic pigments in photosystem-I and II."
+            },
+            {
+              "slo_id": "SLO:B-11-I-20",
+              "original_code": "[SLO:B-11-I-20]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the events of non-cyclic photophosphorylation and cyclic Photophosphorylation."
+            },
+            {
+              "slo_id": "SLO:B-11-I-21",
+              "original_code": "[SLO:B-11-I-21]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the Calvin cycle (the regeneration of RuBP should be understood in outline only)"
+            },
+            {
+              "slo_id": "SLO:B-11-I-22",
+              "original_code": "[SLO:B-11-I-22]",
+              "bloom_level": "Understand",
+              "full_text": "Define respiration and explain the process of anaerobic respiration in terms of glycolysis and conversion of pyruvate into lactic acid or ethanol."
+            },
+            {
+              "slo_id": "SLO:B-11-I-23",
+              "original_code": "[SLO:B-11-I-23]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the link between conversions of pyruvate into acetyl-CoA."
+            },
+            {
+              "slo_id": "SLO:B-11-I-24",
+              "original_code": "[SLO:B-11-I-24]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the steps of Krebs cycle."
+            },
+            {
+              "slo_id": "SLO:B-11-I-25",
+              "original_code": "[SLO:B-11-I-25]",
+              "bloom_level": "Remember",
+              "full_text": "Trace the passage of electrons through the electron transport chain."
+            },
+            {
+              "slo_id": "SLO:B-11-I-26",
+              "original_code": "[SLO:B-11-I-26]",
+              "bloom_level": "Understand",
+              "full_text": "Describe chemiosmosis and relate it with electron transport chain. 53"
+            },
+            {
+              "slo_id": "SLO:B-11-I-27",
+              "original_code": "[SLO:B-11-I-27]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the substrate level phosphorylation during which exergonic reactions are coupled with the synthesis of ATP."
+            },
+            {
+              "slo_id": "SLO:B-11-I-28",
+              "original_code": "[SLO:B-11-I-28]",
+              "bloom_level": "Evaluate",
+              "full_text": "Justify the importance of G3P in photosynthesis"
+            },
+            {
+              "slo_id": "SLO:B-11-I-29",
+              "original_code": "[SLO:B-11-I-29]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the formation of acetyl CoA from fats"
+            },
+            {
+              "slo_id": "SLO:B-11-I-30",
+              "original_code": "[SLO:B-11-I-30]",
+              "bloom_level": "Understand",
+              "full_text": "Compare and contrast oxidation of fats and glucose."
+            },
+            {
+              "slo_id": "SLO:B-11-I-31",
+              "original_code": "[SLO:B-11-I-31]",
+              "bloom_level": "Apply",
+              "full_text": "Define photo respiration"
+            },
+            {
+              "slo_id": "SLO:B-11-I-32",
+              "original_code": "[SLO:B-11-I-32]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the events occurring through photorespiration."
+            },
+            {
+              "slo_id": "SLO:B-11-I-33",
+              "original_code": "[SLO:B-11-I-33]",
+              "bloom_level": "Apply",
+              "full_text": "Rationalize how the disadvantageous process of photo respiration evolved."
+            },
+            {
+              "slo_id": "SLO:B-11-I-34",
+              "original_code": "[SLO:B-11-I-34]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the effect of temperature on the oxidative activity of RuBP carboxylase."
+            },
+            {
+              "slo_id": "SLO:B-11-I-35",
+              "original_code": "[SLO:B-11-I-35]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the process of C4 and CAM photosynthesis as an adaptation evolved in some plants to deal with the problem of photorespiration. 54"
+            }
+          ]
+        },
+        "J": {
+          "domain_name": "HUMAN PHYSIOLOGY",
+          "slos": [
+            {
+              "slo_id": "SLO:B-11-J-01",
+              "original_code": "[SLO:B-11-J-01]",
+              "bloom_level": "Understand",
+              "full_text": "Describe digestion, discuss mechanical and chemical digestion in the oral cavity."
+            },
+            {
+              "slo_id": "SLO:B-11-J-02",
+              "original_code": "[SLO:B-11-J-02]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the process of swallowing. Explain peristalsis."
+            },
+            {
+              "slo_id": "SLO:B-11-J-03",
+              "original_code": "[SLO:B-11-J-03]",
+              "bloom_level": "Apply",
+              "full_text": "Illustrate with diagram, the structure of the stomach and relate each component with the mechanical and chemical digestion in the stomach."
+            },
+            {
+              "slo_id": "SLO:B-11-J-04",
+              "original_code": "[SLO:B-11-J-04]",
+              "bloom_level": "Remember",
+              "full_text": "Identify the role of the nervous system and gastrin hormone on the secretion of gastric juice."
+            },
+            {
+              "slo_id": "SLO:B-11-J-05",
+              "original_code": "[SLO:B-11-J-05]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the major actions carried out on food in the three regions of the small intestine. 55"
+            },
+            {
+              "slo_id": "SLO:B-11-J-06",
+              "original_code": "[SLO:B-11-J-06]",
+              "bloom_level": "Remember",
+              "full_text": "Trace the absorption of digested products from the small intestine, lumen to the blood capillaries and lacteals of the villi."
+            },
+            {
+              "slo_id": "SLO:B-11-J-07",
+              "original_code": "[SLO:B-11-J-07]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the component parts of large intestine with their respective roles."
+            },
+            {
+              "slo_id": "SLO:B-11-J-08",
+              "original_code": "[SLO:B-11-J-08]",
+              "bloom_level": "Apply",
+              "full_text": "Correlate the involuntary reflex for egestion in infants and the voluntary control in adults."
+            },
+            {
+              "slo_id": "SLO:B-11-J-09",
+              "original_code": "[SLO:B-11-J-09]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the storage and metabolic role of the liver."
+            },
+            {
+              "slo_id": "SLO:B-11-J-10",
+              "original_code": "[SLO:B-11-J-10]",
+              "bloom_level": "Understand",
+              "full_text": "Describe composition of bile and relate its constituents with respective roles."
+            },
+            {
+              "slo_id": "SLO:B-11-J-11",
+              "original_code": "[SLO:B-11-J-11]",
+              "bloom_level": "Understand",
+              "full_text": "Outline the structure of pancreas and explain its function as an exocrine gland."
+            },
+            {
+              "slo_id": "SLO:B-11-J-12",
+              "original_code": "[SLO:B-11-J-12]",
+              "bloom_level": "Apply",
+              "full_text": "Relate the secretion of bile and pancreatic juice with the secretin and cholecystokinin hormones. 56"
+            },
+            {
+              "slo_id": "SLO:B-11-J-13",
+              "original_code": "[SLO:B-11-J-13]",
+              "bloom_level": "Understand",
+              "full_text": "Define circulatory system and its types, explain the components of human circulatory system"
+            },
+            {
+              "slo_id": "SLO:B-11-J-14",
+              "original_code": "[SLO:B-11-J-14]",
+              "bloom_level": "Remember",
+              "full_text": "State the location of heart and describe the role of pericardium, explain the structure of the walls of heart and rationalize the thickness of the walls of each chamber."
+            },
+            {
+              "slo_id": "SLO:B-11-J-15",
+              "original_code": "[SLO:B-11-J-15]",
+              "bloom_level": "Remember",
+              "full_text": "Trace the flow of blood through the heart as regulated by the valves."
+            },
+            {
+              "slo_id": "SLO:B-11-J-16",
+              "original_code": "[SLO:B-11-J-16]",
+              "bloom_level": "Remember",
+              "full_text": "State the phases of Heartbeat. 58"
+            },
+            {
+              "slo_id": "SLO:B-11-J-17",
+              "original_code": "[SLO:B-11-J-17]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the role of SA node, AV node and Purkinje fibers in controlling the heartbeat."
+            },
+            {
+              "slo_id": "SLO:B-11-J-18",
+              "original_code": "[SLO:B-11-J-18]",
+              "bloom_level": "Remember",
+              "full_text": "List the principles and uses of Electrocardiogram."
+            },
+            {
+              "slo_id": "SLO:B-11-J-19",
+              "original_code": "[SLO:B-11-J-19]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the detailed structure of arteries, veins and capillaries."
+            },
+            {
+              "slo_id": "SLO:B-11-J-20",
+              "original_code": "[SLO:B-11-J-20]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the role of arterioles in vasoconstriction and vasodilation."
+            },
+            {
+              "slo_id": "SLO:B-11-J-21",
+              "original_code": "[SLO:B-11-J-21]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the role of pre capillary sphincters in regulating the flow of blood through capillaries."
+            },
+            {
+              "slo_id": "SLO:B-11-J-22",
+              "original_code": "[SLO:B-11-J-22]",
+              "bloom_level": "Remember",
+              "full_text": "Trace the path of the blood through the pulmonary and systemic circulation (coronary, hepatic portal and renal circulation)."
+            },
+            {
+              "slo_id": "SLO:B-11-J-23",
+              "original_code": "[SLO:B-11-J-23]",
+              "bloom_level": "Understand",
+              "full_text": "Compare the rate of blood flow through arteries, arterioles, capillaries, venules and veins."
+            },
+            {
+              "slo_id": "SLO:B-11-J-24",
+              "original_code": "[SLO:B-11-J-24]",
+              "bloom_level": "Understand",
+              "full_text": "Define blood pressure and explain its periods of systolic and diastolic pressure. 59"
+            },
+            {
+              "slo_id": "SLO:B-11-J-25",
+              "original_code": "[SLO:B-11-J-25]",
+              "bloom_level": "Remember",
+              "full_text": "State the role of baroreceptors and volume receptors in regulating the blood pressure."
+            },
+            {
+              "slo_id": "SLO:B-11-J-26",
+              "original_code": "[SLO:B-11-J-26]",
+              "bloom_level": "Understand",
+              "full_text": "Define the term thrombus and differentiate between thrombus and embolus."
+            },
+            {
+              "slo_id": "SLO:B-11-J-27",
+              "original_code": "[SLO:B-11-J-27]",
+              "bloom_level": "Remember",
+              "full_text": "Identify the factors Causing atherosclerosis and arteriosclerosis."
+            },
+            {
+              "slo_id": "SLO:B-11-J-28",
+              "original_code": "[SLO:B-11-J-28]",
+              "bloom_level": "Analyze",
+              "full_text": "Categorize Angina pectoris, heart attack, and heart failure as the stages of cardiovascular disease development."
+            },
+            {
+              "slo_id": "SLO:B-11-J-29",
+              "original_code": "[SLO:B-11-J-29]",
+              "bloom_level": "Remember",
+              "full_text": "State the congenital heart problem related to the malfunctioning of cardiac valves."
+            },
+            {
+              "slo_id": "SLO:B-11-J-30",
+              "original_code": "[SLO:B-11-J-30]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the principles of angiography."
+            },
+            {
+              "slo_id": "SLO:B-11-J-31",
+              "original_code": "[SLO:B-11-J-31]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the main principles of coronary bypass, angioplasty and open-heart surgery."
+            },
+            {
+              "slo_id": "SLO:B-11-J-32",
+              "original_code": "[SLO:B-11-J-32]",
+              "bloom_level": "Understand",
+              "full_text": "Define hypertension and describe the factors that regulate blood pressure as hypertension and hypotension. 60"
+            },
+            {
+              "slo_id": "SLO:B-11-J-33",
+              "original_code": "[SLO:B-11-J-33]",
+              "bloom_level": "Remember",
+              "full_text": "List the changes in lifestyles that can protect man from hypertension and cardiac problems."
+            },
+            {
+              "slo_id": "SLO:B-11-J-34",
+              "original_code": "[SLO:B-11-J-34]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the formation, composition and function of intercellular fluid."
+            },
+            {
+              "slo_id": "SLO:B-11-J-35",
+              "original_code": "[SLO:B-11-J-35]",
+              "bloom_level": "Understand",
+              "full_text": "Compare the composition of intercellular fluid with that of lymph."
+            },
+            {
+              "slo_id": "SLO:B-11-J-36",
+              "original_code": "[SLO:B-11-J-36]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the structure and role of lymph capillaries, lymph vessels and lymph ducts."
+            },
+            {
+              "slo_id": "SLO:B-11-J-37",
+              "original_code": "[SLO:B-11-J-37]",
+              "bloom_level": "Remember",
+              "full_text": "Describe the functions of lymph nodes and state the role of spleen as containing lymphoid tissue N/A Benchmark 3: Identify and explain the functions of the major organs of the respiratory system in the human body."
+            },
+            {
+              "slo_id": "SLO:B-11-J-38",
+              "original_code": "[SLO:B-11-J-38]",
+              "bloom_level": "Remember",
+              "full_text": "Define the respiratory surface and list its properties"
+            },
+            {
+              "slo_id": "SLO:B-11-J-39",
+              "original_code": "[SLO:B-11-J-39]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the main structural features and functions of the components of human respiratory system."
+            },
+            {
+              "slo_id": "SLO:B-11-J-40",
+              "original_code": "[SLO:B-11-J-40]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the ventilation mechanism in humans. 61"
+            },
+            {
+              "slo_id": "SLO:B-11-J-41",
+              "original_code": "[SLO:B-11-J-41]",
+              "bloom_level": "Understand",
+              "full_text": "Discuss the transport of oxygen and carbon dioxide through blood and outline the role of respiratory pigments in it"
+            },
+            {
+              "slo_id": "SLO:B-11-J-42",
+              "original_code": "[SLO:B-11-J-42]",
+              "bloom_level": "Remember",
+              "full_text": "State the causes, symptoms and treatment of upper Respiratory Tract Infections (sinusitis, otitis media) and lower Respiratory Tract Infections (pneumonia, Pulmonary tuberculosis)."
+            },
+            {
+              "slo_id": "SLO:B-11-J-43",
+              "original_code": "[SLO:B-11-J-43]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the disorders of lungs(emphysema and COPD)"
+            },
+            {
+              "slo_id": "SLO:B-11-J-44",
+              "original_code": "[SLO:B-11-J-44]",
+              "bloom_level": "Remember",
+              "full_text": "List the effects of smoking on respiratory system N/A Benchmark 4: Identify the concept of homeostasis and explain three main types of homeostasis that is osmoregulation, excretion and thermoregulation in human body."
+            }
+          ]
+        },
+        "X": {
+          "domain_name": "EXPERIMENTATION SKILLS",
+          "slos": [
+            {
+              "slo_id": "SLO:B-11-X-01",
+              "original_code": "[SLO:B-11-X-01]",
+              "bloom_level": "Apply",
+              "full_text": "Decisions relating to measurements and observations"
+            },
+            {
+              "slo_id": "SLO:B-11-X-02",
+              "original_code": "[SLO:B-11-X-02]",
+              "bloom_level": "Remember",
+              "full_text": "Within an investigation, students should be able to: • Identify the independent variable and dependent variable. • Decide a suitable range of values to use for the independent variable at which measurements of the dependent variable are recorded • Decide the number of different values of the independent variable (a Defining the problem",
+              "truncated": true
+            },
+            {
+              "slo_id": "SLO:B-11-X-03",
+              "original_code": "[SLO:B-11-X-03]",
+              "bloom_level": "Remember",
+              "full_text": "• Within an investigation, students should be able to: • Follow instructions to collect results • Consider the hazards of the procedure, including the use of any solutions and reagents, and assess the risk as low, medium or high • Take readings to obtain accurate data (quantitative results) or observations (qualitative results). • When using the light microscope and photomicrographs, Students should be able to: • Draw plan diagrams to show the distribution of 100 Grade – IX – X tissues in a specimen, with no cells drawn and the correct proportions of layers of tissues • Draw the observable features of cells in a specimen showing: - the correct shapes - the thicknesses of cell walls where applicable (drawn with two lines or drawn with three lines where two cells touch) -the relative sizes and proportions -observable cell contents only • Measure tissue layers or cells from photomicrographs • using a ruler or given scale, including representations of eyepiece graticule. • Make accurate observations from specimens including counting numbers of cells or cell organelles Record similarities and differences between two specimens using only their observable features. Benchmark 3: Make and record observations, measurements and estimates. Benchmark 3: Evaluate and interpret the recorded data and display the calculations and reasoning. • Take readings from apparatus (analogue and digital) or from diagrams of apparatus • Take readings with appropriate precision, reading to the nearest half-scale division where required • Correct for zero errors where required. • Make observations, measurements or estimates that are in agreement with expected results or values. • Take sufficient observations or measurements • Repeat observations or measurements where appropriate. • Record qualitative observations from tests. Presentation of data and observations"
+            },
+            {
+              "slo_id": "SLO:B-11-X-04",
+              "original_code": "[SLO: B-11-X-04]",
+              "bloom_level": "Remember",
+              "full_text": "• Recording data and Observations within an investigation, students should be able to: • Record raw results (unprocessed) and calculated results (processed) in an Dealing with data"
+            },
+            {
+              "slo_id": "SLO:B-11-X-05",
+              "original_code": "[SLO:B-11-X-05]",
+              "bloom_level": "Apply",
+              "full_text": "• Display of calculation and Reasoning"
+            },
+            {
+              "slo_id": "SLO:B-11-X-06",
+              "original_code": "[SLO:B-11-X-06]",
+              "bloom_level": "Remember",
+              "full_text": "• Within an investigation and when using the light microscope and photomicrographs, students should be able to: the x-axis and the dependent variable on the y-axis including, where required, confidence limit error bars • Decide which calculations are necessary in order to draw conclusions • Carry out appropriate calculations to simplify or explain data, including gmeans, percentages and rates of change • Carry out calculations in order to compare data, including percentage gain or loss • Use values of standard deviation or standard error, or graphs with standard error bars, to determine whether differences in mean values are likely to be statistically significant • Choose and carry out statistical tests (limited to those described in the Mathematical requirements section of the syllabus) appropriate to the type of data collected and justify use of these tests • State a null hypothesis for a statistical test • Recognize the different types of variable and the different types of data presented, as shown in the table below."
+            },
+            {
+              "slo_id": "SLO:B-11-X-07",
+              "original_code": "[SLO:B-11-X-07]",
+              "bloom_level": "Remember",
+              "full_text": "• Within an investigation, Students should be able to: • Display data as a graph (continuous data), bar chart (discontinuous or categorical)or histogram (frequency data) • Draw a graph, bar chart or histogram clearly and accurately with: - the independent variable on the x-axis and the dependent variable on the y-axis - axes labeled to match the relevant table headings, including units where appropriate -a scale where both axes should use most or all of the grid available and allow the graph to be read easily to within half a square - all graph points plotted accurately using a sharp pencil, as a categorical nominal, i.e. values or observations belonging to it can be sorted according to category, e.g. colour of flowers ordered ordinal, where values can be placed in an order or rank and the interval between them may not be equal, e.g. the order in which test-tubes containing starch and iodine become colourless after adding amylase Quantitative continuous, which can have any value within a specific range, e.g. body mass, leaf length 103 Grade – IX – X small cross or a small dot in a circle, with the intersection of the cross or center of the dot exactly on the required point -the plotted points of a graph connected with a clear, sharp and unbroken line, either as a line of best fit, a smooth curve or with ruled straight lines joining the points - no extrapolation of graph lines unless this can be assumed from the data - all bars on a bar chart or histogram plotted accurately, with clear, unbroken lines that are drawn with a sharp pencil and ruler."
+            },
+            {
+              "slo_id": "SLO:B-11-X-08",
+              "original_code": "[SLO:B-11-X-08]",
+              "bloom_level": "Understand",
+              "full_text": "• When using the light microscope and photomicrographs, students should be able to: • Make drawings, using a sharp pencil to give finely drawn lines that are clear and unbroken • Make drawings that use most of the available space and show all the features observed in the specimen, with no shading • Organize comparative observations, showing differences and similarities between specimens. 104 Grade – IX – X Benchmark 4: Interpret and evaluate experimental observations and data Benchmark 4: Analyze the results of the experiment and provide conclusions. • Process data, including for use in further calculations or for graph plotting, using a calculator as appropriate • Present data graphically, including the use of best- fit lines where appropriate • Analyse and interpret observations and data, including data presented graphically • Use interpolation and extrapolation graphically to determine a gradient or intercept • Form conclusions justified by reference to observations and data and with appropriate explanation • Evaluate the quality of observations and data, identifying any anomalous results and taking appropriate action Comment on and explain whether results are equal within the limits of experimental accuracy (assumed to be ± 10% at this level of study) Analysis, conclusions evaluation"
+            },
+            {
+              "slo_id": "SLO:B-11-X-09",
+              "original_code": "[SLO: B-11-X-09]",
+              "bloom_level": "Apply",
+              "full_text": "Interpreting data and observations"
+            },
+            {
+              "slo_id": "SLO:B-11-X-10",
+              "original_code": "[SLO: B-11-X-10]",
+              "bloom_level": "Remember",
+              "full_text": "Within an investigation, students should be able to: • Calculate an answer with the correct number of significant figures using quantitative results or data provided • Use a graph to find unknown values • Estimate the concentrations of unknown solutions from qualitative results • Identify the contents of unknown solutions using biological molecule tests • Identify anomalous results and suggest how to deal with anomalies • Describe patterns and trends using the data provided in tables and graphs • Evaluate the confidence with which conclusions might be made. When using the light microscope and photomicrographs, Students should be able to: • Calculate an answer with the correct number of significant figures using quantitative results or data provided compare observable Conclusions"
+            },
+            {
+              "slo_id": "SLO:B-11-X-11",
+              "original_code": "[SLO:B-11-X-11]",
+              "bloom_level": "Remember",
+              "full_text": "From results, observations or information provided, students should be able to: • Summarize the main conclusions • State and explain whether a hypothesis is supported - make predictions from the patterns and trends in data • Suggest explanations for observations, results, patterns, trends and conclusions. intervals between the values were appropriate • Assess whether the method of measuring is appropriate for the dependent variable • Assess the extent to which selected variables have been effectively Controlled+ make informed judgments about: — the validity of the investigation - the extent to which the data can be used to test the hypothesis, how much confidence can be put in the conclusions Suggest how an investigation could be improved to increase confidence in the results. Benchmark 5: Evaluate methods and suggest possible improvements Benchmark 5: Identify sources of error and suggesting improvements • evaluate experimental arrangements, methods and techniques, including the control of variables • Identify sources of error, including measurement error, random error and systematic error • Identify possible causes of uncertainty in data or in a conclusion Suggest possible improvements to the apparatus, experimental arrangements, methods or techniques"
+            },
+            {
+              "slo_id": "SLO:B-11-X-12",
+              "original_code": "[SLO:B-11-X-12]",
+              "bloom_level": "Remember",
+              "full_text": "Within an investigation and when using the light microscope and photomicrographs, students should be able to: • Identify systematic or random errors in an investigation, understanding that systematic errors may not affect the trend in results whereas a random error may affect the trend. • Identify the main sources of error in a particular Investigation. 107 IX Chapter 01 NATURE OF SCIENCE IN BIOLOGY Students will learn about: The examples of science that operates in a historical context that affects its current practices and its relation with other fields of science In this chapter"
+            }
+          ]
+        }
+      }
+    },
+    "12": {
+      "display_name": "Grade 12",
+      "domains": {
+        "E": {
+          "domain_name": "EVOLUTION, BIODIVERSITY AND CLASSIFICATION",
+          "slos": [
+            {
+              "slo_id": "SLO:B-12-E-01",
+              "original_code": "[SLO:B-12-E-01]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the theory of organic evolution in the light of Lamarckism and Darwinism with their drawbacks."
+            },
+            {
+              "slo_id": "SLO:B-12-E-02",
+              "original_code": "[SLO:B-12-E-02]",
+              "bloom_level": "Apply",
+              "full_text": "Concept of Neo- Darwinism."
+            },
+            {
+              "slo_id": "SLO:B-12-E-03",
+              "original_code": "[SLO:B-12-E-03]",
+              "bloom_level": "Understand",
+              "full_text": "Explain that evolution happens due to variation in organisms and the selection pressures that organisms face."
+            },
+            {
+              "slo_id": "SLO:B-12-E-04",
+              "original_code": "[SLO:B-12-E-04]",
+              "bloom_level": "Analyze",
+              "full_text": "Analyze the evidence of evolution that comes from molecular biology."
+            },
+            {
+              "slo_id": "SLO:B-12-E-05",
+              "original_code": "[SLO:B-12-E-05]",
+              "bloom_level": "Understand",
+              "full_text": "Differentiate between convergent and divergent evolution on the basis of inheritance of the homologous and analogous structures."
+            },
+            {
+              "slo_id": "SLO:B-12-E-06",
+              "original_code": "[SLO:B-12-E-06]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the Endo symbiotic theory about the mechanism of 35 structures, vestigial structures) - Selective breeding and biogeography evolution of eukaryotes from prokaryotes Benchmark 2: Students should be able to describe the process of classification and explain how taxonomy helps us understand the diversity of life on Earth. Benchmark 2: Students should be able to describe the biodiversity among plants and animals."
+            }
+          ]
+        },
+        "J": {
+          "domain_name": "HUMAN PHYSIOLOGY",
+          "slos": [
+            {
+              "slo_id": "SLO:B-12-J-01",
+              "original_code": "[SLO:B-12-J-01]",
+              "bloom_level": "Understand",
+              "full_text": "Describe homeostasis and three elements i.e. receptors, control center and effectors which operate homeostatic mechanisms."
+            },
+            {
+              "slo_id": "SLO:B-12-J-02",
+              "original_code": "[SLO:B-12-J-02]",
+              "bloom_level": "Apply",
+              "full_text": "Relate the homeostatic mechanisms with the negative and positive feedback systems."
+            },
+            {
+              "slo_id": "SLO:B-12-J-03",
+              "original_code": "[SLO:B-12-J-03]",
+              "bloom_level": "Apply",
+              "full_text": "Define osmoregulation. 62"
+            },
+            {
+              "slo_id": "SLO:B-12-J-04",
+              "original_code": "[SLO:B-12-J-04]",
+              "bloom_level": "Understand",
+              "full_text": "Differentiate between osmoconformers and osmoregulators."
+            },
+            {
+              "slo_id": "SLO:B-12-J-05",
+              "original_code": "[SLO:B-12-J-05]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the problems faced by osmoregulators."
+            },
+            {
+              "slo_id": "SLO:B-12-J-06",
+              "original_code": "[SLO:B-12-J-06]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the different methods of osmoregulation found in freshwater, marine water and terrestrial animals."
+            },
+            {
+              "slo_id": "SLO:B-12-J-07",
+              "original_code": "[SLO:B-12-J-07]",
+              "bloom_level": "Understand",
+              "full_text": "Describe urinary system and need of excretion."
+            },
+            {
+              "slo_id": "SLO:B-12-J-08",
+              "original_code": "[SLO:B-12-J-08]",
+              "bloom_level": "Understand",
+              "full_text": "Enlist various nitrogenous compounds excreted during the process of excretion. Explain the nature of excretory products in relation to habitat."
+            },
+            {
+              "slo_id": "SLO:B-12-J-09",
+              "original_code": "[SLO:B-12-J-09]",
+              "bloom_level": "Apply",
+              "full_text": "Enlist different organs of the urinary system."
+            },
+            {
+              "slo_id": "SLO:B-12-J-10",
+              "original_code": "[SLO:B-12-J-10]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the structure of kidney"
+            },
+            {
+              "slo_id": "SLO:B-12-J-11",
+              "original_code": "[SLO:B-12-J-11]",
+              "bloom_level": "Apply",
+              "full_text": "Relate the structure of the kidney with its function."
+            },
+            {
+              "slo_id": "SLO:B-12-J-12",
+              "original_code": "[SLO:B-12-J-12]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the detailed structure of a nephron."
+            },
+            {
+              "slo_id": "SLO:B-12-J-13",
+              "original_code": "[SLO:B-12-J-13]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the processes of glomerular filtration, 63 selective re-absorption and tubular secretion and counter current exchange as the events in kidney functioning."
+            },
+            {
+              "slo_id": "SLO:B-12-J-14",
+              "original_code": "[SLO:B-12-J-14]",
+              "bloom_level": "Understand",
+              "full_text": "Explain regulatory mechanism involved in concentration of urine"
+            },
+            {
+              "slo_id": "SLO:B-12-J-15",
+              "original_code": "[SLO:B-12-J-15]",
+              "bloom_level": "Evaluate",
+              "full_text": "Justify the functioning of kidneys as both excretion and osmoregulation."
+            },
+            {
+              "slo_id": "SLO:B-12-J-16",
+              "original_code": "[SLO:B-12-J-16]",
+              "bloom_level": "Understand",
+              "full_text": "Compare the function of two major capillary beds in kidneys i.e. glomerular capillaries and peritubular capillaries."
+            },
+            {
+              "slo_id": "SLO:B-12-J-17",
+              "original_code": "[SLO:B-12-J-17]",
+              "bloom_level": "Remember",
+              "full_text": "List urinary tract infections and the bacteria responsible."
+            },
+            {
+              "slo_id": "SLO:B-12-J-18",
+              "original_code": "[SLO:B-12-J-18]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the cause sand treatments of kidney stones."
+            },
+            {
+              "slo_id": "SLO:B-12-J-19",
+              "original_code": "[SLO:B-12-J-19]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the causes of kidney failure."
+            },
+            {
+              "slo_id": "SLO:B-12-J-20",
+              "original_code": "[SLO:B-12-J-20]",
+              "bloom_level": "Understand",
+              "full_text": "Explain in detail the mechanism and problems related to dialysis."
+            },
+            {
+              "slo_id": "SLO:B-12-J-21",
+              "original_code": "[SLO:B-12-J-21]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the principles and the problems associated with kidney transplant. 64"
+            },
+            {
+              "slo_id": "SLO:B-12-J-22",
+              "original_code": "[SLO:B-12-J-22]",
+              "bloom_level": "Understand",
+              "full_text": "Define thermoregulation and explain its need."
+            },
+            {
+              "slo_id": "SLO:B-12-J-23",
+              "original_code": "[SLO:B-12-J-23]",
+              "bloom_level": "Understand",
+              "full_text": "Classify animals on the basis of the source of body heat i.e. ectotherms and endotherms."
+            },
+            {
+              "slo_id": "SLO:B-12-J-24",
+              "original_code": "[SLO:B-12-J-24]",
+              "bloom_level": "Remember",
+              "full_text": "Describe the regulatory strategies in man for thermoregulation N/A Benchmark 5: Identify and explain the functions of the major organs of the skeletal system in the human body."
+            },
+            {
+              "slo_id": "SLO:B-12-J-25",
+              "original_code": "[SLO:B-12-J-25]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the structure of bone and compare it with that of cartilage."
+            },
+            {
+              "slo_id": "SLO:B-12-J-26",
+              "original_code": "[SLO:B-12-J-26]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the functions of osteoblasts, osteoclasts and osteocytes."
+            },
+            {
+              "slo_id": "SLO:B-12-J-27",
+              "original_code": "[SLO:B-12-J-27]",
+              "bloom_level": "Remember",
+              "full_text": "Identify the main divisions of the human skeleton and list the bones of the axial and appendicular skeleton of man."
+            },
+            {
+              "slo_id": "SLO:B-12-J-28",
+              "original_code": "[SLO:B-12-J-28]",
+              "bloom_level": "Understand",
+              "full_text": "Describe three types of joints i.e. fibrous joints, cartilaginous joints and synovial joints and give example of each."
+            },
+            {
+              "slo_id": "SLO:B-12-J-29",
+              "original_code": "[SLO:B-12-J-29]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the disorders of human skeleton (disc- slip, spondylosis, sciatica, arthritis and 65 osteoporosis) and their causes."
+            },
+            {
+              "slo_id": "SLO:B-12-J-30",
+              "original_code": "[SLO:B-12-J-30]",
+              "bloom_level": "Remember",
+              "full_text": "State different types of fractures (simple, compound and complicated) and describe the repair process of simple fractures."
+            },
+            {
+              "slo_id": "SLO:B-12-J-31",
+              "original_code": "[SLO:B-12-J-31]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the injuries in joints (dislocation and sprain) and their first aid treatment."
+            },
+            {
+              "slo_id": "SLO:B-12-J-32",
+              "original_code": "[SLO:B-12-J-32]",
+              "bloom_level": "Understand",
+              "full_text": "Compare smooth muscles, cardiac muscles and skeletal muscles."
+            },
+            {
+              "slo_id": "SLO:B-12-J-33",
+              "original_code": "[SLO:B-12-J-33]",
+              "bloom_level": "Apply",
+              "full_text": "Annotate the ultrastructure of the skeletal muscle."
+            },
+            {
+              "slo_id": "SLO:B-12-J-34",
+              "original_code": "[SLO:B-12-J-34]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the sliding filaments theory of muscle contraction."
+            },
+            {
+              "slo_id": "SLO:B-12-J-35",
+              "original_code": "[SLO:B-12-J-35]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the action of antagonistic muscles in the movement of knee joint."
+            },
+            {
+              "slo_id": "SLO:B-12-J-36",
+              "original_code": "[SLO:B-12-J-36]",
+              "bloom_level": "Understand",
+              "full_text": "Explain muscle fatigue, cramps and tetany."
+            },
+            {
+              "slo_id": "SLO:B-12-J-37",
+              "original_code": "[SLO:B-12-J-37]",
+              "bloom_level": "Understand",
+              "full_text": "Differentiate between tetanus and muscle tetany. 66"
+            }
+          ]
+        },
+        "K": {
+          "domain_name": "COORDINATION AND CONTROL",
+          "slos": [
+            {
+              "slo_id": "SLO:B-12-K-01",
+              "original_code": "[SLO:B-12-K-01]",
+              "bloom_level": "Remember",
+              "full_text": "Recognize receptors as transducers sensitive to various stimuli."
+            },
+            {
+              "slo_id": "SLO:B-12-K-02",
+              "original_code": "[SLO:B-12-K-02]",
+              "bloom_level": "Remember",
+              "full_text": "Trace the path of a message transmitted to the CNS (central nervous system) for processing."
+            },
+            {
+              "slo_id": "SLO:B-12-K-03",
+              "original_code": "[SLO:B-12-K-03]",
+              "bloom_level": "Remember",
+              "full_text": "Identify muscles and glands as the effectors."
+            },
+            {
+              "slo_id": "SLO:B-12-K-04",
+              "original_code": "[SLO:B-12-K-04]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the detailed structure of neuron and explain types of neuron as sensory neuron, associative and motor neuron"
+            },
+            {
+              "slo_id": "SLO:B-12-K-05",
+              "original_code": "[SLO:B-12-K-05]",
+              "bloom_level": "Understand",
+              "full_text": "Differentiate between myelinated and unmyelinated neurons. 67 person accidentally touches something painfully hot and withdraws hand as a reflex."
+            },
+            {
+              "slo_id": "SLO:B-12-K-06",
+              "original_code": "[SLO:B-12-K-06]",
+              "bloom_level": "Understand",
+              "full_text": "Explain reflex action with the help of reflex arc (monosynaptic and polysynaptic)."
+            },
+            {
+              "slo_id": "SLO:B-12-K-07",
+              "original_code": "[SLO:B-12-K-07]",
+              "bloom_level": "Understand",
+              "full_text": "Define nerve impulse. Describe the generation and transmission of nerve impulse."
+            },
+            {
+              "slo_id": "SLO:B-12-K-08",
+              "original_code": "[SLO:B-12-K-08]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the factors responsible for the resting membrane potential of neuron."
+            },
+            {
+              "slo_id": "SLO:B-12-K-09",
+              "original_code": "[SLO:B-12-K-09]",
+              "bloom_level": "Evaluate",
+              "full_text": "Evaluate from a graph the phenomena of polarization, depolarization and hyper polarization of neurolemma."
+            },
+            {
+              "slo_id": "SLO:B-12-K-10",
+              "original_code": "[SLO:B-12-K-10]",
+              "bloom_level": "Understand",
+              "full_text": "Compare the velocities of nerve impulse in the axon membrane and in the synaptic cleft."
+            },
+            {
+              "slo_id": "SLO:B-12-K-11",
+              "original_code": "[SLO:B-12-K-11]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the role of local circuits in saltatory conduction of nerve impulse."
+            },
+            {
+              "slo_id": "SLO:B-12-K-12",
+              "original_code": "[SLO:B-12-K-12]",
+              "bloom_level": "Understand",
+              "full_text": "Outline the structure of synapse. Describe the synaptic transmission of nerve impulse."
+            },
+            {
+              "slo_id": "SLO:B-12-K-13",
+              "original_code": "[SLO:B-12-K-13]",
+              "bloom_level": "Remember",
+              "full_text": "Classify neurotransmitters as inhibitory and excitatory and list some common examples. 68"
+            },
+            {
+              "slo_id": "SLO:B-12-K-14",
+              "original_code": "[SLO:B-12-K-14]",
+              "bloom_level": "Remember",
+              "full_text": "Identify the main components of the nervous system."
+            },
+            {
+              "slo_id": "SLO:B-12-K-15",
+              "original_code": "[SLO:B-12-K-15]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the architecture of human brain, explain its major divisions and subdivisions of brain along with their vital functions."
+            },
+            {
+              "slo_id": "SLO:B-12-K-16",
+              "original_code": "[SLO:B-12-K-16]",
+              "bloom_level": "Understand",
+              "full_text": "Explain peripheral nervous system, Sketch out cranial and spinal nerves in human."
+            },
+            {
+              "slo_id": "SLO:B-12-K-17",
+              "original_code": "[SLO:B-12-K-17]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the structure, types and functions of autonomic nervous system. N/A Benchmark 2: Students should be able to describe the role of chemical messenger (pheromones and hormones) and the endocrine system in maintaining homeostasis in the human body."
+            },
+            {
+              "slo_id": "SLO:B-12-K-18",
+              "original_code": "[SLO:B-12-K-18]",
+              "bloom_level": "Understand",
+              "full_text": "Define chemical messengers. describe pheromones and hormones as chemical messengers."
+            },
+            {
+              "slo_id": "SLO:B-12-K-19",
+              "original_code": "[SLO:B-12-K-19]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the chemical nature of hormones and correlate it with important human hormones."
+            },
+            {
+              "slo_id": "SLO:B-12-K-20",
+              "original_code": "[SLO:B-12-K-20]",
+              "bloom_level": "Remember",
+              "full_text": "Locate the major endocrine glands in human body name the hormones they release and their functions; (pituitary, pineal, thyroid, parathyroid, thymus, 69 pancreas, adrenal, gonads.)"
+            },
+            {
+              "slo_id": "SLO:B-12-K-21",
+              "original_code": "[SLO:B-12-K-21]",
+              "bloom_level": "Apply",
+              "full_text": "Enlist hormones of other endocrine tissues."
+            },
+            {
+              "slo_id": "SLO:B-12-K-22",
+              "original_code": "[SLO:B-12-K-22]",
+              "bloom_level": "Apply",
+              "full_text": "Relate the problems associated with the imbalance of these hormones."
+            },
+            {
+              "slo_id": "SLO:B-12-K-23",
+              "original_code": "[SLO:B-12-K-23]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the Neurosecretory role of hypothalamus."
+            },
+            {
+              "slo_id": "SLO:B-12-K-24",
+              "original_code": "[SLO:B-12-K-24]",
+              "bloom_level": "Understand",
+              "full_text": "Outline the concept of Feedback mechanism of hormones and describe positive feedback with reference to Oxytocin and negative feedback with reference to Insulin and Glucagon N/A Benchmark 3: Students should be able to explain how different sensory receptors work; effect of drugs on these receptors and the nervous system."
+            },
+            {
+              "slo_id": "SLO:B-12-K-25",
+              "original_code": "[SLO:B-12-K-25]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the structure and function for smell, taste, vision, hearing, touch and pain receptors."
+            },
+            {
+              "slo_id": "SLO:B-12-K-26",
+              "original_code": "[SLO:B-12-K-26]",
+              "bloom_level": "Apply",
+              "full_text": "Define narcotic drugs as agents that interact with normal nervous activities."
+            },
+            {
+              "slo_id": "SLO:B-12-K-27",
+              "original_code": "[SLO:B-12-K-27]",
+              "bloom_level": "Understand",
+              "full_text": "Compare the use and abuse of drugs with respect to nicotine, caffeine, opium, cannabis, heroine, alcohol and inhalants like 70 nail polish remover and glue."
+            },
+            {
+              "slo_id": "SLO:B-12-K-28",
+              "original_code": "[SLO:B-12-K-28]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the terms; drug addiction and drug tolerance with reference to caffeine and nicotine and their adverse effects on the nervous system."
+            },
+            {
+              "slo_id": "SLO:B-12-K-29",
+              "original_code": "[SLO:B-12-K-29]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the way how analgesic can reduce or numb pain. Discuss how these can be addictive."
+            },
+            {
+              "slo_id": "SLO:B-12-K-30",
+              "original_code": "[SLO:B-12-K-30]",
+              "bloom_level": "Understand",
+              "full_text": "Classify nervous disorders their symptoms into vascular (stroke), infectious (encephalitis and meningitis), structural (tumor), functional (headache, epilepsy) and degenerative (Alzheimer and Parkinson’s)."
+            },
+            {
+              "slo_id": "SLO:B-12-K-31",
+              "original_code": "[SLO:B-12-K-31]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the principles of the important diagnostic tests for nervous disorders i.e. EEG, CT scan and MRI 71"
+            }
+          ]
+        },
+        "L": {
+          "domain_name": "REPRODUCTION AND INHERITANCE",
+          "slos": [
+            {
+              "slo_id": "SLO:B-12-L-01",
+              "original_code": "[SLO:B-12- L-01]",
+              "bloom_level": "Remember",
+              "full_text": "Describe the organs of the male reproductive system and identify their functions"
+            },
+            {
+              "slo_id": "SLO:B-12-L-02",
+              "original_code": "[SLO:B-12-L-02]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the hormones which influence male reproductive system."
+            },
+            {
+              "slo_id": "SLO:B-12-L-03",
+              "original_code": "[SLO:B-12-L-03]",
+              "bloom_level": "Understand",
+              "full_text": "Explain common disorder related to male reproductive system."
+            },
+            {
+              "slo_id": "SLO:B-12-L-04",
+              "original_code": "[SLO: B-12-L-04]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the organs of female reproductive system and describe their functions"
+            },
+            {
+              "slo_id": "SLO:B-12-L-05",
+              "original_code": "[SLO: B-12-L-05]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the menstrual cycle and its hormonal control."
+            },
+            {
+              "slo_id": "SLO:B-12-L-06",
+              "original_code": "[SLO:B-12-L-06]",
+              "bloom_level": "Apply",
+              "full_text": "72 monohybrid and dihybrid cross."
+            },
+            {
+              "slo_id": "SLO:B-12-L-07",
+              "original_code": "[SLO:B-12-L-07]",
+              "bloom_level": "Understand",
+              "full_text": "Describe common STDs (Gonorrhea, syphilis, herpes and HIV infection) N/A Benchmark 2: Students will be able to explain the laws of inheritance, including the principles of dominant and recessive genes, segregation, independent assortment, understand and demonstrate how traits are passed from parents to offspring."
+            },
+            {
+              "slo_id": "SLO:B-12-L-08",
+              "original_code": "[SLO:B-12-L-08]",
+              "bloom_level": "Understand",
+              "full_text": "Define inheritance, describe gene as unit of inheritance."
+            },
+            {
+              "slo_id": "SLO:B-12-L-09",
+              "original_code": "[SLO:B-12-L-09]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the Law of Segregation and Independent Assortment, using suitable example of pea plant."
+            },
+            {
+              "slo_id": "SLO:B-12-L-10",
+              "original_code": "[SLO:B-12-L-10]",
+              "bloom_level": "Apply",
+              "full_text": "Relate the Law of Independent Assortment to random orientation of chromosomes during meiosis."
+            },
+            {
+              "slo_id": "SLO:B-12-L-11",
+              "original_code": "[SLO:B-12-L-11]",
+              "bloom_level": "Understand",
+              "full_text": "Express limitations of Independent Assortment and its usefulness."
+            },
+            {
+              "slo_id": "SLO:B-12-L-12",
+              "original_code": "[SLO:B-12-L-12]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the exceptions to the Mendel’s Laws of inheritance. 73"
+            },
+            {
+              "slo_id": "SLO:B-12-L-13",
+              "original_code": "[SLO:B-12-L-13]",
+              "bloom_level": "Understand",
+              "full_text": "Explain incomplete dominance and exemplify it through the inheritance of flower colour in 4 O’ clock plant."
+            },
+            {
+              "slo_id": "SLO:B-12-L-14",
+              "original_code": "[SLO:B-12-L-14]",
+              "bloom_level": "Understand",
+              "full_text": "Describe coat colour in cattle as an example of co-dominance and differentiate between incomplete dominance and co-dominance."
+            },
+            {
+              "slo_id": "SLO:B-12-L-15",
+              "original_code": "[SLO:B-12-L-15]",
+              "bloom_level": "Apply",
+              "full_text": "Define multiple alleles with the example of ABO blood groups."
+            },
+            {
+              "slo_id": "SLO:B-12-L-16",
+              "original_code": "[SLO:B-12-L-16]",
+              "bloom_level": "Analyze",
+              "full_text": "Investigate the reasons for O-ve individual as the Universal donor and AB +ve as the Universal recipient."
+            },
+            {
+              "slo_id": "SLO:B-12-L-17",
+              "original_code": "[SLO:B-12-L-17]",
+              "bloom_level": "Apply",
+              "full_text": "Enlist various human blood group systems."
+            },
+            {
+              "slo_id": "SLO:B-12-L-18",
+              "original_code": "[SLO:B-12-L-18]",
+              "bloom_level": "Analyze",
+              "full_text": "Relate the positive and negative blood types with the presence and absence of Rh factor."
+            },
+            {
+              "slo_id": "SLO:B-12-L-19",
+              "original_code": "[SLO:B-12-L-19]",
+              "bloom_level": "Evaluate",
+              "full_text": "Justify why Rh incompatibility could be a danger to the developing foetus and mother. 74"
+            },
+            {
+              "slo_id": "SLO:B-12-L-20",
+              "original_code": "[SLO:B-12-L-20]",
+              "bloom_level": "Apply",
+              "full_text": "Suggest measures to counter the problem of Erythroblastosis fetalis before it occurs."
+            },
+            {
+              "slo_id": "SLO:B-12-L-21",
+              "original_code": "[SLO:B-12-L-21]",
+              "bloom_level": "Apply",
+              "full_text": "Define gene interaction and relate the terms polygenic inheritance and epistasis."
+            },
+            {
+              "slo_id": "SLO:B-12-L-22",
+              "original_code": "[SLO:B-12-L-22]",
+              "bloom_level": "Understand",
+              "full_text": "Describe polygenic inheritance using suitable examples from plants (grain colour in wheat) and animals (skin colour in man)."
+            },
+            {
+              "slo_id": "SLO:B-12-L-23",
+              "original_code": "[SLO:B-12-L-23]",
+              "bloom_level": "Remember",
+              "full_text": "List at least five polygenic traits discovered in human."
+            },
+            {
+              "slo_id": "SLO:B-12-L-24",
+              "original_code": "[SLO:B-12-L-24]",
+              "bloom_level": "Understand",
+              "full_text": "Describe coat color in Labrador retrievers and pigment phenotype in foxgloves; and Bombay phenotype as an example of recessive epistasis justify modified Mendelian ratios."
+            },
+            {
+              "slo_id": "SLO:B-12-L-25",
+              "original_code": "[SLO:B-12-L-25]",
+              "bloom_level": "Understand",
+              "full_text": "Compare the terms gene linkage and crossing over."
+            },
+            {
+              "slo_id": "SLO:B-12-L-26",
+              "original_code": "[SLO:B-12-L-26]",
+              "bloom_level": "Understand",
+              "full_text": "Explain that gene linkage counters Independent Assortment and crossing-over modifies the progeny. 75"
+            },
+            {
+              "slo_id": "SLO:B-12-L-27",
+              "original_code": "[SLO:B-12-L-27]",
+              "bloom_level": "Apply",
+              "full_text": "Suggest that linkage can be observed / evaluated only if the number of progeny is quite large."
+            },
+            {
+              "slo_id": "SLO:B-12-L-28",
+              "original_code": "[SLO:B-12-L-28]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the mechanisms of sex determination in animals."
+            },
+            {
+              "slo_id": "SLO:B-12-L-29",
+              "original_code": "[SLO:B-12-L-29]",
+              "bloom_level": "Remember",
+              "full_text": "Identify male and female individuals from the karyotype of man."
+            },
+            {
+              "slo_id": "SLO:B-12-L-30",
+              "original_code": "[SLO:B-12-L-30]",
+              "bloom_level": "Apply",
+              "full_text": "Solve the genetics problems related to XX-XY sex determination."
+            },
+            {
+              "slo_id": "SLO:B-12-L-31",
+              "original_code": "[SLO:B-12-L-31]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the concept of sex-linked inheritance."
+            },
+            {
+              "slo_id": "SLO:B-12-L-32",
+              "original_code": "[SLO:B-12-L-32]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the inheritance of sex-linked traits (eye colour) in Drosophila."
+            },
+            {
+              "slo_id": "SLO:B-12-L-33",
+              "original_code": "[SLO:B-12-L-33]",
+              "bloom_level": "Understand",
+              "full_text": "Define sex-linked inheritance in human as X-linked and Y-linked. Explain X-linked disorders in human (colour blindness and haemophilia)."
+            },
+            {
+              "slo_id": "SLO:B-12-L-34",
+              "original_code": "[SLO:B-12-L-34]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the Y-linked inheritance in human and explain hollandric genes."
+            },
+            {
+              "slo_id": "SLO:B-12-L-35",
+              "original_code": "[SLO:B-12-L-35]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the techniques employed for embryonic screening e.g., Amniocentesis and 76 Chorionic Villus Sampling. N/A Benchmark 3: Students should be to understand mechanism of DNA replication and its discovery."
+            },
+            {
+              "slo_id": "SLO:B-12-L-36",
+              "original_code": "[SLO:B-12-L-36]",
+              "bloom_level": "Apply",
+              "full_text": "Narrate the experimental work of Griffith; Avery, McCarty, Macleod and Hershey-Chase, proved DNA as the hereditary material."
+            },
+            {
+              "slo_id": "SLO:B-12-L-37",
+              "original_code": "[SLO:B-12-L-37]",
+              "bloom_level": "Understand",
+              "full_text": "Define DNA replication and explain the three models proposed about the mechanism of DNA replication."
+            },
+            {
+              "slo_id": "SLO:B-12-L-38",
+              "original_code": "[SLO:B-12-L-38]",
+              "bloom_level": "Evaluate",
+              "full_text": "Narrate the work of Meselson and Stahl to justify the semi conservative replication as the method of replication."
+            },
+            {
+              "slo_id": "SLO:B-12-L-39",
+              "original_code": "[SLO:B-12-L-39]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the events of the process of DNA replication."
+            },
+            {
+              "slo_id": "SLO:B-12-L-40",
+              "original_code": "[SLO:B-12-L-40]",
+              "bloom_level": "Understand",
+              "full_text": "Describe DNA stability and variability as two characters of the replicating DNA molecule. N/A Benchmark 4: Students should be able to understand the process of transcription and translation as part of the protein synthesis process."
+            },
+            {
+              "slo_id": "SLO:B-12-L-41",
+              "original_code": "[SLO:B-12-L-41]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the characteristics of genetic code (Universal, triplet, non-overlapping, co- linearity, unambiguous, 77 degenerate, and has no punctuation)."
+            },
+            {
+              "slo_id": "SLO:B-12-L-42",
+              "original_code": "[SLO:B-12-L-42]",
+              "bloom_level": "Understand",
+              "full_text": "Differentiate between the terms genetic code and codon."
+            },
+            {
+              "slo_id": "SLO:B-12-L-43",
+              "original_code": "[SLO:B-12-L-43]",
+              "bloom_level": "Understand",
+              "full_text": "Define central dogma, describe the mechanism of protein synthesis."
+            },
+            {
+              "slo_id": "SLO:B-12-L-44",
+              "original_code": "[SLO:B-12-L-44]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the mechanism of transcription."
+            },
+            {
+              "slo_id": "SLO:B-12-L-45",
+              "original_code": "[SLO:B-12-L-45]",
+              "bloom_level": "Understand",
+              "full_text": "Explain why the length of transcribed mRNA molecule (in Eukaryotes) shortens as it enters the cytoplasm for translation."
+            },
+            {
+              "slo_id": "SLO:B-12-L-46",
+              "original_code": "[SLO:B-12-L-46]",
+              "bloom_level": "Understand",
+              "full_text": "Differentiate between protein synthesis in prokaryotes and eukaryotes."
+            },
+            {
+              "slo_id": "SLO:B-12-L-47",
+              "original_code": "[SLO:B-12-L-47]",
+              "bloom_level": "Apply",
+              "full_text": "Suggest possible ways in which the synthesized protein can be used within or outside a cell that synthesized it."
+            },
+            {
+              "slo_id": "SLO:B-12-L-48",
+              "original_code": "[SLO:B-12-L-48]",
+              "bloom_level": "Remember",
+              "full_text": "State the importance of the regulation of gene expression."
+            },
+            {
+              "slo_id": "SLO:B-12-L-49",
+              "original_code": "[SLO:B-12-L-49]",
+              "bloom_level": "Understand",
+              "full_text": "Explain mechanism of positive and negative gene expression through activator and repressor protein, respectively. 78"
+            },
+            {
+              "slo_id": "SLO:B-12-L-50",
+              "original_code": "[SLO:B-12-L-50]",
+              "bloom_level": "Remember",
+              "full_text": "Define mutation and identify its causes."
+            },
+            {
+              "slo_id": "SLO:B-12-L-51",
+              "original_code": "[SLO:B-12-L-51]",
+              "bloom_level": "Understand",
+              "full_text": "Differentiate between natural and induced mutations."
+            },
+            {
+              "slo_id": "SLO:B-12-L-52",
+              "original_code": "[SLO:B-12-L-52]",
+              "bloom_level": "Evaluate",
+              "full_text": "Justify most mutations are harmful."
+            },
+            {
+              "slo_id": "SLO:B-12-L-53",
+              "original_code": "[SLO:B-12-L-53]",
+              "bloom_level": "Analyze",
+              "full_text": "Rationalize that mutations might be a contributing factor towards evolution."
+            },
+            {
+              "slo_id": "SLO:B-12-L-54",
+              "original_code": "[SLO:B-12-L-54]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the symptoms and causes of the chromosomal mutations. (Down’s syndrome, Klinefelter’s syndrome and Turner’s syndrome)"
+            },
+            {
+              "slo_id": "SLO:B-12-L-55",
+              "original_code": "[SLO:B-12-L-55]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the symptoms and causes of some of the gene mutations. 79"
+            }
+          ]
+        },
+        "M": {
+          "domain_name": "DISEASES AND IMMUNITY",
+          "slos": [
+            {
+              "slo_id": "SLO:B-12-M-01",
+              "original_code": "[SLO:B-12-M-01]",
+              "bloom_level": "Remember",
+              "full_text": "List the structural features of human skin that make it an impenetrable barrier against invasion by microbes."
+            },
+            {
+              "slo_id": "SLO:B-12-M-02",
+              "original_code": "[SLO:B-12-M-02]",
+              "bloom_level": "Understand",
+              "full_text": "Explain how sebaceous (oil secreting) and sweat glands within the epidermis inhibit the growth and also kill microorganisms."
+            },
+            {
+              "slo_id": "SLO:B-12-M-03",
+              "original_code": "[SLO:B-12-M-03]",
+              "bloom_level": "Remember",
+              "full_text": "Recognize the role of the acid of the digestive tract as killing bacteria present in food."
+            },
+            {
+              "slo_id": "SLO:B-12-M-04",
+              "original_code": "[SLO:B-12-M-04]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the role of the ciliated epithelium of the nasal cavity, the mucous of the bronchi and 80 Types of immune cells in our blood and their roles."
+            },
+            {
+              "slo_id": "SLO:B-12-M-05",
+              "original_code": "[SLO:B-12-M-05]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the role of monocytes, macrophages, dendritic cells and neutrophils."
+            },
+            {
+              "slo_id": "SLO:B-12-M-06",
+              "original_code": "[SLO:B-12-M-06]",
+              "bloom_level": "Understand",
+              "full_text": "Explain how Natural Killer (NK) cells kill infected and cancerous cells."
+            },
+            {
+              "slo_id": "SLO:B-12-M-07",
+              "original_code": "[SLO:B-12-M-07]",
+              "bloom_level": "Remember",
+              "full_text": "State the way proteins of the complement system kill bacteria and that interferon inhibits viruses from infecting cells."
+            },
+            {
+              "slo_id": "SLO:B-12-M-08",
+              "original_code": "[SLO:B-12-M-08]",
+              "bloom_level": "Remember",
+              "full_text": "State the events of the inflammatory response as a generalized, non- specific defense."
+            },
+            {
+              "slo_id": "SLO:B-12-M-09",
+              "original_code": "[SLO:B-12-M-09]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the release of pyrogens and their effect on the hypothalamus to boost the body’s temperature."
+            },
+            {
+              "slo_id": "SLO:B-12-M-10",
+              "original_code": "[SLO:B-12-M-10]",
+              "bloom_level": "Remember",
+              "full_text": "List the ways that fever affects microbes."
+            },
+            {
+              "slo_id": "SLO:B-12-M-11",
+              "original_code": "[SLO:B-12-M-11]",
+              "bloom_level": "Apply",
+              "full_text": "Define the specific immune system as providing specific defense and acting as the most powerful means of resisting infection. 81"
+            },
+            {
+              "slo_id": "SLO:B-12-M-12",
+              "original_code": "[SLO:B-12-M-12]",
+              "bloom_level": "Remember",
+              "full_text": "Identify T-cells, and B- cells as components of the immune system."
+            },
+            {
+              "slo_id": "SLO:B-12-M-13",
+              "original_code": "[SLO:B-12-M-13]",
+              "bloom_level": "Remember",
+              "full_text": "State inborn and acquired immunity as the two basic types of immunity."
+            },
+            {
+              "slo_id": "SLO:B-12-M-14",
+              "original_code": "[SLO:B-12-M-14]",
+              "bloom_level": "Understand",
+              "full_text": "Differentiate between active and passive immunity as the two types of acquired immunity."
+            },
+            {
+              "slo_id": "SLO:B-12-M-15",
+              "original_code": "[SLO:B-12-M-15]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the role of T- cells in cell-mediated immunity."
+            },
+            {
+              "slo_id": "SLO:B-12-M-16",
+              "original_code": "[SLO:B-12-M-16]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the role of B- cells in antibody- mediated immunity."
+            },
+            {
+              "slo_id": "SLO:B-12-M-17",
+              "original_code": "[SLO:B-12-M-17]",
+              "bloom_level": "Understand",
+              "full_text": "Discuss the role of T-cells and B-cells in transplant rejections. Benchmark 2: Student should be able to understand how numerous illnesses like Diabetes, Cancer, COVID-19, Alzheimer’s, and other prevalent diseases harm the body and the measures that are taken to treat them. Benchmark 2: Student should be able to describe the types of vaccines, their mechanisms of action and the types of acquired immunity."
+            },
+            {
+              "slo_id": "SLO:B-12-M-18",
+              "original_code": "[SLO:B-12-M-18]",
+              "bloom_level": "Remember",
+              "full_text": "Identify the process of vaccination as a means to develop active acquired immunity."
+            },
+            {
+              "slo_id": "SLO:B-12-M-19",
+              "original_code": "[SLO:B-12-M-19]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the types of antibodies and their role. Draw the structure of IgG antibody. 82 Understand cancer and its effects on the human body."
+            },
+            {
+              "slo_id": "SLO:B-12-M-20",
+              "original_code": "[SLO:B-12-M-20]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the role of memory cells in long term immunity."
+            },
+            {
+              "slo_id": "SLO:B-12-M-21",
+              "original_code": "[SLO:B-12-M-21]",
+              "bloom_level": "Apply",
+              "full_text": "Define allergies and correlate the symptoms of allergies with the release of histamines."
+            },
+            {
+              "slo_id": "SLO:B-12-M-22",
+              "original_code": "[SLO:B-12-M-22]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the autoimmune diseases with examples. 83"
+            }
+          ]
+        },
+        "N": {
+          "domain_name": "BIOTECHNOLOGY",
+          "slos": [
+            {
+              "slo_id": "SLO:B-12-N-01",
+              "original_code": "[SLO:B-12-N-01]",
+              "bloom_level": "Apply",
+              "full_text": "Introduce genetic- engineering."
+            },
+            {
+              "slo_id": "SLO:B-12-N-02",
+              "original_code": "[SLO:B-12-N-02]",
+              "bloom_level": "Understand",
+              "full_text": "Describe plasmid as vector prokaryotes and explain how recombinant plasmids can be formed"
+            },
+            {
+              "slo_id": "SLO:B-12-N-03",
+              "original_code": "[SLO:B-12-N-03]",
+              "bloom_level": "Apply",
+              "full_text": "Outline the Function of Restriction Enzymes"
+            },
+            {
+              "slo_id": "SLO:B-12-N-04",
+              "original_code": "[SLO:B-12-N-04]",
+              "bloom_level": "Apply",
+              "full_text": "Define Genetically modified organism (GMO)."
+            },
+            {
+              "slo_id": "SLO:B-12-N-05",
+              "original_code": "[SLO:B-12-N-05]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the formation of human insulin protein in bacteria."
+            },
+            {
+              "slo_id": "SLO:B-12-N-06",
+              "original_code": "[SLO:B-12-N-06]",
+              "bloom_level": "Understand",
+              "full_text": "Describe how vertical food farms (soil free) work. 84"
+            },
+            {
+              "slo_id": "SLO:B-12-N-07",
+              "original_code": "[SLO:B-12-N-07]",
+              "bloom_level": "Understand",
+              "full_text": "Compare and contrast the advantages of vertical food farms with general agricultural practices prevalent in Pakistan."
+            },
+            {
+              "slo_id": "SLO:B-12-N-08",
+              "original_code": "[SLO:B-12-N-08]",
+              "bloom_level": "Understand",
+              "full_text": "Explain polymerase chain reaction (PCR)"
+            },
+            {
+              "slo_id": "SLO:B-12-N-09",
+              "original_code": "[SLO:B-12-N-09]",
+              "bloom_level": "Understand",
+              "full_text": "Describe DNA sequencing and DNA profiling. N/A Benchmark 2:Understanding the history of biological warfare and bio-defenses, the development of modern-day biological weapons and other applications in biosynthetic."
+            },
+            {
+              "slo_id": "SLO:B-12-N-10",
+              "original_code": "[SLO:B-12-N-10]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the role of biological warfare with examples."
+            },
+            {
+              "slo_id": "SLO:B-12-N-11",
+              "original_code": "[SLO:B-12-N-11]",
+              "bloom_level": "Understand",
+              "full_text": "Explain how pathogens are used as weapons and types of modern-day biological weapons, including biotoxins, bioregulators, and bio- vectors"
+            },
+            {
+              "slo_id": "SLO:B-12-N-12",
+              "original_code": "[SLO:B-12-N-12]",
+              "bloom_level": "Understand",
+              "full_text": "Describe how Bio- defenses could work to protect from biological warfare with examples (vaccine development, diseases surveillance and countermeasure research)."
+            },
+            {
+              "slo_id": "SLO:B-12-N-13",
+              "original_code": "[SLO:B-12-N-13]",
+              "bloom_level": "Analyze",
+              "full_text": "Examine the hype behind the comics “genomics, 85 transcriptomics, proteomics metabolomics”, to what extent is it valid or overblown?"
+            },
+            {
+              "slo_id": "SLO:B-12-N-14",
+              "original_code": "[SLO:B-12-N-14]",
+              "bloom_level": "Understand",
+              "full_text": "Explain synthetic biology with examples."
+            },
+            {
+              "slo_id": "SLO:B-12-N-15",
+              "original_code": "[SLO:B-12-N-15]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the ethical and societal implications of biological weapons and biodefense, including issues related to biosecurity, international regulations, and dual-use research. 86"
+            }
+          ]
+        },
+        "O": {
+          "domain_name": "PHARMACOLOGICAL DRUGS",
+          "slos": [
+            {
+              "slo_id": "SLO:B-12-O-01",
+              "original_code": "[SLO:B-12-O-01]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the drug discovery and development process."
+            },
+            {
+              "slo_id": "SLO:B-12-O-02",
+              "original_code": "[SLO:B-12-O-02]",
+              "bloom_level": "Understand",
+              "full_text": "Define 4 classes of Antibiotics (penicillin, Tetracyclins, Fluriquinolones and Sulfonamides) and describe their mode of action"
+            },
+            {
+              "slo_id": "SLO:B-12-O-03",
+              "original_code": "[SLO:B-12-O-03]",
+              "bloom_level": "Apply",
+              "full_text": "Define antivirals and Antiretroviral"
+            },
+            {
+              "slo_id": "SLO:B-12-O-04",
+              "original_code": "[SLO:B-12-O-04]",
+              "bloom_level": "Understand",
+              "full_text": "Describe advantages of monoclonal antibodies and compared to other drug classes. 87"
+            }
+          ]
+        },
+        "P": {
+          "domain_name": "ENVIRONMENTAL BIOLOGY",
+          "slos": [
+            {
+              "slo_id": "SLO:B-12-P-01",
+              "original_code": "[SLO:B-12-P-01]",
+              "bloom_level": "Apply",
+              "full_text": "Define environment, population, community, habitat, ecosystem and biosphere."
+            },
+            {
+              "slo_id": "SLO:B-12-P-02",
+              "original_code": "[SLO:B-12-P-02]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the various modes of nutrition in an ecosystem."
+            },
+            {
+              "slo_id": "SLO:B-12-P-03",
+              "original_code": "[SLO:B-12-P-03]",
+              "bloom_level": "Remember",
+              "full_text": "Identify plants as producers that convert light energy in to chemical energy and production of biomass."
+            },
+            {
+              "slo_id": "SLO:B-12-P-04",
+              "original_code": "[SLO:B-12-P-04]",
+              "bloom_level": "Apply",
+              "full_text": "Define different trophic levels."
+            },
+            {
+              "slo_id": "SLO:B-12-P-05",
+              "original_code": "[SLO:B-12-P-05]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the loss of energy between trophic levels. 88 N/A Benchmark 2: Students will be able to analyze and interpret ecological data, including species interactions, food chains and food web, energy flow, and nutrient cycling. Additionally, students will be able to evaluate and discuss the impacts of human activities (e.g., pollution, habitat destruction, introduction of non-native species) on ecosystems and biodiversity."
+            },
+            {
+              "slo_id": "SLO:B-12-P-06",
+              "original_code": "[SLO:B-12-P-06]",
+              "bloom_level": "Apply",
+              "full_text": "Define biogeochemical cycles and locate the primary reservoirs of the chemicals in these cycles."
+            },
+            {
+              "slo_id": "SLO:B-12-P-07",
+              "original_code": "[SLO:B-12-P-07]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the water cycle in detail."
+            },
+            {
+              "slo_id": "SLO:B-12-P-08",
+              "original_code": "[SLO:B-12-P-08]",
+              "bloom_level": "Apply",
+              "full_text": "Define the terms aquifers and water table."
+            },
+            {
+              "slo_id": "SLO:B-12-P-09",
+              "original_code": "[SLO:B-12-P-09]",
+              "bloom_level": "Understand",
+              "full_text": "Discuss the nitrogen cycle in detail."
+            },
+            {
+              "slo_id": "SLO:B-12-P-10",
+              "original_code": "[SLO:B-12-P-10]",
+              "bloom_level": "Understand",
+              "full_text": "Describe productivity in terms of gross primary productivity (GPP) and net primary productivity (NPP)."
+            },
+            {
+              "slo_id": "SLO:B-12-P-11",
+              "original_code": "[SLO:B-12-P-11]",
+              "bloom_level": "Understand",
+              "full_text": "Interpret the pyramids of number, biomass, and energy."
+            },
+            {
+              "slo_id": "SLO:B-12-P-12",
+              "original_code": "[SLO:B-12-P-12]",
+              "bloom_level": "Apply",
+              "full_text": "Define ecological succession as the process by which ecosystems transform from simple to complex."
+            },
+            {
+              "slo_id": "SLO:B-12-P-13",
+              "original_code": "[SLO:B-12-P-13]",
+              "bloom_level": "Understand",
+              "full_text": "Describe primary and secondary succession. 89"
+            },
+            {
+              "slo_id": "SLO:B-12-P-14",
+              "original_code": "[SLO:B-12-P-14]",
+              "bloom_level": "Understand",
+              "full_text": "Differentiate between xerarch and hydrarch succession. Explain the xerarch succession on a bare rock starting from the small patches of lichens to the vegetation of flowering plants."
+            },
+            {
+              "slo_id": "SLO:B-12-P-15",
+              "original_code": "[SLO:B-12-P-15]",
+              "bloom_level": "Understand",
+              "full_text": "Describe characteristics of a population, such as growth, density, distribution, carrying capacity, minimum/viable size."
+            },
+            {
+              "slo_id": "SLO:B-12-P-16",
+              "original_code": "[SLO:B-12-P-16]",
+              "bloom_level": "Understand",
+              "full_text": "Explain the effect of growth of the human population on the ecosystem."
+            },
+            {
+              "slo_id": "SLO:B-12-P-17",
+              "original_code": "[SLO:B-12-P-17]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the major ecosystems of Pakistan 90"
+            }
+          ]
+        },
+        "Q": {
+          "domain_name": "CLIMATE CHANGE",
+          "slos": [
+            {
+              "slo_id": "SLO:B-12-Q-01",
+              "original_code": "[SLO:B-12-Q-01]",
+              "bloom_level": "Understand",
+              "full_text": "Describe how climatic change impacts flora and fauna."
+            },
+            {
+              "slo_id": "SLO:B-12-Q-02",
+              "original_code": "[SLO:B-12-Q-02]",
+              "bloom_level": "Understand",
+              "full_text": "Describe how climate change can impact ocean biology in terms of its temperature and pH as harmful effects."
+            },
+            {
+              "slo_id": "SLO:B-12-Q-03",
+              "original_code": "[SLO:B-12-Q-03]",
+              "bloom_level": "Apply",
+              "full_text": "Enlist species that have gone endangered and extinct due to climatic change in Pakistan."
+            },
+            {
+              "slo_id": "SLO:B-12-Q-04",
+              "original_code": "[SLO:B-12-Q-04]",
+              "bloom_level": "Understand",
+              "full_text": "Define greenhouse gases. Explain the greenhouse effect, providing examples of gases that demonstrate this behaviour."
+            },
+            {
+              "slo_id": "SLO:B-12-Q-05",
+              "original_code": "[SLO:B-12-Q-05]",
+              "bloom_level": "Understand",
+              "full_text": "Describe the harmful effects of greenhouse gases on the environment. 91"
+            },
+            {
+              "slo_id": "SLO:B-12-Q-06",
+              "original_code": "[SLO:B-12-Q-06]",
+              "bloom_level": "Understand",
+              "full_text": "Explain how coral reefs are used as a barometer for the health of an aquatic ecosystem concerning ocean acidification 92"
+            }
+          ]
+        },
+        "R": {
+          "domain_name": "STRUCTURAL BIOLOGY AND COMPUTATIONAL BIOLOGY",
+          "slos": [
+            {
+              "slo_id": "SLO:B-12-R-01",
+              "original_code": "[SLO:B-12-R-01]",
+              "bloom_level": "Apply",
+              "full_text": "Define structural biology."
+            },
+            {
+              "slo_id": "SLO:B-12-R-02",
+              "original_code": "[SLO:B-12-R-02]",
+              "bloom_level": "Understand",
+              "full_text": "Explain that structure determination of biomolecules are important"
+            },
+            {
+              "slo_id": "SLO:B-12-R-03",
+              "original_code": "[SLO:B-12-R-03]",
+              "bloom_level": "Understand",
+              "full_text": "Describe how X-ray crystallography works."
+            },
+            {
+              "slo_id": "SLO:B-12-R-04",
+              "original_code": "[SLO:B-12-R-04]",
+              "bloom_level": "Create",
+              "full_text": "Outline the on line databases where biomolecule structures are available. N/A Benchmark 2: Students should be able to develop an understanding of computational applications, and its applications in understanding structural biology, evolution, genomics, proteomics, and biological structures in addition to its role in agriculture and industry."
+            },
+            {
+              "slo_id": "SLO:B-12-R-05",
+              "original_code": "[SLO:B-12-R-05]",
+              "bloom_level": "Understand",
+              "full_text": "Describe computational Biology."
+            },
+            {
+              "slo_id": "SLO:B-12-R-06",
+              "original_code": "[SLO:B-12-R-06]",
+              "bloom_level": "Apply",
+              "full_text": "Understand biological structures using computational methods in agricultural 93 biotechnology, including crop improvement and pest management."
+            },
+            {
+              "slo_id": "SLO:B-12-R-07",
+              "original_code": "[SLO:B-12-R-07]",
+              "bloom_level": "Apply",
+              "full_text": "Define Sequence and structural Homology. 94"
+            }
+          ]
+        },
+        "S": {
+          "domain_name": "BIOSTATISTICS AND DATA HANDLING",
+          "slos": [
+            {
+              "slo_id": "SLO:B-12-S-02",
+              "original_code": "[SLO:B-12-S-02]",
+              "bloom_level": "Apply",
+              "full_text": "Define mean, median, mode, standard deviation, range, percentile."
+            },
+            {
+              "slo_id": "SLO:B-12-S-03",
+              "original_code": "[SLO:B-12-S-03]",
+              "bloom_level": "Apply",
+              "full_text": "Calculate mean, median, mode, standard deviation, range, percentile from a given set of data."
+            },
+            {
+              "slo_id": "SLO:B-12-S-04",
+              "original_code": "[SLO:B-12-S-04]",
+              "bloom_level": "Apply",
+              "full_text": "Sketch a bar diagram for the given set of data."
+            },
+            {
+              "slo_id": "SLO:B-12-S-05",
+              "original_code": "[SLO:B-12-S-05]",
+              "bloom_level": "Apply",
+              "full_text": "Sketch error bars based on range or standard deviation for a given set of data on a bar diagram."
+            },
+            {
+              "slo_id": "SLO:B-12-S-06",
+              "original_code": "[SLO:B-12-S-06]",
+              "bloom_level": "Evaluate",
+              "full_text": "Evaluate the appropriate type of figure or diagram for a given set of data from experiment (bar diagram, pie diagram, x- y axis data graph etc.). 95"
+            },
+            {
+              "slo_id": "SLO:B-12-S-07",
+              "original_code": "[SLO:B-12-S-07]",
+              "bloom_level": "Create",
+              "full_text": "Design an appropriate experiment with a control group and dependent, independent and control variables."
+            },
+            {
+              "slo_id": "SLO:B-12-S-08",
+              "original_code": "[SLO:B-12-S-08]",
+              "bloom_level": "Apply",
+              "full_text": "Make the appropriate chart with proper title, labeled axis, legend, axis units. 96"
+            }
+          ]
+        },
+        "X": {
+          "domain_name": "EXPERIMENTATION SKILLS",
+          "slos": [
+            {
+              "slo_id": "SLO:B-12-X-01",
+              "original_code": "[SLO: B-12-X-01]",
+              "bloom_level": "Remember",
+              "full_text": "• Using the context provided, students should be able to: • state a relevant prediction, either in words or in the form of a sketch graph showing the expected result, and link this to an underlying hypothesis • Identify the independent and dependent variables • Identify which key variables must be standardized in order to test a hypothesis. (Variables expected to have a minimal effect, such as variation 98 Grade – IX – X - Validity of experimental design: an experiment is valid if the experiment tests what it says it will test. The experiment must be a fair test where only the independent variable and dependent variable may change, and controlled variables are kept constant - Range: the maximum and minimum value of the independent or dependent variables - Anomaly: an anomaly is a value in a set of results that appears to be outside the general pattern of the results, i.e. an extreme value that is either very high or very low in comparison to others - Independent variables: independent variables are the variables that are changed in a scientific experiment by the scientist. Changing an independent variable may cause a change in the dependent variable - Dependent variables: dependent variables are the variables that are observed or measured in a scientific experiment. Dependent variables may change based on changes made to the independent variables minimum of five) and the intervals between them. • Decide how to change the value of the independent variable. • Decide how the dependent variable should be measured. • Decide the number of replicates at each value. • Decide on appropriate controls for the experiment or investigation. • Decide which variables need to be standardized and how to standardize them. (Variable expected to have a minimal effect, such as variation between test-tubes of the same type, do not need to be standardized.) When using the light microscope and photomicroscope and photomicrographs, students should be able to: • Set up a light microscope to view and observe specimens. • Follow instructions to find and draw particular tissues in plant and animal specimens and label the drawings appropriately. • Follow instructions to find and draw particular cells and structures within the cells. • Make a temporary slide of stained cells or tissues. • Calculate actual sizes of tissues or cells from measurements of photomicrographs, using between test-tubes of the same type, do not need to be standardized) Methods"
+            },
+            {
+              "slo_id": "SLO:B-12-X-02",
+              "original_code": "[SLO: B-12-X-02]",
+              "bloom_level": "Remember",
+              "full_text": "• Using the context provided, students should be able to: • Describe how to vary the independent variable • Describe how to measure the values of the independent and dependent variables accurately and to an appropriate precision • Describe how to standardize each of the other key variables • Describe, where appropriate, suitable volumes and concentrations of reagents. Concentrations may be specified in % (w/v), or mol dm-3 • Describe how different concentrations would be prepared by serial dilution or proportional dilution. • Describe appropriate control experiments • Describe, in a logical sequence, the steps involved in the procedure, including how to use the apparatus to collect results. • Describe how the quality of results can be assessed by considering: -The occurrence of anomalous results -The spread of results including the use of 99 Grade – IX – X magnifications, scale bars or representations of eyepiece graticule and stage micrometers. • Estimate the number of cells or cell organelles in a given area using a sampling method, such as grids or fields of view. standard deviation, standard error and/or 95% confidence intervals (95% Cl). • Describe how to assess the validity of the results by considering both the accuracy of the measurements and the repeatability of the results • Prepare a simple risk assessment of their plans, taking into account the severity of any hazards and the probability that a problem could occur Describe the precautions that would need to be taken to minimize risks where possible. Benchmark 2: Plan experiments and investigations. Benchmark 2: Collect data and record observations in the form of readings, estimates and accurate drawings."
+            },
+            {
+              "slo_id": "SLO:B-12-X-03",
+              "original_code": "[SLO: B-12-X-03]",
+              "bloom_level": "Remember",
+              "full_text": "From provided data, students should be able to: • Use tables and graphs to show the key points in quantitative data • Sketch or draw suitable graphs, displaying the independent variable on 101 Grade – IX – X Record observations and measurements systematically, for example in a suitable table, to an appropriate degree of precision and using appropriate units appropriate table with: - descriptive headings, including any required units (no units in body of table) -heading for the independent variable to the left of (or above, if the table is in rows) the dependent variable • Record quantitative data to the number of decimal places that is appropriate for the measuring instrument used • Record qualitative observations using clear descriptions - record calculated values (processed results) in an appropriate table. When using the light microscope and photomicrographs, Students should be able to: • Record the fine details of the specimen, including drawing the detailed shapes of layers or outlines of specimens in plan diagrams and drawing the shape and position of observable cell organelles in cells."
+            },
+            {
+              "slo_id": "SLO:B-12-X-04",
+              "original_code": "[SLO:B-12-X-04]",
+              "bloom_level": "Apply",
+              "full_text": "• Type of variable Type of data Qualitative 102 Grade – IX – X • Display calculations clearly, showing all the steps and reasoning • Use the correct number of significant figures for calculated quantities. This should be the same as, or one more than, the smallest number of significant figures in the data used in the calculation. • Layout of data and observations"
+            },
+            {
+              "slo_id": "SLO:B-12-X-05",
+              "original_code": "[SLO:B-12-X-05]",
+              "bloom_level": "Remember",
+              "full_text": "Students should be able to: Summarize the main conclusions from the results • Identify key points of the raw data and processed data, including graphs and statistical test results • Discuss the extent to which a given hypothesis is supported by experimental data and the strengths and weaknesses of the evidence • Give detailed scientific explanations of the conclusions Make further predictions and hypotheses based on the conclusions. Evaluation"
+            },
+            {
+              "slo_id": "SLO:B-12-X-06",
+              "original_code": "[SLO:B-12-X-06]",
+              "bloom_level": "Remember",
+              "full_text": "Students should be able to: • Identify anomalous values in a table or graph of data and suggest how to deal with anomalies • Suggest possible explanations for anomalous readings • Assess whether the results have been replicated sufficiently • Assess whether the range of values of the independent variable and the 105 Grade – IX – X features of specimens of biological material including similarities and differences between specimens on microscope slide and specimens in photomicrographs. Drawing conclusions"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "metadata": {
+    "total_grades": 3,
+    "total_domains": 26,
+    "total_slos": 492
+  },
+  "warnings": []
+}
