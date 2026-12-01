@@ -3,7 +3,7 @@
  * Logic: Weighted keyword signal analysis to route queries to specialized expert nodes.
  */
 
-export type ToolType = 'master_plan' | 'neural_quiz' | 'fidelity_rubric' | 'audit_tagger';
+export type ToolType = 'master_plan' | 'neural_quiz' | 'fidelity_rubric' | 'audit_tagger' | 'stream_project';
 
 interface ToolRoute {
   tool: ToolType;
@@ -34,6 +34,11 @@ export function detectToolIntent(userQuery: string): ToolRoute {
       score: 0,
       keywords: ['analyze', 'bloom', 'slo', 'curriculum', 'cognitive', 'dok', 'audit', 'mapping', 'gap analysis', 'tagger', 'logic mapping', 'standard alignment', 'taxonomy'],
       phrases: ['tag this', 'align to standards', 'audit report', 'curriculum analysis', 'verify alignment']
+    },
+    stream_project: {
+      score: 0,
+      keywords: ['stream', 'stem', 'materials', 'project', 'craft', 'recycle', 'hands-on', 'item', 'list', 'build', 'maker', 'sensor', 'sanitizer'],
+      phrases: ['make a stream project', 'stream project from materials', 'hands on project', 'recycle project', 'build a project']
     }
   };
 
@@ -62,7 +67,8 @@ export function getToolDisplayName(toolId: ToolType | string | null): string {
     master_plan: 'Master Plan',
     neural_quiz: 'Neural Quiz',
     fidelity_rubric: 'Fidelity Rubric',
-    audit_tagger: 'Audit Tagger'
+    audit_tagger: 'Audit Tagger',
+    stream_project: 'STREAM Project Generator'
   };
   return names[toolId as string] || 'Expert Node';
 }

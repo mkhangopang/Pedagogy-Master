@@ -11,6 +11,7 @@ const nextConfig = {
     NEXT_PUBLIC_R2_PUBLIC_URL: process.env.NEXT_PUBLIC_R2_PUBLIC_URL,
   },
   serverExternalPackages: ['pdf-parse', 'pdfjs-dist'],
+  turbopack: {},
   experimental: {
     webpackMemoryOptimizations: true,
     optimizePackageImports: ['@supabase/supabase-js', 'lucide-react', 'recharts', 'katex', 'clsx', 'tailwind-merge'],

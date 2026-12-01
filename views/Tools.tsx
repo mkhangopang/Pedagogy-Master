@@ -487,6 +487,7 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
     { id: 'neural_quiz', name: 'Neural Quiz', icon: ClipboardCheck, desc: 'Standards-Aligned Assessment (MCQ, CRQ, Bloom Scaling)', color: 'bg-emerald-600', iconColor: 'text-white' },
     { id: 'fidelity_rubric', name: 'Fidelity Rubric', icon: Layers, desc: 'Criterion-Based Assessment (Observable, Measurable Descriptors)', color: 'bg-amber-600', iconColor: 'text-white' },
     { id: 'audit_tagger', name: 'Audit Tagger', icon: SearchCode, desc: 'SLO Logic Mapping (Curriculum Analysis, DOK, Gap ID)', color: 'bg-cyan-600', iconColor: 'text-white' },
+    { id: 'stream_project', name: 'STREAM Project Generator', icon: Compass, desc: 'Turn everyday materials & item lists into safe, maker-ready educational projects with automated safety & sensitivity filtering', color: 'bg-purple-600', iconColor: 'text-white' },
     { id: 'chat', name: 'Neural Chat', icon: BrainCircuit, desc: 'Conversational Pedagogical Assistant (General Q&A, Brainstorming)', color: 'bg-rose-600', iconColor: 'text-white' },
   ];
 

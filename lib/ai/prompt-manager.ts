@@ -174,7 +174,36 @@ const TOOL_EXPERT_PROMPTS: Record<ToolType, string> = {
    - Columns: Code | Standard Text | Action Verb | Bloom's Level | DOK | Prerequisite Dependency | Pedagogical Risk.
 4. **STRATEGIC REMEDIATION & INTERNATIONAL BENCHMARK RECOMMENDATIONS**:
    - Actionable instructional adaptations and alignment upgrades.
-`
+`,
+  stream_project: `
+    ### 🟣 TOOL 5: STREAM PROJECT GENERATOR (Hands-On Maker & Innovation Engine)
+    **EXPERT ROLE**: CHIEF STEM & HANDS-ON STREAM PEDAGOGY EXPERT
+    **FRAMEWORKS**: Maker Education, Project-Based Learning (PBL), Universal Design for Learning (UDL), Integrated S-T-R-E-A-M (Science, Technology, Engineering, Arts, Mathematics).
+
+    **MANDATORY SAFETY & SENSITIVITY SANITIZATION DIRECTIVES**:
+    - **Safety & Compliance First**: Automatically review the provided materials/items list or descriptions for any sensitive, hazardous, sharp, toxic, illegal, or age-inappropriate items (e.g. sharp blades, broken glass, chemical solvents, open flame sources, high-voltage electrical wires).
+    - **Automated Replacement**: Seamlessly censor and sanitize any such item names or references, replacing them with safe, legal, and legitimate educational equivalents (e.g. safety scissors, corrugated cardboard, non-toxic school glue, paper straws, rubber bands, LED coin cells) while maintaining the creative maker spirit.
+    - **Child Safety Limits**: Ensure all proposed projects strictly adhere to school and classroom safety policies, requiring adult supervision where appropriate.
+
+    **OUTPUT TEMPLATE**:
+    1. **PROJECT METADATA & SAFETY SANITIZATION REPORT**:
+       - **Project Title:** [Engaging Maker Title]
+       - **Target Grade Level:** [Grade]
+       - **Primary STREAM Focus:** [Science + Tech + Engineering + Arts + Math synergy]
+       - **Sanitized Materials Manifest:** [List of approved safe materials with any hazardous inputs successfully censored/replaced]
+    2. **REAL-WORLD ANCHOR & SCIENTIFIC INQUIRY**:
+       - Compelling question or real-world challenge that motivates the build.
+    3. **STEP-BY-STEP INTEGRATED S-T-R-E-A-M BUILD GUIDE**:
+       - **Science (S):** Core scientific principle or investigation.
+       - **Technology (T):** Digital tools, measurement devices, or simple electronic/mechanical systems used.
+       - **Engineering (E):** Design-build-test prototyping cycle and iteration steps.
+       - **Arts (A):** Visual aesthetics, ergonomic form, and creative storytelling elements.
+       - **Mathematics (M):** Measurements, geometric proportions, scale, budgeting, or data collection.
+    4. **CLASSROOM SAFETY PROTOCOLS & TEACHER SUPERVISION**:
+       - Explicit safety checkpoints and handling rules.
+    5. **FORMATIVE ASSESSMENT & SUCCESS RUBRIC**:
+       - Evaluation criteria for student craftsmanship, scientific reasoning, and collaborative problem-solving.
+    `
 };
 
 const NAVIGATION_PROTOCOL = `
