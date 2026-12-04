@@ -252,11 +252,13 @@ describe('Guest Mode & Human Security CAPTCHA', () => {
       })
     );
     expect(aiRes.status).toBe(200);
+    const aiText = await aiRes.text();
+    expect(aiText).toContain('Sample lesson plan output');
     expect(mockGenerateStream).toHaveBeenCalledTimes(1);
     expect(mockGenerateStream.mock.calls[0][8]).toBeUndefined(); // priorityDocumentId stripped
     expect(mockGenerateStream.mock.calls[0][9]).toMatchObject({ isGuest: true });
 
-    // Consume remaining 4 guest runs on /api/chat
+    // Consume remaining 4 guest runs on /api/chat (drain SSE body so deferred quota completes)
     for (let i = 0; i < 4; i++) {
       const r = await postChat(
         new NextRequest('http://localhost:3000/api/chat', {
@@ -270,6 +272,8 @@ describe('Guest Mode & Human Security CAPTCHA', () => {
         })
       );
       expect(r.status).toBe(200);
+      const chatText = await r.text();
+      expect(chatText).toContain('Sample lesson plan output');
     }
 
     // 6th call across AI/Chat returns 429 QUOTA_EXCEEDED
