@@ -11,6 +11,7 @@ const nextConfig = {
     NEXT_PUBLIC_R2_PUBLIC_URL: process.env.NEXT_PUBLIC_R2_PUBLIC_URL,
   },
   serverExternalPackages: ['pdf-parse', 'pdfjs-dist'],
+  allowedDevOrigins: ['**.run.app', '**.googleusercontent.com', '127.0.0.1'],
   experimental: {
     cpus: 1,
     webpackMemoryOptimizations: true,
