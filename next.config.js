@@ -11,8 +11,8 @@ const nextConfig = {
     NEXT_PUBLIC_R2_PUBLIC_URL: process.env.NEXT_PUBLIC_R2_PUBLIC_URL,
   },
   serverExternalPackages: ['pdf-parse', 'pdfjs-dist'],
-  turbopack: {},
   experimental: {
+    cpus: 1,
     webpackMemoryOptimizations: true,
     optimizePackageImports: ['@supabase/supabase-js', 'lucide-react', 'recharts', 'katex', 'clsx', 'tailwind-merge'],
     serverActions: {
@@ -20,7 +20,7 @@ const nextConfig = {
     },
   },
   // Build-time diagnostic for CI/CD environments
-  webpack: (config, { dev, isServer }) => {
+  webpack: (config, { isServer }) => {
     if (isServer) {
       // Prevents "Can't resolve 'canvas'" warnings from pdf-parse
       config.resolve.alias.canvas = false;

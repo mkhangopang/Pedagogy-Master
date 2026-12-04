@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSupabaseServerClient } from '../../../lib/supabase';
+import { getSupabaseAdminClient, getSupabaseServerClient, isSupabaseConfigured } from '../../../lib/supabase';
 import { kv } from '../../../lib/kv';
 
 export const runtime = 'nodejs';
@@ -31,7 +31,11 @@ export async function GET(req: NextRequest) {
     const cached = await kv.get<any>(cacheKey);
     if (cached) return NextResponse.json({ leaderboard: cached, fromCache: true });
 
-    const { data: members } = await supabase
+    const readClient = (isSupabaseConfigured() && process.env.SUPABASE_SERVICE_ROLE_KEY)
+      ? getSupabaseAdminClient()
+      : supabase;
+
+    const { data: members } = await readClient
       .from('profiles')
       .select(`
         id,
@@ -47,10 +51,10 @@ export async function GET(req: NextRequest) {
       .order('generation_count', { ascending: false })
       .limit(20);
 
-    if (!members) return NextResponse.json({ leaderboard: [] });
+    if (!members || members.length === 0) return NextResponse.json({ leaderboard: [] });
 
     const memberIds = members.map(m => m.id);
-    const { data: progressCounts } = await supabase
+    const { data: progressCounts } = await readClient
       .from('teacher_progress')
       .select('user_id')
       .in('user_id', memberIds)

@@ -4,6 +4,10 @@ import {
   buildAiQuotaExceededMessage,
   FREE_DAILY_AI_LIMIT,
   GLOBAL_DAILY_AI_LIMIT,
+  computeStreamQuotaStatus,
+  buildStreamQuotaExceededMessage,
+  FREE_DAILY_STREAM_LIMIT,
+  PAID_DAILY_STREAM_LIMIT,
 } from './free-tier-guard';
 import { SubscriptionPlan } from '../../types';
 
@@ -69,5 +73,46 @@ describe('Free Tier Daily Quota & Capacity Guard', () => {
     expect(status.isDeveloper).toBe(true);
     expect(status.limit).toBeNull();
     expect(status.remaining).toBeNull();
+  });
+
+  it('enforces 1 daily STREAM project for free accounts while granting Pro and Admin bypass', () => {
+    const freeInitial = computeStreamQuotaStatus({
+      plan: SubscriptionPlan.FREE,
+      role: 'teacher',
+      email: 'teacher@example.com',
+      userUsed: 0,
+    });
+    expect(freeInitial.allowed).toBe(true);
+    expect(freeInitial.limit).toBe(FREE_DAILY_STREAM_LIMIT);
+    expect(freeInitial.remaining).toBe(1);
+
+    const freeSpent = computeStreamQuotaStatus({
+      plan: SubscriptionPlan.FREE,
+      role: 'teacher',
+      email: 'teacher@example.com',
+      userUsed: 1,
+    });
+    expect(freeSpent.allowed).toBe(false);
+    expect(freeSpent.reason).toBe('stream_daily_limit');
+    expect(buildStreamQuotaExceededMessage(freeSpent)).toContain('1 free daily STREAM');
+
+    const proStatus = computeStreamQuotaStatus({
+      plan: SubscriptionPlan.PRO,
+      role: 'teacher',
+      email: 'teacher@example.com',
+      userUsed: 1,
+    });
+    expect(proStatus.allowed).toBe(true);
+    expect(proStatus.limit).toBe(PAID_DAILY_STREAM_LIMIT);
+
+    const adminStatus = computeStreamQuotaStatus({
+      plan: SubscriptionPlan.FREE,
+      role: 'app_admin',
+      email: 'mkgopang@gmail.com',
+      userUsed: 99,
+    });
+    expect(adminStatus.allowed).toBe(true);
+    expect(adminStatus.isDeveloper).toBe(true);
+    expect(adminStatus.limit).toBeNull();
   });
 });

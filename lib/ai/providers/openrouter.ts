@@ -11,14 +11,18 @@ export async function callOpenRouter(
     ? "STRICT_ASSET_GROUNDING: Read the <ASSET_VAULT> in the prompt. Use ONLY vault text. Use verbatim SLO codes like B-09-A-01. Do not skip numbering. No conversational filler."
     : systemInstruction;
 
+  const safeHistory = Array.isArray(history)
+    ? history.filter(m => m && typeof m.content === 'string' && m.content.trim().length > 0).slice(-2)
+    : [];
+
   const messages = [
     { role: 'system', content: finalSystem },
-    ...history.slice(-2).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content })),
+    ...safeHistory.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content })),
     { role: 'user', content: fullPrompt }
   ];
 
   // Using a high-context reasoning model specifically for ingestion
-  const model = hasDocuments ? 'meta-llama/llama-3.3-70b-instruct' : 'google/gemini-2.5-flash';
+  const model = hasDocuments ? 'meta-llama/llama-3.3-70b-instruct' : 'openrouter/auto';
 
   const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
@@ -34,7 +38,8 @@ export async function callOpenRouter(
       // FIX: Reduced to 4000 to avoid 402 "Insufficient Credits" for large reservations
       max_tokens: 4000,
       top_p: 1
-    })
+    }),
+    signal: AbortSignal.timeout(45_000),
   });
 
   if (!res.ok) {

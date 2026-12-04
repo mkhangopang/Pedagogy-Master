@@ -57,10 +57,15 @@ const Documents: React.FC<DocumentsProps> = ({
     
   const [ingestionProgressMap, setIngestionProgressMap] = useState<Record<string, any>>({});
 
+  const documentsRef = useRef(documents);
+  documentsRef.current = documents;
+  const onUpdateDocumentRef = useRef(onUpdateDocument);
+  onUpdateDocumentRef.current = onUpdateDocument;
+
   // Auto-resume any pending or interrupted processing on page refresh/mount
   useEffect(() => {
     if (userProfile.isGuest) return;
-    const unfinalized = documents.filter(
+    const unfinalized = documentsRef.current.filter(
       d => (d.status === 'processing' || d.status === 'pending') && !autoResumedRef.current.has(d.id)
     );
     if (unfinalized.length > 0) {
@@ -79,7 +84,7 @@ const Documents: React.FC<DocumentsProps> = ({
         });
       });
     }
-  }, [userProfile.isGuest, documents]);
+  }, [userProfile.isGuest, processingIdsKey]);
 
   // Realtime progress + status polling (declared unconditionally before any early return)
   useEffect(() => {
@@ -97,7 +102,7 @@ const Documents: React.FC<DocumentsProps> = ({
           if (error) throw error;
           if (data) {
             data.forEach(updated => {
-              const current = documents.find(d => d.id === updated.id);
+              const current = documentsRef.current.find(d => d.id === updated.id);
               const hasChanged = current && (
                 updated.status !== current.status || 
                 updated.document_summary !== current.documentSummary ||
@@ -105,7 +110,7 @@ const Documents: React.FC<DocumentsProps> = ({
               );
 
               if (hasChanged) {
-                onUpdateDocument(updated.id, { 
+                onUpdateDocumentRef.current(updated.id, { 
                   status: updated.status as any,
                   documentSummary: updated.document_summary,
                   difficultyLevel: updated.difficulty_level,
@@ -158,7 +163,7 @@ const Documents: React.FC<DocumentsProps> = ({
         pollingRef.current = null;
       }
     };
-  }, [userProfile.isGuest, processingIdsKey, documents, onUpdateDocument]);
+  }, [userProfile.isGuest, processingIdsKey]);
 
   if (userProfile.isGuest) {
     return (
@@ -229,6 +234,7 @@ const Documents: React.FC<DocumentsProps> = ({
 
   const handleReprocess = async (id: string) => {
     setActionBanner(null);
+    const previousDoc = documentsRef.current.find(d => d.id === id);
     try {
       const { data: { session } } = await supabase.auth.getSession();
       onUpdateDocument(id, { status: 'pending', documentSummary: 'Re-triggering ingestion...' });
@@ -244,6 +250,9 @@ const Documents: React.FC<DocumentsProps> = ({
       setActionBanner({ type: 'success', message: 'Ingestion re-started. Live progress will update automatically.' });
     } catch (err) {
       console.error("Reprocess failure:", err);
+      if (previousDoc) {
+        onUpdateDocument(id, { status: previousDoc.status, documentSummary: previousDoc.documentSummary });
+      }
       setActionBanner({ type: 'error', message: 'Unable to re-trigger ingestion right now. Please try again shortly.' });
     }
   };

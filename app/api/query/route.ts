@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServerClient } from '../../../lib/supabase';
 import { getSynthesizer } from '../../../lib/ai/synthesizer-core';
 import { RAGPipeline } from '../../../lib/rag/rag-pipeline';
-import { checkAndConsumeAiQuota, buildAiQuotaExceededMessage } from '../../../lib/rate-limit/free-tier-guard';
+import {
+  getAiQuotaStatus,
+  checkAndConsumeAiQuota,
+  buildAiQuotaExceededMessage,
+} from '../../../lib/rate-limit/free-tier-guard';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,11 +33,10 @@ export async function POST(req: NextRequest) {
     const { query, documentId } = await req.json();
     if (!query) return NextResponse.json({ error: 'Query required' }, { status: 400 });
 
-    const quota = await checkAndConsumeAiQuota({
+    const quota = await getAiQuotaStatus({
       supabase,
       userId: user.id,
       authEmail: user.email,
-      routeName: 'rag_query',
     });
 
     if (!quota.allowed) {
@@ -82,6 +85,13 @@ RULES:
 `, { 
       systemPrompt: 'You are an authoritative Curriculum Specialist and Pedagogical Architect. Provide precise, standards-aligned instructional guidance grounded in the provided curriculum.',
       complexity: 2 
+    });
+
+    await checkAndConsumeAiQuota({
+      supabase,
+      userId: user.id,
+      authEmail: user.email,
+      routeName: 'rag_query',
     });
 
     return NextResponse.json({

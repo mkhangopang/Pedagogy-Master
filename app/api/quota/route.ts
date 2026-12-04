@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServerClient } from '../../../lib/supabase';
-import { getAiQuotaStatus } from '../../../lib/rate-limit/free-tier-guard';
+import { getAiQuotaStatus, getStreamQuotaStatus } from '../../../lib/rate-limit/free-tier-guard';
 import {
   extractRequestIp,
   getGuestQuotaStatus,
@@ -28,7 +28,19 @@ export async function GET(req: NextRequest) {
         guestId: guestPayload.sub,
         clientIp: extractRequestIp(req.headers),
       });
-      return NextResponse.json({ quota });
+      return NextResponse.json({
+        quota,
+        streamQuota: {
+          allowed: false,
+          isDeveloper: false,
+          isGuest: true,
+          plan: quota.plan,
+          limit: 0,
+          used: 0,
+          remaining: 0,
+          resetsAt: quota.resetsAt,
+        },
+      });
     }
 
     const supabase = getSupabaseServerClient(token);
@@ -41,13 +53,20 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid session' }, { status: 401 });
     }
 
-    const quota = await getAiQuotaStatus({
-      supabase,
-      userId: user.id,
-      authEmail: user.email,
-    });
+    const [quota, streamQuota] = await Promise.all([
+      getAiQuotaStatus({
+        supabase,
+        userId: user.id,
+        authEmail: user.email,
+      }),
+      getStreamQuotaStatus({
+        supabase,
+        userId: user.id,
+        authEmail: user.email,
+      }),
+    ]);
 
-    return NextResponse.json({ quota });
+    return NextResponse.json({ quota, streamQuota });
   } catch {
     return NextResponse.json({ error: 'Failed to inspect quota' }, { status: 500 });
   }

@@ -311,7 +311,12 @@ export async function* generateAIResponseStream(
   toolType?: string,
   customSystem?: string,
   priorityDocumentId?: string,
-  options?: { skipQuotaCheck?: boolean; authEmail?: string | null; isGuest?: boolean }
+  options?: {
+    skipQuotaCheck?: boolean;
+    authEmail?: string | null;
+    isGuest?: boolean;
+    images?: Array<{ mimeType: string; data: string }>;
+  }
 ): AsyncGenerator<string> {
 
   const isGuestUser = Boolean(options?.isGuest || userId.startsWith('guest_'));
@@ -410,8 +415,13 @@ ${vaultContent || fallbackVaultNotice}
 
 USER_QUERY: "${userPrompt}"`;
 
+  const cleanHistory = Array.isArray(history)
+    ? history.filter((h) => h && typeof h.content === 'string' && h.content.trim().length > 0).slice(-6)
+    : [];
+
   const stream = synthesizeStream(finalPrompt, {
-    history: history.slice(-6),
+    history: cleanHistory,
+    images: options?.images,
     isGrounded,
     suggestedProvider: intentData.suggestedProvider,
     systemPrompt: systemInstruction,
@@ -559,8 +569,12 @@ ${vaultContent || fallbackVaultNotice}
 
 USER_QUERY: "${userPrompt}"`;
 
+  const cleanHistory = Array.isArray(history)
+    ? history.filter((h) => h && typeof h.content === 'string' && h.content.trim().length > 0).slice(-6)
+    : [];
+
   const result = await synthesize(finalPrompt, {
-    history: history.slice(-6),
+    history: cleanHistory,
     isGrounded,
     suggestedProvider: intentData.suggestedProvider,
     systemPrompt: systemInstruction,

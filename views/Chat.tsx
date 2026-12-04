@@ -32,9 +32,10 @@ interface ChatProps {
   user: UserProfile;
   onViewChange?: (view: string) => void;
   onUpgradeFromGuest?: () => void;
+  onSelectDocument?: (docId: string | null) => void;
 }
 
-const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, onViewChange, onUpgradeFromGuest }) => {
+const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, onViewChange, onUpgradeFromGuest, onSelectDocument }) => {
   const isGuest = Boolean(user.isGuest);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [localDocs, setLocalDocs] = useState<Document[]>(documents);
@@ -51,6 +52,7 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
   const [isSpeechDictating, setIsSpeechDictating] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [translationQuota, setTranslationQuota] = useState<TranslationQuotaStatus | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const handleSaveAssessment = async (assessment: Assessment) => {
     if (isGuest) {
@@ -126,11 +128,12 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
     const targetDoc = updated.find(d => d.id === docId);
     const newFocusId = targetDoc?.isSelected ? docId : null;
     setFocusedDocId(newFocusId);
+    onSelectDocument?.(newFocusId);
 
     try {
       await supabase.from('documents').update({ is_selected: false }).eq('user_id', user.id);
       if (newFocusId) {
-        await supabase.from('documents').update({ is_selected: true }).eq('id', docId);
+        await supabase.from('documents').update({ is_selected: true }).eq('id', docId).eq('user_id', user.id);
       }
     } catch (e) {
       console.error("Context sync error:", e);
@@ -163,9 +166,10 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
 
   const handleDifferentiate = async (level: 'below' | 'at' | 'above') => {
     const lastAiMsg = [...messages].reverse().find(m => m.role === 'assistant');
-    if (!lastAiMsg) return;
+    if (!lastAiMsg || !lastAiMsg.content.trim()) return;
 
     setDiffLoading(true);
+    setActionError(null);
     try {
       const prompt = buildDifferentiationPrompt(lastAiMsg.content, level);
       let fullResponse = "";
@@ -173,6 +177,7 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
       for await (const chunk of stream) {
         fullResponse += chunk;
       }
+      onQuery();
       const parsed = parseDifferentiatedResponse(fullResponse, level);
       setDiffResults(prev => ({ ...prev, [level]: parsed }));
       logActivity({
@@ -182,8 +187,9 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
         status: 'success',
         metadata: { level, tool: 'differentiation' }
       });
-    } catch (e) {
+    } catch (e: any) {
       console.error("Diff failed", e);
+      setActionError(e?.message || 'Unable to generate differentiated variation right now.');
     } finally {
       setDiffLoading(false);
     }
@@ -191,9 +197,10 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
 
   const handleAssessment = async (options: AssessmentOptions) => {
     const lastAiMsg = [...messages].reverse().find(m => m.role === 'assistant');
-    if (!lastAiMsg) return;
+    if (!lastAiMsg || !lastAiMsg.content.trim()) return;
 
     setAssessmentLoading(true);
+    setActionError(null);
     try {
       const prompt = buildAssessmentPrompt(lastAiMsg.content, options);
       let fullResponse = "";
@@ -203,6 +210,7 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
       }
       const cleaned = fullResponse.replace(/```json|```/g, '').trim();
       const parsed = JSON.parse(cleaned);
+      onQuery();
       setAssessmentResult(parsed);
       logActivity({
         category: 'query_completion',
@@ -211,8 +219,9 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
         status: 'success',
         metadata: { assessmentTitle: parsed.title, questionCount: options.questionCount, tool: 'assessment_generator' }
       });
-    } catch (e) {
+    } catch (e: any) {
       console.error("Assessment failed", e);
+      setActionError(e?.message || 'Unable to generate structured assessment right now.');
     } finally {
       setAssessmentLoading(false);
     }
@@ -243,12 +252,12 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
       timestamp: new Date().toISOString()
     }]);
 
+    setActionError(null);
     try {
-      onQuery();
       let fullContent = '';
       
       const history = messages
-        .filter(m => m.role === 'user' || m.role === 'assistant')
+        .filter(m => (m.role === 'user' || m.role === 'assistant') && m.content && m.content.trim().length > 0)
         .map(m => ({ 
           role: m.role as 'user' | 'assistant', 
           content: m.content 
@@ -284,6 +293,10 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
       }
       setMessages(prev => prev.map(m => m.id === aiMessageId ? { ...m, content: fullContent } : m));
 
+      if (fullContent.trim()) {
+        onQuery();
+      }
+
       if (activeTool === 'validate') {
         setCurrentValidation(validateLessonStructure(fullContent));
       }
@@ -314,16 +327,17 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
         });
       }
     } catch (err: any) {
-      setMessages(prev => prev.map(m => m.id === aiMessageId ? { ...m, content: "Synthesis gate timed out. The neural grid is currently under high load." } : m));
+      const errorText = err?.message || "Unable to complete synthesis right now. Please try again.";
+      setMessages(prev => prev.map(m => m.id === aiMessageId ? { ...m, content: `⚠️ ${errorText}` } : m));
       logActivity({
         category: 'query_completion',
         action: 'Neural Chat Query Failed',
-        summary: `Synthesis failure: ${err?.message || 'The neural grid is currently under high load'}`,
+        summary: `Synthesis failure: ${errorText}`,
         status: 'failed',
         durationMs: Math.round(performance.now() - startTime),
         metadata: {
           promptPreview: msgContent.slice(0, 250),
-          errorMessage: err?.message || 'Timeout'
+          errorMessage: errorText
         }
       });
     } finally {
@@ -515,6 +529,12 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
         </div>
 
         <div className="shrink-0 bg-gradient-to-t from-slate-50 dark:from-slate-950 via-slate-50 dark:via-slate-950 to-transparent">
+          {actionError && (
+            <div className="max-w-2xl mx-auto mb-2 px-4 py-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 rounded-2xl flex items-center justify-between gap-3 text-rose-800 dark:text-rose-200 text-xs font-semibold">
+              <span className="flex items-center gap-2"><AlertCircle size={15} className="shrink-0" />{actionError}</span>
+              <button type="button" onClick={() => setActionError(null)} className="p-1 opacity-70 hover:opacity-100" aria-label="Dismiss error"><X size={14} /></button>
+            </div>
+          )}
           {!canQuery && (
             <div className="max-w-2xl mx-auto mb-2 px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 rounded-2xl flex items-center justify-between gap-3 text-amber-900 dark:text-amber-200 text-xs font-bold animate-in slide-in-from-bottom-2">
               <div className="flex items-center gap-2">
@@ -540,7 +560,9 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
             onSend={handleSend} 
             isLoading={isLoading} 
             disabled={!canQuery} 
-            onSpeechStateChange={setIsSpeechDictating} 
+            onSpeechStateChange={setIsSpeechDictating}
+            onAttachClick={() => setShowSidebar(s => !s)}
+            attachTitle="Select curriculum document"
           />
         </div>
       </div>

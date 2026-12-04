@@ -15,6 +15,7 @@ import { formatAuthError } from '../lib/auth/auth-error';
 import { BlinkingRobot } from '../components/BlinkingRobot';
 import { GuestCaptchaModal, VerifiedGuestSession } from '../components/GuestCaptchaModal';
 import { setGuestAuthToken } from '../services/geminiService';
+import { isAdminUser } from '../lib/auth/user-role';
 
 // Code-split heavy views to keep the landing page bundle minimal
 const Sidebar = lazy(() => import('../components/Sidebar'));
@@ -483,8 +484,10 @@ export default function App() {
             return (prev === 'landing' || prev === 'login') ? 'dashboard' : prev;
           });
         }
+        return Boolean(existingSession);
       } catch (err) {
         console.error('📡 [System] Auth initialization failed:', err);
+        return false;
       } finally {
         setIsAuthResolving(false);
       }
@@ -493,9 +496,9 @@ export default function App() {
     if (!initStarted.current) {
       initStarted.current = true;
       // Execute immediately without idle callback throttling for instant initial load
-      initializeAuth().then(() => {
-        // Prefetch core workspace views after initial session check for 0ms tab switches
-        if (typeof window !== 'undefined') {
+      initializeAuth().then((hasSession) => {
+        // Prefetch core workspace views only for active sessions to keep landing load minimal
+        if (hasSession && typeof window !== 'undefined') {
           const prefetchCore = () => {
             void import('../views/Dashboard');
             void import('../views/Tools');
@@ -598,6 +601,11 @@ export default function App() {
   }
 
   const isGuestMode = !session && Boolean(guestSession);
+  const fallbackIsAdmin = !isGuestMode && isAdminUser({
+    email: session?.user?.email || '',
+    role: UserRole.TEACHER,
+  } as UserProfile);
+
   const safeProfile: UserProfile = isGuestMode
     ? {
         id: guestSession!.guestId,
@@ -615,13 +623,17 @@ export default function App() {
         id: session.user.id,
         email: session.user.email || '',
         name: 'Educator',
-        role: UserRole.TEACHER,
-        plan: SubscriptionPlan.FREE,
+        role: fallbackIsAdmin ? UserRole.APP_ADMIN : UserRole.TEACHER,
+        plan: fallbackIsAdmin ? SubscriptionPlan.ENTERPRISE : SubscriptionPlan.FREE,
         queriesUsed: 0,
-        queriesLimit: 12,
+        queriesLimit: fallbackIsAdmin ? 999999 : 12,
         generationCount: 0,
         successRate: 0,
       });
+
+  const handleSelectDocument = (docId: string | null) => {
+    setDocuments(prev => prev.map(d => ({ ...d, isSelected: docId ? d.id === docId : false })));
+  };
 
   const handleRecordQueryUsage = () => {
     if (isGuestMode && guestSession) {
@@ -718,13 +730,13 @@ export default function App() {
                 };
                 switch (currentView) {
                   case 'dashboard': return <Dashboard {...props} onExitGuest={handleExitGuest} />;
-                  case 'chat': return <ChatView user={safeProfile} brain={brain} documents={isGuestMode ? [] : documents} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} />;
+                  case 'chat': return <ChatView user={safeProfile} brain={brain} documents={isGuestMode ? [] : documents} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} />;
                   case 'documents': return <DocumentsView documents={isGuestMode ? [] : documents} userProfile={safeProfile} onAddDocument={async () => { if (!isGuestMode) await fetchAppData(safeProfile.id, safeProfile.email); }} onUpdateDocument={async(id, u) => setDocuments(d => d.map(x => x.id === id ? {...x,...u}:x))} onDeleteDocument={async (id) => setDocuments(d => d.filter(x => x.id !== id))} isConnected={healthStatus.status === 'connected'} onUpgradeFromGuest={() => handleExitGuest('signup')} />;
-                  case 'tools': return <ToolsView user={safeProfile} brain={brain} documents={isGuestMode ? [] : documents} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} />;
+                  case 'tools': return <ToolsView user={safeProfile} brain={brain} documents={isGuestMode ? [] : documents} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} />;
                   case 'tracker': return <TrackerView user={safeProfile} documents={isGuestMode ? [] : documents} onUpgradeFromGuest={() => handleExitGuest('signup')} />;
                   case 'standards': return <StandardsBrowserView user={safeProfile} documents={isGuestMode ? [] : documents} />;
                   case 'activity_log': return <ActivityLogView user={safeProfile} documents={isGuestMode ? [] : documents} onViewChange={setCurrentView} />;
-                  case 'onboarding': return isGuestMode ? <ToolsView user={safeProfile} brain={brain} documents={[]} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} /> : <OnboardingView user={safeProfile} onComplete={(p) => { setUserProfile(p); setCurrentView('dashboard'); }} />;
+                  case 'onboarding': return isGuestMode ? <ToolsView user={safeProfile} brain={brain} documents={[]} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} /> : <OnboardingView user={safeProfile} onComplete={(p) => { setUserProfile(p); setCurrentView('dashboard'); }} />;
                   case 'brain': return !isGuestMode && safeProfile.role === UserRole.APP_ADMIN ? <BrainControlView brain={brain} onUpdate={setBrain} /> : <Dashboard {...props} onExitGuest={handleExitGuest} />;
                   case 'audit': return !isGuestMode && safeProfile.role === UserRole.APP_ADMIN ? <AuditView user={safeProfile} /> : <Dashboard {...props} onExitGuest={handleExitGuest} />;
                   case 'mission': return !isGuestMode && safeProfile.role === UserRole.APP_ADMIN ? <MissionView /> : <Dashboard {...props} onExitGuest={handleExitGuest} />;

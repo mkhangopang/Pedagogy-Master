@@ -6,9 +6,14 @@ import { getFullPrompt } from '../../../lib/ai/prompt-manager';
 import { DEFAULT_MASTER_PROMPT } from '../../../constants';
 import { selfImprovementEngine } from '../../../lib/ai/self-improvement-engine';
 
-import { checkAndConsumeAiQuota, buildAiQuotaExceededMessage } from '../../../lib/rate-limit/free-tier-guard';
+import {
+  getAiQuotaStatus,
+  checkAndConsumeAiQuota,
+  buildAiQuotaExceededMessage,
+} from '../../../lib/rate-limit/free-tier-guard';
 import {
   buildGuestQuotaExceededMessage,
+  getGuestQuotaStatus,
   consumeGuestQuota,
   extractRequestIp,
   isGuestToken,
@@ -45,12 +50,15 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { message, history = [], priorityDocumentId, adaptiveContext } = body;
-    if (!message) return NextResponse.json({ error: 'Message required' }, { status: 400 });
+    const { message, history = [], priorityDocumentId, adaptiveContext } = body || {};
+    if (!message || !String(message).trim()) {
+      return NextResponse.json({ error: 'Message required' }, { status: 400 });
+    }
 
     let userId: string;
     let userEmail: string | null = null;
     let isGuest = false;
+    let clientIp = 'unknown';
     let supabase: any;
     let brandName = 'Pedagogy Master AI';
     let activeMasterPrompt = DEFAULT_MASTER_PROMPT;
@@ -64,8 +72,8 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const clientIp = extractRequestIp(req.headers);
-      const guestQuota = await consumeGuestQuota({ guestId: guestPayload.sub, clientIp });
+      clientIp = extractRequestIp(req.headers);
+      const guestQuota = await getGuestQuotaStatus({ guestId: guestPayload.sub, clientIp });
       if (!guestQuota.allowed) {
         return NextResponse.json(
           {
@@ -92,11 +100,10 @@ export async function POST(req: NextRequest) {
       supabase = authSupabase;
 
       const [quota, profileRes, brainPrompt] = await Promise.all([
-        checkAndConsumeAiQuota({
+        getAiQuotaStatus({
           supabase,
           userId: user.id,
           authEmail: user.email,
-          routeName: 'chat_tutor',
         }),
         supabase.from('profiles').select('workspace_name').eq('id', user.id).maybeSingle(),
         getCachedBrainPrompt(supabase),
@@ -140,31 +147,70 @@ export async function POST(req: NextRequest) {
         { skipQuotaCheck: true, authEmail: userEmail, isGuest }
       );
 
+      const consumeQuotaOnce = async () => {
+        if (isGuest) {
+          await consumeGuestQuota({ guestId: userId, clientIp });
+          return;
+        }
+        await checkAndConsumeAiQuota({
+          supabase,
+          userId,
+          authEmail: userEmail,
+          routeName: 'chat_tutor',
+        });
+      };
+
       const encoder = new TextEncoder();
       const responseStream = new ReadableStream({
         async start(controller) {
+          let fullCollectedText = '';
+          let quotaConsumed = false;
+
           try {
-            let fullCollectedText = '';
-            for await (const token of stream) {
-              if (typeof token === 'string' && token.startsWith('QUOTA_EXCEEDED')) {
-                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ 
-                  error: token.replace(/^QUOTA_EXCEEDED:\s*/i, '') || 'Daily free synthesis limit reached. Resets tomorrow (UTC).',
+            for await (const tokenChunk of stream) {
+              if (typeof tokenChunk !== 'string' || !tokenChunk) continue;
+
+              if (tokenChunk.startsWith('QUOTA_EXCEEDED')) {
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({
+                  error: tokenChunk.replace(/^QUOTA_EXCEEDED:\s*/i, '') || 'Daily free synthesis limit reached. Resets tomorrow (UTC).',
                   code: 'QUOTA_EXCEEDED'
                 })}\n\n`));
-                controller.close();
                 return;
               }
-              fullCollectedText += token;
-              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ token })}\n\n`));
+
+              if (!quotaConsumed && fullCollectedText.length === 0 && tokenChunk.trim().startsWith('⚠️')) {
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({
+                  error: tokenChunk.replace(/^⚠️\s*/, '').trim(),
+                  code: 'SYNTHESIS_FAILED',
+                })}\n\n`));
+                return;
+              }
+
+              if (!quotaConsumed && tokenChunk.trim().length > 0) {
+                quotaConsumed = true;
+                await consumeQuotaOnce().catch((qErr) =>
+                  console.warn('[Chat Quota] Deferred consumption warning:', qErr)
+                );
+              }
+
+              fullCollectedText += tokenChunk;
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ token: tokenChunk })}\n\n`));
             }
-            
+
+            if (!fullCollectedText.trim()) {
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({
+                error: 'AI synthesis did not return any content. Please verify server API configuration and retry.',
+                code: 'SYNTHESIS_FAILED',
+              })}\n\n`));
+              return;
+            }
+
             const appUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pedagogy-master.vercel.app';
             const watermark = `\n\n\n---\n\n### 🏛️ ${brandName} Institutional Intelligence Hub\n*Synthesized via ${expertTitle}*\n\n✅ Verified alignment match. [Build your own verified curriculum assets here](${appUrl})\n`;
             controller.enqueue(encoder.encode(`data: ${JSON.stringify({ token: watermark })}\n\n`));
-            
             controller.enqueue(encoder.encode('data: [DONE]\n\n'));
 
-            // Async Self-Improvement only for authenticated accounts
+            // Async Self-Improvement only for authenticated accounts after non-empty success
             if (!isGuest) {
               selfImprovementEngine.learn({
                 userId,
@@ -175,8 +221,11 @@ export async function POST(req: NextRequest) {
               }).catch(() => {});
             }
           } catch (err: any) {
-             console.error("Chat Stream Error:", err);
-             controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: err.message })}\n\n`));
+            console.error('Chat Stream Error:', err);
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({
+              error: err?.message || 'AI synthesis failed cleanly. Please retry.',
+              code: err?.code || 'SYNTHESIS_FAILED',
+            })}\n\n`));
           } finally {
             controller.close();
           }
@@ -195,7 +244,7 @@ export async function POST(req: NextRequest) {
     } catch (err: any) {
       if (err.message?.includes('QUOTA_EXCEEDED')) {
         return NextResponse.json({
-          error: 'Monthly query limit reached. Please upgrade your plan.',
+          error: 'Daily query limit reached. Resets tomorrow (UTC).',
           code: 'QUOTA_EXCEEDED'
         }, { status: 429 });
       }

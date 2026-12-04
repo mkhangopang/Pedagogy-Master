@@ -19,6 +19,9 @@ interface ChatInputProps {
   isLoading?: boolean;
   placeholder?: string;
   onSpeechStateChange?: (isListening: boolean) => void;
+  onAttachClick?: () => void;
+  attachTitle?: string;
+  allowEmptyWithAttachment?: boolean;
 }
 
 export const ChatInput: React.FC<ChatInputProps> = ({ 
@@ -26,7 +29,10 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   disabled, 
   isLoading, 
   placeholder = "Ask your AI Tutor...",
-  onSpeechStateChange
+  onSpeechStateChange,
+  onAttachClick,
+  attachTitle = "Upload or select asset",
+  allowEmptyWithAttachment = false,
 }) => {
   const [input, setInput] = useState('');
   const [isListening, setIsListening] = useState(false);
@@ -196,7 +202,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     }
 
     const trimmed = input.trim();
-    if (!trimmed || disabled || isLoading) return;
+    if ((!trimmed && !allowEmptyWithAttachment) || disabled || isLoading) return;
     
     onSend(trimmed);
     setInput('');
@@ -296,13 +302,18 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             ? 'border-rose-500 dark:border-rose-500/80 shadow-rose-500/10 ring-2 ring-rose-500/20' 
             : 'border-slate-300 dark:border-slate-700 focus-within:border-indigo-600 dark:focus-within:border-indigo-400'
         }`}>
-          <button
-            type="button"
-            className="p-2 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors mb-1 rounded-full hover:bg-slate-100 dark:hover:bg-white/10"
-            title="Upload curriculum asset"
-          >
-            <PlusIcon size={20} />
-          </button>
+          {onAttachClick && (
+            <button
+              type="button"
+              onClick={onAttachClick}
+              disabled={disabled || isLoading}
+              className="p-2 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors mb-1 rounded-full hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-50"
+              title={attachTitle}
+              aria-label={attachTitle}
+            >
+              <PlusIcon size={20} />
+            </button>
+          )}
           
           <label htmlFor="ai-chat-input" className="sr-only">
             Ask AI anything about pedagogy or curriculum or dictate using microphone
@@ -359,9 +370,9 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           {/* Submit / Send Button */}
           <button
             type="submit"
-            disabled={(!input.trim() && !interimText.trim()) || disabled || isLoading}
+            disabled={(!input.trim() && !interimText.trim() && !allowEmptyWithAttachment) || disabled || isLoading}
             className={`flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition-all mb-1 mr-1 ${
-              (input.trim() || interimText.trim()) && !isLoading 
+              (input.trim() || interimText.trim() || allowEmptyWithAttachment) && !isLoading 
                 ? 'bg-indigo-600 text-white shadow-xl hover:bg-indigo-700 active:scale-90' 
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500'
             }`}

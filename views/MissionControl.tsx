@@ -96,18 +96,27 @@ const MissionControl: React.FC = () => {
   const fetchAdminData = async () => {
     setLoading(true);
     try {
-      const { data: profiles } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
-      if (profiles) {
-        setUsers(profiles);
-        const pro = profiles.filter(p => p.plan === 'pro' || p.plan === 'enterprise').length;
-        setStats({
-          totalUsers: profiles.length,
-          proUsers: pro,
-          revenueEst: pro * 2500 
-        });
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+      const res = await fetch('/api/admin/users', {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setStatusBanner({ type: 'error', message: data.error || 'Failed to load user directory.' });
+        return;
       }
+      const profiles = Array.isArray(data.users) ? data.users : [];
+      setUsers(profiles);
+      const pro = profiles.filter((p: any) => p.plan === 'pro' || p.plan === 'enterprise').length;
+      setStats({
+        totalUsers: profiles.length,
+        proUsers: pro,
+        revenueEst: pro * 2500
+      });
     } catch (e) {
       console.error(e);
+      setStatusBanner({ type: 'error', message: 'Unable to reach admin user directory.' });
     } finally {
       setLoading(false);
     }

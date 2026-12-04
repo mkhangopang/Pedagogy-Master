@@ -6,7 +6,8 @@ import {
   FileText, Copy, ArrowRight, PenTool, Compass, SearchCode, 
   Zap, ChevronLeft, Library, Globe, Check, X,
   BookMarked, ArrowRightCircle, ShieldCheck, Printer,
-  BrainCircuit, Languages, FileDown, Download, Lock, AlertCircle
+  BrainCircuit, Languages, FileDown, Download, Lock, AlertCircle,
+  Image as ImageIcon, ShieldAlert
 } from 'lucide-react';
 import { BlinkingRobot } from '../components/BlinkingRobot';
 import { geminiService } from '../services/geminiService';
@@ -20,6 +21,11 @@ import { markdownToHtml } from '../lib/markdown-renderer';
 import { PRINT_STYLES } from '../lib/tools-constants';
 import { logActivity } from '../lib/activity-logger';
 import { isAdminUser } from '../lib/auth/user-role';
+import {
+  sanitizeStreamMaterials,
+  MAX_STREAM_IMAGE_BYTES,
+} from '../lib/ai/stream-safety';
+import type { StreamQuotaStatus } from '../lib/rate-limit/free-tier-guard';
 import {
   TranslationQuotaError,
   TranslationQuotaStatus,
@@ -42,11 +48,12 @@ interface ToolsProps {
   user: UserProfile;
   onViewChange?: (view: string) => void;
   onUpgradeFromGuest?: () => void;
+  onSelectDocument?: (docId: string | null) => void;
 }
 
 type PersonaMode = 'architect' | 'creative' | 'auditor';
 
-const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user, onViewChange, onUpgradeFromGuest }) => {
+const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user, onViewChange, onUpgradeFromGuest, onSelectDocument }) => {
   const [activeTool, setActiveTool] = useState<ToolType | null>(null);
   const [persona, setPersona] = useState<PersonaMode>('architect');
   const [messages, setMessages] = useState<any[]>([]);
@@ -72,12 +79,32 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
   const [isExporting, setIsExporting] = useState<'docx' | 'pdf' | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [showUpgradeHint, setShowUpgradeHint] = useState(false);
+
+  const [streamQuota, setStreamQuota] = useState<StreamQuotaStatus | null>(null);
+  const [streamMaterials, setStreamMaterials] = useState('');
+  const [streamPhoto, setStreamPhoto] = useState<{ mimeType: string; data: string; previewUrl: string; name: string } | null>(null);
+  const [streamPhotoError, setStreamPhotoError] = useState<string | null>(null);
   
   const scrollRef = useRef<HTMLDivElement>(null);
+  const streamFileInputRef = useRef<HTMLInputElement>(null);
   const activeDoc = localDocs.find(d => d.isSelected);
   const isGuest = Boolean(user.isGuest);
   const isDev = !isGuest && isAdminUser(user);
   const isPro = !isGuest && (user.plan !== SubscriptionPlan.FREE || isDev);
+
+  const refreshQuotas = useCallback(async () => {
+    if (isGuest) return;
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) return;
+    const [tq, qRes] = await Promise.all([
+      fetchTranslationQuota(session.access_token).catch(() => null),
+      fetch('/api/quota', { headers: { Authorization: `Bearer ${session.access_token}` } })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ]);
+    if (tq) setTranslationQuota(tq);
+    if (qRes?.streamQuota) setStreamQuota(qRes.streamQuota);
+  }, [isGuest]);
 
   // -- Inject print styles ----------------------------------------------------
   useEffect(() => {
@@ -96,17 +123,8 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
 
   useEffect(() => {
     if (isGuest) return;
-    let active = true;
-    (async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token || !active) return;
-      const q = await fetchTranslationQuota(session.access_token);
-      if (q && active) setTranslationQuota(q);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [user.id, user.plan, isGuest]);
+    void refreshQuotas();
+  }, [user.id, user.plan, isGuest, refreshQuotas]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -134,11 +152,13 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
     if (isGuest) return;
     const updated = localDocs.map(d => ({ ...d, isSelected: d.id === docId ? !d.isSelected : false }));
     setLocalDocs(updated);
+    const newlySelected = updated.find(d => d.id === docId)?.isSelected ? docId : null;
+    onSelectDocument?.(newlySelected);
     setIsSwitchingContext(true);
     try {
       await supabase.from('documents').update({ is_selected: false }).eq('user_id', user.id);
-      if (updated.find(d => d.id === docId)?.isSelected) {
-        await supabase.from('documents').update({ is_selected: true }).eq('id', docId);
+      if (newlySelected) {
+        await supabase.from('documents').update({ is_selected: true }).eq('id', docId).eq('user_id', user.id);
       }
       setTimeout(() => setIsSliderOpen(false), 300);
     } catch (e) { 
@@ -148,11 +168,53 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
     }
   };
 
+  const handleSelectStreamPhoto = (file: File | null | undefined) => {
+    setStreamPhotoError(null);
+    if (!file) return;
+    const allowedTypes = new Set(['image/png', 'image/jpeg', 'image/webp']);
+    if (!allowedTypes.has(file.type)) {
+      setStreamPhotoError('Please attach a PNG, JPEG, or WEBP photo.');
+      return;
+    }
+    if (file.size > MAX_STREAM_IMAGE_BYTES) {
+      setStreamPhotoError('Photo exceeds 4 MB limit. Please upload a smaller image.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+      if (!base64) {
+        setStreamPhotoError('Could not read the selected image.');
+        return;
+      }
+      setStreamPhoto({
+        mimeType: file.type,
+        data: base64,
+        previewUrl: dataUrl,
+        name: file.name,
+      });
+    };
+    reader.onerror = () => setStreamPhotoError('Failed to read the selected image file.');
+    reader.readAsDataURL(file);
+  };
+
+  const isStreamTool = activeTool === 'stream_project';
+  const streamSafetyPreview = isStreamTool ? sanitizeStreamMaterials(streamMaterials) : null;
+  const streamQuotaBlocked =
+    isStreamTool &&
+    (isGuest || (streamQuota !== null && !streamQuota.isDeveloper && !streamQuota.allowed));
+
   const handleGenerate = async (userInput: string, handoffContext?: string) => {
-    if (!userInput.trim() || isGenerating || !canQuery) return;
+    const hasStreamInputs = isStreamTool && (streamMaterials.trim().length > 0 || Boolean(streamPhoto));
+    if ((!userInput.trim() && !hasStreamInputs) || isGenerating || !canQuery || streamQuotaBlocked) return;
 
     const startTime = performance.now();
     const effectiveTool = activeTool || 'master_plan';
+    const displayPrompt = userInput.trim() || (streamMaterials.trim()
+      ? `Generate STREAM project from materials: ${streamMaterials.trim().slice(0, 140)}`
+      : `Generate STREAM project from uploaded materials photo (${streamPhoto?.name || 'image'})`);
+
     setIsGenerating(true);
     setWorkflowRecommendation(null);
     setTranslations({});
@@ -162,17 +224,13 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
     const aiMsgId = crypto.randomUUID();
 
     setMessages(prev => [...prev,
-      { id: crypto.randomUUID(), role: 'user', content: userInput, timestamp: new Date().toISOString() },
+      { id: crypto.randomUUID(), role: 'user', content: displayPrompt, timestamp: new Date().toISOString() },
       { id: aiMsgId, role: 'assistant', content: '', timestamp: new Date().toISOString() }
     ]);
 
     try {
-      onQuery();
       if (window.innerWidth < 768) setMobileActiveTab('artifact');
 
-      // FIX BUG 4: Build persona/mode context as adaptiveContextOverride.
-      // This goes into the system prompt on the server — NOT into the user query.
-      // Keeping userInput clean ensures the RAG embedding query is accurate.
       const adaptiveContextOverride = [
         `CURRICULUM_MODE: ${isCurriculumEnabled ? 'ACTIVE' : 'INACTIVE'}`,
         `GLOBAL_RESOURCES_MODE: ${isGlobalEnabled ? 'ACTIVE' : 'INACTIVE'}`,
@@ -184,13 +242,18 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
 
       const stream = geminiService.generatePedagogicalToolStream(
         effectiveTool,
-        userInput,              // FIX: clean query only — no wrapping
-        // FIX BUG 9: No base64 — server uses RAG via priorityDocumentId
+        userInput.trim(),
         { id: activeDoc?.id },
         brain,
         user,
         isCurriculumEnabled ? activeDoc?.id : undefined,
-        adaptiveContextOverride // FIX: persona context goes here, not in userInput
+        adaptiveContextOverride,
+        effectiveTool === 'stream_project'
+          ? {
+              materials: streamMaterials.trim() || undefined,
+              images: streamPhoto ? [{ mimeType: streamPhoto.mimeType, data: streamPhoto.data }] : undefined,
+            }
+          : undefined
       );
 
       let fullContent = '';
@@ -217,6 +280,14 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
       setMessages(prev => prev.map(m => m.id === aiMsgId ? { ...m, content: fullContent } : m));
       setCanvasContent(fullContent);
 
+      if (fullContent.trim()) {
+        onQuery();
+        if (effectiveTool === 'stream_project') {
+          setStreamPhoto(null);
+          void refreshQuotas();
+        }
+      }
+
       if (!isGuest) {
         void adaptiveService.captureGeneration(
           user.id, effectiveTool, fullContent,
@@ -227,12 +298,12 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
       logActivity({
         category: 'query_completion',
         action: `${getToolDisplayName(effectiveTool)} Completed`,
-        summary: `Synthesized pedagogical plan for: "${userInput.slice(0, 60)}${userInput.length > 60 ? '...' : ''}"`,
+        summary: `Synthesized pedagogical plan for: "${displayPrompt.slice(0, 60)}${displayPrompt.length > 60 ? '...' : ''}"`,
         status: 'success',
         durationMs: Math.round(performance.now() - startTime),
         metadata: {
           toolName: effectiveTool,
-          promptPreview: userInput.slice(0, 250),
+          promptPreview: displayPrompt.slice(0, 250),
           persona,
           documentId: activeDoc?.id,
           documentName: activeDoc?.name,
@@ -251,19 +322,23 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
       }
 
     } catch (err: any) {
+      const errMessage = err?.message || 'Unable to synthesize right now. Please try again.';
       setMessages(prev => prev.map(m =>
-        m.id === aiMsgId ? { ...m, content: `Synthesis Error: ${err.message}` } : m
+        m.id === aiMsgId ? { ...m, content: `⚠️ ${errMessage}` } : m
       ));
+      if (err?.code === 'STREAM_QUOTA_EXCEEDED' || err?.code === 'QUOTA_EXCEEDED') {
+        void refreshQuotas();
+      }
       logActivity({
         category: 'query_completion',
         action: `${getToolDisplayName(effectiveTool)} Failed`,
-        summary: `Synthesis error: ${err?.message || 'Error occurred'}`,
+        summary: `Synthesis error: ${errMessage}`,
         status: 'failed',
         durationMs: Math.round(performance.now() - startTime),
         metadata: {
           toolName: effectiveTool,
-          promptPreview: userInput.slice(0, 250),
-          errorMessage: err?.message
+          promptPreview: displayPrompt.slice(0, 250),
+          errorMessage: errMessage
         }
       });
     } finally {
@@ -349,7 +424,7 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
       setIsTranslating(false);
       setTranslatingLang(null);
     }
-  }, [user.plan]);
+  }, [user.plan, activeTool]);
 
   useEffect(() => {
     if (
@@ -567,6 +642,31 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
 
   return (
     <div className="flex flex-col h-[calc(100vh-120px)] lg:h-[calc(100vh-64px)] bg-slate-50 dark:bg-slate-950 relative overflow-hidden print:h-auto print:overflow-visible">
+      {/* Vault Selection Slider accessible from both Hub and Tool Workspace */}
+      <div className={`fixed inset-y-0 right-0 w-80 bg-white dark:bg-slate-900 shadow-2xl z-[200] transform transition-transform duration-500 border-l border-slate-200 dark:border-slate-800 no-print ${isSliderOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+         <div className="p-8 flex flex-col h-full">
+            <div className="flex items-center justify-between mb-8">
+               <div className="flex items-center gap-3">
+                  <Library size={20} className="text-indigo-600 dark:text-indigo-400" />
+                  <h3 className="font-black text-xs uppercase tracking-widest text-slate-900 dark:text-slate-100">Vault Selection</h3>
+               </div>
+               <button onClick={() => setIsSliderOpen(false)} className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all" aria-label="Close Vault Slider"><X size={20}/></button>
+            </div>
+            <div className="flex-1 overflow-y-auto space-y-3 custom-scrollbar pr-2">
+               {localDocs.map(doc => (
+                 <button key={doc.id} onClick={() => toggleDocContext(doc.id)} disabled={isSwitchingContext} className={`w-full text-left p-5 rounded-2xl border transition-all flex flex-col gap-1.5 ${doc.isSelected ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg' : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400'}`}>
+                   <span className={`text-[10px] font-black uppercase tracking-widest ${doc.isSelected ? 'text-indigo-100' : 'text-slate-600 dark:text-slate-400'}`}>Standard Node</span>
+                   <p className={`font-bold text-sm truncate ${doc.isSelected ? 'text-white' : 'text-slate-900 dark:text-slate-100'}`}>{doc.name}</p>
+                   <p className={`text-[11px] font-medium uppercase tracking-tight ${doc.isSelected ? 'text-indigo-100' : 'text-slate-600 dark:text-slate-300'}`}>{doc.authority} • {doc.subject}</p>
+                 </button>
+               ))}
+               {localDocs.length === 0 && (
+                 <p className="text-xs text-slate-500 dark:text-slate-400 italic">No ready curriculum documents in your Library yet.</p>
+               )}
+            </div>
+         </div>
+      </div>
+
       <div className="flex md:hidden border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2 gap-2 no-print">
         <button
           type="button"
@@ -595,7 +695,7 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
         <div className={`flex flex-col border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/90 transition-all duration-300 no-print ${mobileActiveTab === 'artifact' ? 'hidden md:flex' : 'flex'} w-full md:w-[380px] shrink-0`}>
           <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900">
              <div className="flex items-center gap-3">
-               <button onClick={() => {setActiveTool(null); setMessages([]); setCanvasContent(''); setSelectedLang('en'); setTranslations({}); setTranslationError(null); setExportError(null); setShowUpgradeHint(false);}} className="p-2 -ml-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-600 dark:text-slate-300 transition-all" aria-label="Back to tool hub"><ChevronLeft size={22}/></button>
+               <button onClick={() => {setActiveTool(null); setMessages([]); setCanvasContent(''); setSelectedLang('en'); setTranslations({}); setTranslationError(null); setExportError(null); setShowUpgradeHint(false); setStreamPhoto(null); setStreamPhotoError(null);}} className="p-2 -ml-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-600 dark:text-slate-300 transition-all" aria-label="Back to tool hub"><ChevronLeft size={22}/></button>
                <span className="text-[10px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest">{getToolDisplayName(activeTool)}</span>
              </div>
              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
@@ -617,7 +717,107 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
               />
             ))}
           </div>
-          <div className="p-6 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2">
+          <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2">
+            {isStreamTool && (
+              <div className="p-3 rounded-2xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/50 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-purple-800 dark:text-purple-200 flex items-center gap-1.5">
+                    <ShieldCheck size={13} className="text-purple-600 dark:text-purple-400" />
+                    STREAM Materials &amp; Photo Guard
+                  </span>
+                  {streamQuota && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 tabular-nums">
+                      {streamQuota.isDeveloper
+                        ? 'Dev Unlimited'
+                        : isGuest
+                          ? 'Free Account Only'
+                          : `${streamQuota.remaining}/${streamQuota.limit} today`}
+                    </span>
+                  )}
+                </div>
+
+                {isGuest ? (
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-purple-900 dark:text-purple-200">
+                    <span>Create a free account for 1 STREAM project/day with materials photo safety screening.</span>
+                    <button
+                      type="button"
+                      onClick={() => onUpgradeFromGuest?.()}
+                      className="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold uppercase text-[10px] whitespace-nowrap shrink-0"
+                    >
+                      Sign Up Free
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <textarea
+                      value={streamMaterials}
+                      onChange={(e) => setStreamMaterials(e.target.value)}
+                      disabled={isGenerating || streamQuotaBlocked}
+                      rows={2}
+                      placeholder="List available classroom/home items (e.g., cardboard tubes, plastic bottles, LEDs, rubber bands)..."
+                      className="w-full rounded-xl bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-800/60 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-purple-500 resize-none"
+                    />
+
+                    {streamSafetyPreview?.hadHazards && (
+                      <div className="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-[11px] text-amber-900 dark:text-amber-200 flex items-start gap-1.5">
+                        <ShieldAlert size={14} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                        <span>
+                          Safety Filter Active: {streamSafetyPreview.replacements.map(r => `${r.category} → ${r.replacement}`).join(', ')}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between gap-2">
+                      <input
+                        ref={streamFileInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          handleSelectStreamPhoto(e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+                      <button
+                        type="button"
+                        disabled={isGenerating || streamQuotaBlocked}
+                        onClick={() => streamFileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-800 text-[11px] font-bold text-purple-700 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950/60 disabled:opacity-50"
+                      >
+                        <ImageIcon size={13} />
+                        {streamPhoto ? 'Change Photo' : 'Attach Materials Photo'}
+                      </button>
+
+                      {streamPhoto && (
+                        <div className="flex items-center gap-2 min-w-0">
+                          <img src={streamPhoto.previewUrl} alt="Selected STREAM materials" className="w-8 h-8 rounded-lg object-cover border border-purple-300 dark:border-purple-700" />
+                          <span className="text-[10px] text-slate-600 dark:text-slate-300 truncate max-w-[100px]">{streamPhoto.name}</span>
+                          <button
+                            type="button"
+                            onClick={() => setStreamPhoto(null)}
+                            className="p-1 text-slate-500 hover:text-rose-600"
+                            aria-label="Remove attached photo"
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {streamPhotoError && (
+                      <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300">{streamPhotoError}</p>
+                    )}
+
+                    {streamQuotaBlocked && streamQuota && (
+                      <div className="px-2.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-[11px] font-semibold text-amber-900 dark:text-amber-200">
+                        Daily STREAM limit reached ({streamQuota.used}/{streamQuota.limit} today). Resets tomorrow (UTC); other pedagogical tools remain active.
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
             {!canQuery && (
               <div className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-[11px] font-semibold flex items-center justify-between gap-2">
                 <span>
@@ -634,7 +834,15 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
                 </button>
               </div>
             )}
-            <ChatInput onSend={handleGenerate} isLoading={isGenerating} disabled={!canQuery} placeholder={`Refine ${getToolDisplayName(activeTool)}...`} />
+            <ChatInput
+              onSend={handleGenerate}
+              isLoading={isGenerating}
+              disabled={!canQuery || streamQuotaBlocked}
+              placeholder={isStreamTool ? 'Grade level or STEM/art focus (optional if materials/photo added)...' : `Refine ${getToolDisplayName(activeTool)}...`}
+              onAttachClick={isStreamTool ? () => streamFileInputRef.current?.click() : () => setIsSliderOpen(true)}
+              attachTitle={isStreamTool ? 'Attach materials photo (PNG/JPEG/WEBP)' : 'Select curriculum document'}
+              allowEmptyWithAttachment={isStreamTool && (streamMaterials.trim().length > 0 || Boolean(streamPhoto))}
+            />
           </div>
         </div>
 

@@ -1,4 +1,3 @@
-
 import { NeuralBrain, UserProfile } from "../types";
 import { adaptiveService } from "./adaptiveService";
 import { supabase } from "../lib/supabase";
@@ -8,6 +7,18 @@ let globalCooldownUntil = 0;
 let inMemoryGuestToken: string | null = null;
 
 const GUEST_STORAGE_KEY = 'pm_guest_session_v1';
+
+export class StreamSynthesisError extends Error {
+  public readonly code?: string;
+  public readonly status?: number;
+
+  constructor(message: string, code?: string, status?: number) {
+    super(message);
+    this.name = 'StreamSynthesisError';
+    this.code = code;
+    this.status = status;
+  }
+}
 
 export function setGuestAuthToken(token: string | null) {
   inMemoryGuestToken = token;
@@ -35,9 +46,9 @@ export function getGuestAuthToken(): string | null {
 function parseAIError(errorData: any, status?: number): string {
   const msg = typeof errorData === 'string' ? errorData : (errorData?.error || errorData?.message || "");
   
-  if (msg.startsWith('AI Alert:')) return msg;
-  if (errorData?.code === 'QUOTA_EXCEEDED' && msg) {
-    return `AI Alert: ${msg}`;
+  if (msg.startsWith('AI Alert:')) return msg.replace(/^AI Alert:\s*/i, '');
+  if ((errorData?.code === 'QUOTA_EXCEEDED' || errorData?.code === 'STREAM_QUOTA_EXCEEDED') && msg) {
+    return msg;
   }
 
   const lowerMsg = msg.toLowerCase();
@@ -48,31 +59,29 @@ function parseAIError(errorData: any, status?: number): string {
     lowerMsg.includes('invalid session') ||
     lowerMsg.includes('auth required')
   ) {
-    return msg
-      ? `AI Alert: ${msg}`
-      : "AI Alert: Guest preview session expired. Please verify Guest Preview again or create a free account.";
+    return msg || "Guest preview session expired. Please verify Guest Preview again or create a free account.";
   }
   if (errorData?.retryAfter || lowerMsg.includes('rate limit exceeded')) {
     const waitSec = errorData?.retryAfter ? `${errorData.retryAfter}s` : '15s';
-    return `AI Alert: High demand right now. Please wait ${waitSec} and try again so the workspace stays smooth for everyone.`;
+    return `High demand right now. Please wait ${waitSec} and try again so the workspace stays smooth for everyone.`;
   }
   if (lowerMsg.includes('grid_saturated') || lowerMsg.includes('saturated') || lowerMsg.includes('429')) {
-    return "AI Alert: Synthesis grid busy. Please wait 15s and retry.";
+    return "Synthesis grid busy. Please wait 15s and retry.";
   }
   if (lowerMsg.includes('grid_fault') || lowerMsg.includes('vault_error')) {
-    return "AI Alert: Neural context node missing. Try re-selecting the document.";
+    return "Neural context node missing. Try re-selecting the document.";
   }
   if (lowerMsg.includes('timeout') || lowerMsg.includes('deadline') || lowerMsg.includes('504')) {
-    return "AI Alert: Neural handshake timed out. Please retry your request.";
+    return "Synthesis timed out waiting for the model. Please retry your request.";
   }
   if (lowerMsg.includes('quota') || lowerMsg.includes('exhausted') || lowerMsg.includes('limit reached')) {
-    return msg ? `AI Alert: ${msg}` : "AI Alert: Daily free synthesis limit reached. Resets tomorrow (UTC).";
+    return msg || "Daily free synthesis limit reached. Resets tomorrow (UTC).";
   }
   if (msg) {
-    return `AI Alert: ${msg}`;
+    return msg;
   }
 
-  return "AI Alert: Temporary connection issue. Please try again in a moment.";
+  return "Temporary connection issue. Please try again in a moment.";
 }
 
 /**
@@ -85,15 +94,23 @@ function isRepeating(text: string, limit: number = 30): boolean {
   return new Set(lastN.split('')).size <= 2;
 }
 
+function handleSSEPayload(parsed: any): string | null {
+  if (parsed?.error) {
+    throw new StreamSynthesisError(String(parsed.error), parsed.code);
+  }
+  if (parsed?.token !== undefined) {
+    return String(parsed.token);
+  }
+  if (typeof parsed === 'string') {
+    return parsed;
+  }
+  return null;
+}
+
 /**
- * SSE PARSER (v1.0)
- *
- * FIX: The previous code yielded raw SSE bytes directly (e.g. `data: {"token":"word "}\n\n`).
- * The Chat and Tools views accumulated those raw bytes into `fullContent` and then
- * rendered the SSE markup as visible text — producing garbage output.
- *
- * This function parses a raw SSE byte stream and yields only the decoded token strings.
- * It buffers partial events across read() calls to handle chunk boundaries correctly.
+ * SSE PARSER (v2.0)
+ * Decodes SSE `data:` events (both streaming chunks and final flush buffer)
+ * and throws StreamSynthesisError on server `{ error, code }` events.
  */
 async function* parseSSEStream(
   reader: ReadableStreamDefaultReader<Uint8Array>
@@ -108,9 +125,7 @@ async function* parseSSEStream(
 
       buffer += decoder.decode(value, { stream: true });
 
-      // SSE events are separated by double newlines
       const events = buffer.split('\n\n');
-      // Keep the last (possibly incomplete) event in the buffer
       buffer = events.pop() ?? '';
 
       for (const event of events) {
@@ -118,19 +133,20 @@ async function* parseSSEStream(
         if (!line || line === 'data: [DONE]') continue;
 
         if (line.startsWith('data: ')) {
-          const jsonStr = line.slice(6); // strip "data: "
+          const jsonStr = line.slice(6);
+          let parsed: any = null;
+          let parsedOk = false;
           try {
-            const parsed = JSON.parse(jsonStr);
-            // Our SSE format: { token: "..." } or { error: "..." }
-            if (parsed?.token !== undefined) {
-              yield String(parsed.token);
-            } else if (parsed?.error) {
-              yield `\n\nAI Alert: ${String(parsed.error)}`;
-            } else if (typeof parsed === 'string') {
-              yield parsed;
-            }
+            parsed = JSON.parse(jsonStr);
+            parsedOk = true;
           } catch {
-            // Not JSON — yield the raw data as-is (e.g. error messages)
+            // raw non-JSON text
+          }
+
+          if (parsedOk) {
+            const token = handleSSEPayload(parsed);
+            if (token !== null) yield token;
+          } else {
             yield jsonStr;
           }
         }
@@ -138,14 +154,23 @@ async function* parseSSEStream(
     }
 
     // Flush any remaining buffer content
-    if (buffer.trim() && buffer.trim() !== 'data: [DONE]') {
-      const line = buffer.trim();
-      if (line.startsWith('data: ')) {
-        const jsonStr = line.slice(6);
+    const trailing = buffer.trim();
+    if (trailing && trailing !== 'data: [DONE]') {
+      if (trailing.startsWith('data: ')) {
+        const jsonStr = trailing.slice(6);
+        let parsed: any = null;
+        let parsedOk = false;
         try {
-          const parsed = JSON.parse(jsonStr);
-          if (parsed?.token !== undefined) yield String(parsed.token);
+          parsed = JSON.parse(jsonStr);
+          parsedOk = true;
         } catch {
+          // raw non-JSON text
+        }
+
+        if (parsedOk) {
+          const token = handleSSEPayload(parsed);
+          if (token !== null) yield token;
+        } else {
           yield jsonStr;
         }
       }
@@ -181,8 +206,7 @@ export const geminiService = {
   ) {
     const wait = this.checkCooldown();
     if (wait > 0) {
-      yield `AI Alert: Synthesis cooling down. Retrying in ${wait}s...`;
-      return;
+      throw new StreamSynthesisError(`Synthesis cooling down. Retrying in ${wait}s...`, 'RATE_LIMITED', 429);
     }
 
     const skipAdaptive = !user || user.isGuest || user.id.startsWith('guest_');
@@ -192,57 +216,51 @@ export const geminiService = {
     ]);
 
     if (!token) {
-      yield "AI Alert: Active session not found. Please verify Guest Preview again or sign in.";
-      return;
+      throw new StreamSynthesisError("Active session not found. Please verify Guest Preview again or sign in.", 'UNAUTHORIZED', 401);
     }
 
-    try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          // FIX: Send the clean message as-is — no persona wrapping here.
-          // Persona/context lives in adaptiveContext (server-side) not in the user query.
-          message,
-          history,
-          priorityDocumentId,
-          adaptiveContext
-          // FIX BUG 9: base64 removed — document content comes from RAG, not inline upload
-        })
-      });
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        message,
+        history,
+        priorityDocumentId,
+        adaptiveContext
+      })
+    });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: "AI Alert: Synthesis grid exception." }));
-        if (response.status === 429 && errorData?.code !== 'QUOTA_EXCEEDED') {
-          const waitSec = Math.min(30, Math.max(5, Number(errorData?.retryAfter || 15)));
-          globalCooldownUntil = Date.now() + waitSec * 1000;
-        }
-        yield parseAIError(errorData, response.status);
-        return;
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ error: "Synthesis grid exception." }));
+      if (response.status === 429 && errorData?.code !== 'QUOTA_EXCEEDED' && errorData?.code !== 'STREAM_QUOTA_EXCEEDED') {
+        const waitSec = Math.min(30, Math.max(5, Number(errorData?.retryAfter || 15)));
+        globalCooldownUntil = Date.now() + waitSec * 1000;
+      }
+      throw new StreamSynthesisError(parseAIError(errorData, response.status), errorData?.code, response.status);
+    }
+
+    const reader = response.body?.getReader();
+    if (!reader) {
+      throw new StreamSynthesisError('Empty response stream from server.', 'SYNTHESIS_FAILED', 500);
+    }
+
+    let fullContent = "";
+
+    for await (const tokenChunk of parseSSEStream(reader)) {
+      fullContent += tokenChunk;
+
+      if (isRepeating(fullContent)) {
+        throw new StreamSynthesisError("Repetitive token loop detected. Synthesis aborted cleanly.", 'GLITCH_GUARD');
       }
 
-      const reader = response.body?.getReader();
-      if (!reader) return;
+      yield tokenChunk;
+    }
 
-      let fullContent = "";
-
-      // FIX: Use SSE parser instead of yielding raw bytes.
-      for await (const token of parseSSEStream(reader)) {
-        fullContent += token;
-
-        if (isRepeating(fullContent)) {
-          yield "\n\n🚨 [Neural Glitch Guard]: Repetitive token loop detected. Synthesis aborted.";
-          return;
-        }
-
-        yield token;
-      }
-
-    } catch (err) {
-      yield `AI Alert: Synthesis grid exception.`;
+    if (!fullContent.trim()) {
+      throw new StreamSynthesisError("No synthesis content was returned. Please retry.", 'SYNTHESIS_FAILED');
     }
   },
 
@@ -253,17 +271,17 @@ export const geminiService = {
     brain: NeuralBrain,
     user?: UserProfile,
     priorityDocumentId?: string,
-    adaptiveContextOverride?: string
+    adaptiveContextOverride?: string,
+    extraOptions?: {
+      materials?: string;
+      images?: Array<{ mimeType: string; data: string }>;
+    }
   ) {
     const wait = this.checkCooldown();
     if (wait > 0) {
-      yield `AI Alert: System is cooling down. Retry in ${wait}s.`;
-      return;
+      throw new StreamSynthesisError(`System is cooling down. Retry in ${wait}s.`, 'RATE_LIMITED', 429);
     }
 
-    // FIX BUG 4: Build adaptiveContext here (persona, modes, workflow context) so it
-    // stays in the system prompt layer — NOT injected into userInput which
-    // pollutes the RAG embedding query.
     const skipAdaptive = !user || user.isGuest || user.id.startsWith('guest_');
     const [baseAdaptiveContext, token] = await Promise.all([
       skipAdaptive ? Promise.resolve("") : adaptiveService.buildFullContext(user.id, toolType).catch(() => ""),
@@ -274,56 +292,51 @@ export const geminiService = {
       : baseAdaptiveContext;
 
     if (!token) {
-      yield "AI Alert: Active session not found. Please verify Guest Preview again or sign in.";
-      return;
+      throw new StreamSynthesisError("Active session not found. Please verify Guest Preview again or sign in.", 'UNAUTHORIZED', 401);
     }
 
-    try {
-      const response = await fetch('/api/ai', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({
-          toolType,
-          // FIX BUG 4: userInput is now the CLEAN user query only.
-          // Persona context goes into adaptiveContext, not here.
-          userInput,
-          // FIX BUG 9: doc.base64 removed — server uses RAG, not inline base64.
-          // Only send the document ID for server-side RAG retrieval.
-          priorityDocumentId,
-          adaptiveContext,
-          history: []
-        })
-      });
+    const response = await fetch('/api/ai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({
+        toolType,
+        userInput,
+        materials: extraOptions?.materials,
+        images: extraOptions?.images,
+        priorityDocumentId,
+        adaptiveContext,
+        history: []
+      })
+    });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: "AI Alert: Synthesis grid exception." }));
-        if (response.status === 429 && errorData?.code !== 'QUOTA_EXCEEDED') {
-          const waitSec = Math.min(30, Math.max(5, Number(errorData?.retryAfter || 15)));
-          globalCooldownUntil = Date.now() + waitSec * 1000;
-        }
-        yield parseAIError(errorData, response.status);
-        return;
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ error: "Synthesis grid exception." }));
+      if (response.status === 429 && errorData?.code !== 'QUOTA_EXCEEDED' && errorData?.code !== 'STREAM_QUOTA_EXCEEDED') {
+        const waitSec = Math.min(30, Math.max(5, Number(errorData?.retryAfter || 15)));
+        globalCooldownUntil = Date.now() + waitSec * 1000;
+      }
+      throw new StreamSynthesisError(parseAIError(errorData, response.status), errorData?.code, response.status);
+    }
+
+    const reader = response.body?.getReader();
+    if (!reader) {
+      throw new StreamSynthesisError('Empty response stream from server.', 'SYNTHESIS_FAILED', 500);
+    }
+
+    let fullContent = "";
+
+    for await (const tokenChunk of parseSSEStream(reader)) {
+      fullContent += tokenChunk;
+
+      if (isRepeating(fullContent)) {
+        throw new StreamSynthesisError("Repetitive pattern detected. Synthesis aborted cleanly.", 'GLITCH_GUARD');
       }
 
-      const reader = response.body?.getReader();
-      if (!reader) return;
+      yield tokenChunk;
+    }
 
-      let fullContent = "";
-
-      // FIX: Parse SSE tokens properly
-      for await (const token of parseSSEStream(reader)) {
-        fullContent += token;
-
-        if (isRepeating(fullContent)) {
-          yield "\n\n🚨 [Neural Glitch Guard]: Recursive pattern detected.";
-          return;
-        }
-
-        yield token;
-      }
-
-    } catch (err) {
-      yield `AI Alert: Synthesis grid exception.`;
+    if (!fullContent.trim()) {
+      throw new StreamSynthesisError("No synthesis content was returned. Please retry.", 'SYNTHESIS_FAILED');
     }
   }
 };
