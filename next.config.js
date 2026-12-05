@@ -16,7 +16,7 @@ const nextConfig = {
     formats: ['image/avif', 'image/webp'],
   },
   experimental: {
-    cpus: 1,
+    ...(process.env.NODE_ENV === 'production' ? { cpus: 1 } : {}),
     webpackMemoryOptimizations: true,
     optimizePackageImports: ['@supabase/supabase-js', 'lucide-react', 'recharts', 'katex', 'clsx', 'tailwind-merge'],
     serverActions: {

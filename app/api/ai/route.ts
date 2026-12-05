@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase as anonClient, getSupabaseServerClient } from '../../../lib/supabase';
 import { generateAIResponseStream } from '../../../lib/ai/multi-provider-router';
-import { detectToolIntent, ToolType, getToolDisplayName } from '../../../lib/ai/tool-router';
+import { detectToolIntent, ToolType, getToolDisplayName, isValidToolType } from '../../../lib/ai/tool-router';
 import { getFullPrompt } from '../../../lib/ai/prompt-manager';
 import { DEFAULT_MASTER_PROMPT } from '../../../constants';
 import {
@@ -68,7 +68,9 @@ export async function POST(req: NextRequest) {
 
     const rawInput = String(userInput || '').trim();
     const rawMaterials = typeof materials === 'string' ? materials.trim() : '';
-    const routeInfo = toolType ? { tool: toolType as ToolType } : detectToolIntent(`${rawInput}\n${rawMaterials}`);
+    const routeInfo = isValidToolType(toolType)
+      ? { tool: toolType }
+      : detectToolIntent(`${rawInput}\n${rawMaterials}`);
     const effectiveTool = routeInfo.tool;
 
     // Validate optional multimodal material images (STREAM Project Generator)

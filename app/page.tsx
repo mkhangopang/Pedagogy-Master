@@ -3,22 +3,33 @@
 import React, { useState, useEffect, Suspense, lazy, useCallback, useRef } from 'react';
 import { supabase, getSupabaseHealth, getOrCreateProfile, isSupabaseConfigured, getCredentials, refreshSupabaseInstance } from '../lib/supabase';
 import Landing from '../views/Landing';
-import Policy from '../views/Policy';
-import { ProviderStatusBar } from '../components/ProviderStatusBar';
 import { UserRole, SubscriptionPlan, UserProfile, NeuralBrain, Document } from '../types';
 import { DEFAULT_MASTER_PROMPT, DEFAULT_BLOOM_RULES } from '../constants';
 import { Loader2, Menu, MessageSquarePlus, Share2, Check } from 'lucide-react';
-import { PilotFeedbackDrawer } from '../components/PilotFeedbackDrawer';
 import { trackProductEvent } from '../lib/analytics';
 import { normalizeAuthEntryMode } from '../lib/auth/auth-mode';
 import { formatAuthError } from '../lib/auth/auth-error';
 import { BlinkingRobot } from '../components/BlinkingRobot';
-import { GuestCaptchaModal, VerifiedGuestSession } from '../components/GuestCaptchaModal';
-import { setGuestAuthToken } from '../services/geminiService';
+import type { VerifiedGuestSession } from '../components/GuestCaptchaModal';
 import { isAdminUser } from '../lib/auth/user-role';
+import {
+  isValidShareId,
+  PENDING_REMIX_STORAGE_KEY,
+  type PendingRemixPayload,
+} from '../lib/share/share-utils';
 
-// Code-split heavy views to keep the landing page bundle minimal
+// Code-split heavy views and drawers to keep the landing page compile & bundle minimal
 const Sidebar = lazy(() => import('../components/Sidebar'));
+const Policy = lazy(() => import('../views/Policy'));
+const ProviderStatusBar = lazy(() =>
+  import('../components/ProviderStatusBar').then((m) => ({ default: m.ProviderStatusBar }))
+);
+const PilotFeedbackDrawer = lazy(() =>
+  import('../components/PilotFeedbackDrawer').then((m) => ({ default: m.PilotFeedbackDrawer }))
+);
+const GuestCaptchaModal = lazy(() =>
+  import('../components/GuestCaptchaModal').then((m) => ({ default: m.GuestCaptchaModal }))
+);
 const Dashboard = lazy(() => import('../views/Dashboard'));
 const Login = lazy(() => import('../views/Login'));
 const DocumentsView = lazy(() => import('../views/Documents'));
@@ -62,13 +73,33 @@ export default function App() {
   const [shareCopied, setShareCopied] = useState(false);
   const [guestSession, setGuestSession] = useState<VerifiedGuestSession | null>(null);
   const [showGuestModal, setShowGuestModal] = useState(false);
+  const [pendingRemix, setPendingRemix] = useState<PendingRemixPayload | null>(null);
+  const pendingRemixRef = useRef<PendingRemixPayload | null>(null);
+  pendingRemixRef.current = pendingRemix;
   const authModeRef = useRef(authMode);
   authModeRef.current = authMode;
 
   const GUEST_STORAGE_KEY = 'pm_guest_session_v1';
 
+  const handleClearRemix = useCallback(() => {
+    setPendingRemix(null);
+    pendingRemixRef.current = null;
+    if (typeof window !== 'undefined') {
+      try {
+        sessionStorage.removeItem(PENDING_REMIX_STORAGE_KEY);
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('remix')) {
+          url.searchParams.delete('remix');
+          window.history.replaceState({}, '', url.pathname + (url.search ? url.search : ''));
+        }
+      } catch {
+        // ignore history or storage errors
+      }
+    }
+  }, []);
+
   const clearGuestSession = useCallback(() => {
-    setGuestAuthToken(null);
+    void import('../services/geminiService').then((m) => m.setGuestAuthToken(null)).catch(() => {});
     setGuestSession(null);
     if (typeof window !== 'undefined') {
       try {
@@ -80,7 +111,7 @@ export default function App() {
   }, []);
 
   const handleGuestVerified = useCallback((verified: VerifiedGuestSession) => {
-    setGuestAuthToken(verified.guestToken);
+    void import('../services/geminiService').then((m) => m.setGuestAuthToken(verified.guestToken)).catch(() => {});
     setGuestSession(verified);
     setUserProfile({
       id: verified.guestId,
@@ -262,11 +293,48 @@ export default function App() {
 
       // Restore ephemeral guest preview session if unexpired and verified by backend
       if (typeof window !== 'undefined') {
+        try {
+          const rawRemix = sessionStorage.getItem(PENDING_REMIX_STORAGE_KEY);
+          const remixParam = new URLSearchParams(window.location.search).get('remix');
+          if (rawRemix) {
+            const parsedRemix = JSON.parse(rawRemix) as PendingRemixPayload;
+            if (parsedRemix?.content) {
+              setPendingRemix(parsedRemix);
+              pendingRemixRef.current = parsedRemix;
+            }
+          } else if (remixParam && isValidShareId(remixParam)) {
+            fetch(`/api/share/${encodeURIComponent(remixParam)}`)
+              .then((res) => (res.ok ? res.json() : null))
+              .then((data) => {
+                if (data?.card?.content) {
+                  const loaded: PendingRemixPayload = {
+                    shareId: data.card.id,
+                    title: data.card.title,
+                    toolType: data.card.metadata?.toolType || data.card.contentType || 'master_plan',
+                    content: data.card.content,
+                    language: data.card.metadata?.language || 'en',
+                    createdAt: data.card.createdAt,
+                  };
+                  setPendingRemix(loaded);
+                  pendingRemixRef.current = loaded;
+                  try {
+                    sessionStorage.setItem(PENDING_REMIX_STORAGE_KEY, JSON.stringify(loaded));
+                  } catch {
+                    // ignore storage errors
+                  }
+                }
+              })
+              .catch(() => {});
+          }
+        } catch {
+          // ignore remix parse errors
+        }
+
         const rawGuest = sessionStorage.getItem(GUEST_STORAGE_KEY);
         if (rawGuest) {
           const parsed = JSON.parse(rawGuest) as VerifiedGuestSession;
           if (parsed?.guestToken && typeof parsed.expiresAt === 'number' && parsed.expiresAt > Date.now()) {
-            setGuestAuthToken(parsed.guestToken);
+            void import('../services/geminiService').then((m) => m.setGuestAuthToken(parsed.guestToken)).catch(() => {});
             setGuestSession(parsed);
             fetch('/api/quota', {
               headers: { Authorization: `Bearer ${parsed.guestToken}` },
@@ -458,6 +526,7 @@ export default function App() {
             // If in password recovery flow, do not auto-route to dashboard
             setCurrentView(prev => {
               if (authModeRef.current === 'update-password') return 'login';
+              if (pendingRemixRef.current) return 'tools';
               return (prev === 'landing' || prev === 'login') ? 'dashboard' : prev;
             });
           } else if (event === 'SIGNED_OUT') {
@@ -481,6 +550,7 @@ export default function App() {
           fetchAppData(existingSession.user.id, existingSession.user.email, existingSession);
           setCurrentView(prev => {
             if (authModeRef.current === 'update-password') return 'login';
+            if (pendingRemixRef.current) return 'tools';
             return (prev === 'landing' || prev === 'login') ? 'dashboard' : prev;
           });
         }
@@ -519,6 +589,12 @@ export default function App() {
     };
   }, [fetchAppData, isViewHydrated, clearGuestSession]);
 
+  useEffect(() => {
+    if (pendingRemix && (session || guestSession) && authModeRef.current !== 'update-password') {
+      setCurrentView('tools');
+    }
+  }, [pendingRemix, session, guestSession]);
+
   // Only show full-screen auth resolving if the user is trying to view a protected workspace view
   const isProtectedView = currentView !== 'landing' && currentView !== 'login';
   if (isAuthResolving && isProtectedView && !bypassHandshake) return (
@@ -551,7 +627,7 @@ export default function App() {
                 authModeRef.current = 'login';
                 setUrlAuthError(null);
                 fetchAppData(newSession.user.id, newSession.user.email, newSession);
-                setCurrentView('dashboard');
+                setCurrentView(pendingRemixRef.current ? 'tools' : 'dashboard');
               }} 
               onBack={() => {
                 setAuthMode('login');
@@ -561,16 +637,20 @@ export default function App() {
               }} 
             />
           </Suspense>
-          <GuestCaptchaModal
-            isOpen={showGuestModal}
-            onClose={() => setShowGuestModal(false)}
-            onVerified={handleGuestVerified}
-            onSwitchToSignup={() => {
-              setAuthMode('signup');
-              authModeRef.current = 'signup';
-              setCurrentView('login');
-            }}
-          />
+          {showGuestModal && (
+            <Suspense fallback={null}>
+              <GuestCaptchaModal
+                isOpen={showGuestModal}
+                onClose={() => setShowGuestModal(false)}
+                onVerified={handleGuestVerified}
+                onSwitchToSignup={() => {
+                  setAuthMode('signup');
+                  authModeRef.current = 'signup';
+                  setCurrentView('login');
+                }}
+              />
+            </Suspense>
+          )}
         </>
       );
     }
@@ -585,17 +665,22 @@ export default function App() {
             setCurrentView('login'); 
           }}
           onTryGuest={() => setShowGuestModal(true)}
+          pendingRemixTitle={pendingRemix?.title}
         />
-        <GuestCaptchaModal
-          isOpen={showGuestModal}
-          onClose={() => setShowGuestModal(false)}
-          onVerified={handleGuestVerified}
-          onSwitchToSignup={() => {
-            setAuthMode('signup');
-            authModeRef.current = 'signup';
-            setCurrentView('login');
-          }}
-        />
+        {showGuestModal && (
+          <Suspense fallback={null}>
+            <GuestCaptchaModal
+              isOpen={showGuestModal}
+              onClose={() => setShowGuestModal(false)}
+              onVerified={handleGuestVerified}
+              onSwitchToSignup={() => {
+                setAuthMode('signup');
+                authModeRef.current = 'signup';
+                setCurrentView('login');
+              }}
+            />
+          </Suspense>
+        )}
       </>
     );
   }
@@ -660,7 +745,11 @@ export default function App() {
         </Suspense>
       </div>
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden print:overflow-visible">
-        {!isGuestMode && safeProfile.role === UserRole.APP_ADMIN && <ProviderStatusBar />}
+        {!isGuestMode && safeProfile.role === UserRole.APP_ADMIN && (
+          <Suspense fallback={null}>
+            <ProviderStatusBar />
+          </Suspense>
+        )}
         <header className="flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 bg-white dark:bg-slate-900 border-b dark:border-slate-800 shadow-sm z-40 no-print">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
@@ -739,11 +828,11 @@ export default function App() {
                   case 'dashboard': return <Dashboard {...props} onExitGuest={handleExitGuest} />;
                   case 'chat': return <ChatView user={safeProfile} brain={brain} documents={isGuestMode ? [] : documents} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} />;
                   case 'documents': return <DocumentsView documents={isGuestMode ? [] : documents} userProfile={safeProfile} onAddDocument={async () => { if (!isGuestMode) await fetchAppData(safeProfile.id, safeProfile.email); }} onUpdateDocument={async(id, u) => setDocuments(d => d.map(x => x.id === id ? {...x,...u}:x))} onDeleteDocument={async (id) => setDocuments(d => d.filter(x => x.id !== id))} isConnected={healthStatus.status === 'connected'} onUpgradeFromGuest={() => handleExitGuest('signup')} />;
-                  case 'tools': return <ToolsView user={safeProfile} brain={brain} documents={isGuestMode ? [] : documents} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} />;
+                  case 'tools': return <ToolsView user={safeProfile} brain={brain} documents={isGuestMode ? [] : documents} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} initialRemix={pendingRemix} onClearRemix={handleClearRemix} />;
                   case 'tracker': return <TrackerView user={safeProfile} documents={isGuestMode ? [] : documents} onUpgradeFromGuest={() => handleExitGuest('signup')} />;
                   case 'standards': return <StandardsBrowserView user={safeProfile} documents={isGuestMode ? [] : documents} />;
                   case 'activity_log': return <ActivityLogView user={safeProfile} documents={isGuestMode ? [] : documents} onViewChange={setCurrentView} />;
-                  case 'onboarding': return isGuestMode ? <ToolsView user={safeProfile} brain={brain} documents={[]} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} /> : <OnboardingView user={safeProfile} onComplete={(p) => { setUserProfile(p); setCurrentView('dashboard'); }} />;
+                  case 'onboarding': return isGuestMode ? <ToolsView user={safeProfile} brain={brain} documents={[]} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} initialRemix={pendingRemix} onClearRemix={handleClearRemix} /> : <OnboardingView user={safeProfile} onComplete={(p) => { setUserProfile(p); setCurrentView('dashboard'); }} />;
                   case 'brain': return !isGuestMode && safeProfile.role === UserRole.APP_ADMIN ? <BrainControlView brain={brain} onUpdate={setBrain} /> : <Dashboard {...props} onExitGuest={handleExitGuest} />;
                   case 'audit': return !isGuestMode && safeProfile.role === UserRole.APP_ADMIN ? <AuditView user={safeProfile} /> : <Dashboard {...props} onExitGuest={handleExitGuest} />;
                   case 'mission': return !isGuestMode && safeProfile.role === UserRole.APP_ADMIN ? <MissionView /> : <Dashboard {...props} onExitGuest={handleExitGuest} />;
@@ -756,12 +845,14 @@ export default function App() {
           </div>
         </main>
       </div>
-      {!isGuestMode && (
-        <PilotFeedbackDrawer
-          isOpen={isFeedbackOpen}
-          onClose={() => setIsFeedbackOpen(false)}
-          currentView={currentView}
-        />
+      {!isGuestMode && isFeedbackOpen && (
+        <Suspense fallback={null}>
+          <PilotFeedbackDrawer
+            isOpen={isFeedbackOpen}
+            onClose={() => setIsFeedbackOpen(false)}
+            currentView={currentView}
+          />
+        </Suspense>
       )}
     </div>
   );

@@ -35,6 +35,7 @@ export const config = {
     '/api/docs/upload',
     '/api/docs/delete',
     '/api/uploads',
+    '/api/share/create',
     '/api/docs/process/:path*',
   ],
 };
@@ -60,6 +61,7 @@ const LIMITS: Record<string, { rpm: number }> = {
   '/api/docs/delete':         { rpm: 10 },
   '/api/uploads':             { rpm: 6 },
   '/api/docs/process':        { rpm: 4 },
+  '/api/share/create':        { rpm: 15 },
   '/api/auth/reset-password': { rpm: 5 },
   '/api/auth/signup':         { rpm: 6 },
 };

@@ -27,6 +27,7 @@ import { SocialMediaLinks } from '../components/SocialMediaLinks';
 interface LandingProps {
   onStart: (mode?: 'login' | 'signup') => void;
   onTryGuest?: () => void;
+  pendingRemixTitle?: string;
 }
 
 type PreviewTabId = 'lesson' | 'rubric' | 'slo';
@@ -135,7 +136,7 @@ const PREVIEW_TABS: Record<
   },
 };
 
-const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest }) => {
+const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitle }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activePreview, setActivePreview] = useState<PreviewTabId>('lesson');
   const currentYear = new Date().getFullYear();
@@ -297,6 +298,33 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest }) => {
       </header>
 
       <main id="main-content" className="relative z-10">
+        {pendingRemixTitle && (
+          <div className="bg-indigo-600 text-white border-b border-indigo-500">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-xs sm:text-sm font-semibold truncate">
+                Ready to clone &amp; customize: <span className="font-extrabold">{pendingRemixTitle}</span>
+              </p>
+              <div className="flex items-center gap-2 shrink-0">
+                {onTryGuest && (
+                  <button
+                    type="button"
+                    onClick={onTryGuest}
+                    className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs whitespace-nowrap"
+                  >
+                    Open in Guest Preview
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onStart('signup')}
+                  className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-white text-indigo-950 hover:bg-indigo-50 font-extrabold text-xs whitespace-nowrap"
+                >
+                  Create Free Account
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         {/* Hero Section */}
         <section
           aria-labelledby="hero-heading"

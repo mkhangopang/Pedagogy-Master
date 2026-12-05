@@ -3,7 +3,26 @@
  * Logic: Weighted keyword signal analysis to route queries to specialized expert nodes.
  */
 
-export type ToolType = 'master_plan' | 'neural_quiz' | 'fidelity_rubric' | 'audit_tagger' | 'stream_project';
+export type ToolType =
+  | 'master_plan'
+  | 'neural_quiz'
+  | 'fidelity_rubric'
+  | 'audit_tagger'
+  | 'stream_project'
+  | 'differentiated_worksheets';
+
+export const VALID_TOOL_TYPES: readonly ToolType[] = [
+  'master_plan',
+  'neural_quiz',
+  'fidelity_rubric',
+  'audit_tagger',
+  'stream_project',
+  'differentiated_worksheets',
+];
+
+export function isValidToolType(value: unknown): value is ToolType {
+  return typeof value === 'string' && (VALID_TOOL_TYPES as readonly string[]).includes(value);
+}
 
 interface ToolRoute {
   tool: ToolType;
@@ -39,10 +58,15 @@ export function detectToolIntent(userQuery: string): ToolRoute {
       score: 0,
       keywords: ['stream', 'stem', 'materials', 'project', 'craft', 'recycle', 'hands-on', 'item', 'list', 'build', 'maker', 'sensor', 'sanitizer'],
       phrases: ['make a stream project', 'stream project from materials', 'hands on project', 'recycle project', 'build a project']
+    },
+    differentiated_worksheets: {
+      score: 0,
+      keywords: ['worksheet', 'worksheets', 'differentiated', 'three-tier', '3-tier', 'tier 1', 'tier 2', 'tier 3', 'scaffolded', 'handout', 'remedial', 'enrichment', 'extension', 'mixed-ability'],
+      phrases: ['three-tier worksheet', '3-tier worksheet', 'differentiated worksheet', 'leveled worksheet', 'tier 1 tier 2 tier 3', 'printable handout']
     }
   };
 
-  Object.entries(toolSignatures).forEach(([tool, sig]) => {
+  Object.entries(toolSignatures).forEach(([, sig]) => {
     sig.keywords.forEach(kw => { if (query.includes(kw)) sig.score += 2; });
     sig.phrases.forEach(ph => { if (query.includes(ph)) sig.score += 5; });
   });
@@ -68,7 +92,8 @@ export function getToolDisplayName(toolId: ToolType | string | null): string {
     neural_quiz: 'Neural Quiz',
     fidelity_rubric: 'Fidelity Rubric',
     audit_tagger: 'Audit Tagger',
-    stream_project: 'STREAM Project Generator'
+    stream_project: 'STREAM Project Generator',
+    differentiated_worksheets: 'Three-Tier Worksheets',
   };
   return names[toolId as string] || 'Expert Node';
 }

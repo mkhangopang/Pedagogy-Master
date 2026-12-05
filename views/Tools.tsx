@@ -7,7 +7,8 @@ import {
   Zap, ChevronLeft, Library, Globe, Check, X,
   BookMarked, ArrowRightCircle, ShieldCheck, Printer,
   BrainCircuit, Languages, FileDown, Download, Lock, AlertCircle,
-  Image as ImageIcon, ShieldAlert
+  Image as ImageIcon, ShieldAlert, Share2, MessageCircle, ArrowUpRight,
+  FileSpreadsheet
 } from 'lucide-react';
 import { BlinkingRobot } from '../components/BlinkingRobot';
 import { geminiService } from '../services/geminiService';
@@ -16,7 +17,7 @@ import { NeuralBrain, Document, UserProfile, SubscriptionPlan } from '../types';
 import { ChatInput } from '../components/chat/ChatInput';
 import { MessageItem } from '../components/chat/MessageItem';
 import { supabase } from '../lib/supabase';
-import { ToolType, getToolDisplayName } from '../lib/ai/tool-router';
+import { ToolType, getToolDisplayName, isValidToolType } from '../lib/ai/tool-router';
 import { markdownToHtml } from '../lib/markdown-renderer';
 import { PRINT_STYLES } from '../lib/tools-constants';
 import { logActivity } from '../lib/activity-logger';
@@ -37,6 +38,8 @@ import {
   exportArtifactAsDocx,
   exportArtifactAsPdf,
 } from '../lib/export/artifact-exporter';
+import { buildWhatsAppBrief, buildWhatsAppShareHref } from '../lib/export/whatsapp-brief';
+import { extractTitleFromMarkdown, type PendingRemixPayload } from '../lib/share/share-utils';
 import { MicroFeedbackBar } from '../components/MicroFeedbackBar';
 import { trackProductEvent } from '../lib/analytics';
 
@@ -49,11 +52,13 @@ interface ToolsProps {
   onViewChange?: (view: string) => void;
   onUpgradeFromGuest?: () => void;
   onSelectDocument?: (docId: string | null) => void;
+  initialRemix?: PendingRemixPayload | null;
+  onClearRemix?: () => void;
 }
 
 type PersonaMode = 'architect' | 'creative' | 'auditor';
 
-const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user, onViewChange, onUpgradeFromGuest, onSelectDocument }) => {
+const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user, onViewChange, onUpgradeFromGuest, onSelectDocument, initialRemix, onClearRemix }) => {
   const [activeTool, setActiveTool] = useState<ToolType | null>(null);
   const [persona, setPersona] = useState<PersonaMode>('architect');
   const [messages, setMessages] = useState<any[]>([]);
@@ -84,6 +89,13 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
   const [streamMaterials, setStreamMaterials] = useState('');
   const [streamPhoto, setStreamPhoto] = useState<{ mimeType: string; data: string; previewUrl: string; name: string } | null>(null);
   const [streamPhotoError, setStreamPhotoError] = useState<string | null>(null);
+
+  const [shareResult, setShareResult] = useState<{ shareId: string; url: string } | null>(null);
+  const [isSharing, setIsSharing] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const [shareLinkCopied, setShareLinkCopied] = useState(false);
+  const [whatsappBriefState, setWhatsappBriefState] = useState<{ brief: string; copied: boolean } | null>(null);
+  const appliedRemixKeyRef = useRef<string | null>(null);
   
   const scrollRef = useRef<HTMLDivElement>(null);
   const streamFileInputRef = useRef<HTMLInputElement>(null);
@@ -120,6 +132,55 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
   useEffect(() => {
     setLocalDocs(documents);
   }, [documents]);
+
+  useEffect(() => {
+    if (!initialRemix?.content) return;
+    const remixKey = `${initialRemix.shareId || 'local'}:${initialRemix.createdAt || initialRemix.content.slice(0, 32)}`;
+    if (appliedRemixKeyRef.current === remixKey) return;
+    appliedRemixKeyRef.current = remixKey;
+
+    const mappedTool: ToolType = isValidToolType(initialRemix.toolType)
+      ? initialRemix.toolType
+      : 'master_plan';
+    const remixLang: ArtifactLanguage =
+      initialRemix.language === 'ur' || initialRemix.language === 'sd' ? initialRemix.language : 'en';
+
+    setActiveTool(mappedTool);
+    setWorkflowRecommendation(null);
+    setTranslationError(null);
+    setExportError(null);
+    setShowUpgradeHint(false);
+    setShareResult(null);
+    setShareError(null);
+    setShareLinkCopied(false);
+    setWhatsappBriefState(null);
+
+    if (remixLang === 'en') {
+      setSelectedLang('en');
+      setTranslations({});
+    } else {
+      setTranslations({ [remixLang]: initialRemix.content });
+      setSelectedLang(remixLang);
+    }
+    setCanvasContent(initialRemix.content);
+
+    const planTitle =
+      initialRemix.title ||
+      extractTitleFromMarkdown(initialRemix.content, getToolDisplayName(mappedTool));
+    setMessages([
+      {
+        id: crypto.randomUUID(),
+        role: 'assistant',
+        content: `**Cloned Shared Plan:** "${planTitle}"\n\nSend a refinement prompt below to adapt grade level, add Three-Tier Worksheets, or translate into Urdu or Sindhi.`,
+        timestamp: new Date().toISOString(),
+      },
+    ]);
+
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setMobileActiveTab('artifact');
+    }
+    onClearRemix?.();
+  }, [initialRemix, onClearRemix]);
 
   useEffect(() => {
     if (isGuest) return;
@@ -221,6 +282,10 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
     setTranslationError(null);
     setExportError(null);
     setShowUpgradeHint(false);
+    setShareResult(null);
+    setShareError(null);
+    setShareLinkCopied(false);
+    setWhatsappBriefState(null);
     const aiMsgId = crypto.randomUUID();
 
     setMessages(prev => [...prev,
@@ -517,6 +582,99 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
     });
   };
 
+  const handleCreateShareLink = async () => {
+    if (!displayedContent || isGenerating || isSharing) return;
+    setShareError(null);
+    setIsSharing(true);
+    try {
+      const token = await geminiService.getAuthToken();
+      if (!token) {
+        setShareError('Active session required to create a public share link.');
+        return;
+      }
+
+      const toolUsed = activeTool || 'master_plan';
+      const title = extractTitleFromMarkdown(displayedContent, getToolDisplayName(toolUsed));
+      const res = await fetch('/api/share/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title,
+          content: displayedContent,
+          contentType: toolUsed,
+          metadata: {
+            toolType: toolUsed,
+            toolLabel: getToolDisplayName(toolUsed),
+            language: selectedLang,
+            documentName: activeDoc?.name,
+            sharedBy: isGuest ? 'Guest Educator' : user.name,
+          },
+        }),
+      });
+
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.url) {
+        throw new Error(data?.error || 'Could not create public share link.');
+      }
+
+      setShareResult({ shareId: data.shareId, url: data.url });
+      setShareLinkCopied(false);
+      try {
+        await navigator.clipboard.writeText(data.url);
+        setShareLinkCopied(true);
+        setTimeout(() => setShareLinkCopied(false), 2500);
+      } catch {
+        // clipboard optional
+      }
+
+      if (!isGuest) {
+        trackProductEvent({
+          action: 'share_card_created',
+          category: 'growth',
+          label: toolUsed,
+          toolType: toolUsed,
+        });
+      }
+    } catch (err: any) {
+      setShareError(err?.message || 'Unable to create public share link.');
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
+  const handleWhatsAppBrief = async () => {
+    if (!displayedContent || isGenerating) return;
+    const toolUsed = activeTool || 'master_plan';
+    const brief = buildWhatsAppBrief({
+      markdown: displayedContent,
+      toolName: getToolDisplayName(toolUsed),
+      documentName: activeDoc?.name,
+      language: selectedLang,
+      shareUrl: shareResult?.url,
+    });
+
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(brief);
+      copied = true;
+    } catch {
+      copied = false;
+    }
+
+    setWhatsappBriefState({ brief, copied });
+    if (!isGuest) {
+      trackProductEvent({
+        action: 'whatsapp_brief_prepared',
+        category: 'export',
+        label: selectedLang,
+        toolType: toolUsed,
+      });
+    }
+  };
+
   const handleDownload = async (format: 'docx' | 'pdf') => {
     if (!displayedContent || isGenerating || isTranslating || isExporting) return;
     setExportError(null);
@@ -559,6 +717,7 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
 
   const toolDefinitions: { id: ToolType | 'chat', name: string, icon: any, desc: string, color: string, iconColor: string }[] = [
     { id: 'master_plan', name: 'Master Plan', icon: BookOpen, desc: 'Architecture of Instruction (5E, Madeline Hunter, UbD)', color: 'bg-indigo-600', iconColor: 'text-white' },
+    { id: 'differentiated_worksheets', name: 'Three-Tier Worksheets', icon: FileSpreadsheet, desc: 'One-click Support, Core & Challenge printable student handouts + Answer Key from a single SLO', color: 'bg-teal-600', iconColor: 'text-white' },
     { id: 'neural_quiz', name: 'Neural Quiz', icon: ClipboardCheck, desc: 'Standards-Aligned Assessment (MCQ, CRQ, Bloom Scaling)', color: 'bg-emerald-600', iconColor: 'text-white' },
     { id: 'fidelity_rubric', name: 'Fidelity Rubric', icon: Layers, desc: 'Criterion-Based Assessment (Observable, Measurable Descriptors)', color: 'bg-amber-600', iconColor: 'text-white' },
     { id: 'audit_tagger', name: 'Audit Tagger', icon: SearchCode, desc: 'SLO Logic Mapping (Curriculum Analysis, DOK, Gap ID)', color: 'bg-cyan-600', iconColor: 'text-white' },
@@ -622,6 +781,10 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
                 setTranslationError(null);
                 setExportError(null);
                 setShowUpgradeHint(false);
+                setShareResult(null);
+                setShareError(null);
+                setShareLinkCopied(false);
+                setWhatsappBriefState(null);
               }
             }} className={`p-6 sm:p-9 rounded-3xl sm:rounded-[3rem] border transition-all text-left flex flex-col gap-5 group bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-500 hover:shadow-xl`}>
               <div className={`w-12 h-12 sm:w-14 sm:h-14 ${tool.color} rounded-2xl flex items-center justify-center ${tool.iconColor} shadow-lg`}><tool.icon size={26} /></div>
@@ -818,6 +981,34 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
               </div>
             )}
 
+            {activeTool === 'differentiated_worksheets' && messages.length === 0 && !isGenerating && (
+              <div className="p-3 rounded-2xl bg-teal-50/80 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/50 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-teal-800 dark:text-teal-200 flex items-center gap-1.5">
+                    <FileSpreadsheet size={13} className="text-teal-600 dark:text-teal-400" />
+                    Support + Core + Challenge + Answer Key
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {[
+                    'Grade 5 Fractions: Equivalent fractions and comparing unlike denominators',
+                    'Grade 8 Science: Balanced vs. unbalanced forces and Newton’s Second Law',
+                    'Grade 6 English: Identifying main idea, supporting evidence, and tone',
+                  ].map((samplePrompt) => (
+                    <button
+                      key={samplePrompt}
+                      type="button"
+                      disabled={!canQuery}
+                      onClick={() => handleGenerate(samplePrompt)}
+                      className="text-left px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-teal-200/80 dark:border-teal-800/60 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-teal-500 transition-colors disabled:opacity-50"
+                    >
+                      {samplePrompt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {!canQuery && (
               <div className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-[11px] font-semibold flex items-center justify-between gap-2">
                 <span>
@@ -913,6 +1104,36 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
 
                 <button
                   type="button"
+                  disabled={!displayedContent || isGenerating}
+                  onClick={handleWhatsAppBrief}
+                  title="Copy crisp parent/teacher WhatsApp brief and open WhatsApp send link"
+                  className={`px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest whitespace-nowrap shrink-0 border disabled:opacity-40 ${
+                    whatsappBriefState
+                      ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
+                      : 'border-emerald-300 dark:border-emerald-700/70 bg-emerald-50/60 dark:bg-emerald-950/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300'
+                  }`}
+                >
+                  <MessageCircle size={14} />
+                  WhatsApp Brief
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!displayedContent || isGenerating || isSharing}
+                  onClick={handleCreateShareLink}
+                  title="Publish a public Clone This Plan link"
+                  className={`px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest whitespace-nowrap shrink-0 border disabled:opacity-40 ${
+                    shareResult
+                      ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
+                      : 'border-indigo-200 dark:border-indigo-700/70 bg-indigo-50/70 dark:bg-indigo-950/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 text-indigo-800 dark:text-indigo-300'
+                  }`}
+                >
+                  {isSharing ? <Loader2 size={14} className="animate-spin" /> : <Share2 size={14} />}
+                  {shareResult ? 'Shared Link' : 'Share Link'}
+                </button>
+
+                <button
+                  type="button"
                   disabled={!displayedContent}
                   onClick={handleRichCopy}
                   className={`px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest whitespace-nowrap shrink-0 border disabled:opacity-40 ${
@@ -968,7 +1189,7 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
               </div>
            </div>
 
-            {(translationError || exportError || showUpgradeHint) && (
+            {(translationError || exportError || shareError || showUpgradeHint) && (
              <div className="px-4 md:px-8 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
                {showUpgradeHint ? (
                    <>
@@ -1002,7 +1223,7 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
                    <>
                      <div className="flex items-center gap-2 text-rose-700 dark:text-rose-300 font-medium">
                        <AlertCircle size={14} className="shrink-0" />
-                       <span>{translationError || exportError}</span>
+                       <span>{translationError || exportError || shareError}</span>
                      </div>
                      <div className="flex items-center gap-2 shrink-0">
                        {quotaUpgradePrompt && (
@@ -1016,7 +1237,7 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
                        )}
                      <button
                        type="button"
-                       onClick={() => { setTranslationError(null); setExportError(null); setQuotaUpgradePrompt(false); }}
+                       onClick={() => { setTranslationError(null); setExportError(null); setShareError(null); setQuotaUpgradePrompt(false); }}
                        className="p-1 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                        aria-label="Dismiss error"
                      >
@@ -1024,6 +1245,106 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
                      </button>
                    </div>
                  </>
+               )}
+             </div>
+           )}
+
+           {(shareResult || whatsappBriefState) && (
+             <div className="px-4 md:px-8 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/95 flex flex-col gap-2 text-xs no-print">
+               {shareResult && (
+                 <div className="flex flex-wrap items-center justify-between gap-2.5">
+                   <div className="flex items-center gap-2 min-w-0">
+                     <Share2 size={14} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
+                     <span className="font-bold text-slate-800 dark:text-slate-200 shrink-0">
+                       Public Clone Link Ready:
+                     </span>
+                     <span className="font-mono text-[11px] text-indigo-700 dark:text-indigo-300 truncate max-w-[260px] sm:max-w-md">
+                       {shareResult.url}
+                     </span>
+                   </div>
+                   <div className="flex items-center gap-2 shrink-0">
+                     <button
+                       type="button"
+                       onClick={async () => {
+                         try {
+                           await navigator.clipboard.writeText(shareResult.url);
+                           setShareLinkCopied(true);
+                           setTimeout(() => setShareLinkCopied(false), 2200);
+                         } catch {
+                           // ignore
+                         }
+                       }}
+                       className="px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-bold text-[11px] inline-flex items-center gap-1"
+                     >
+                       {shareLinkCopied ? <Check size={12} /> : <Copy size={12} />}
+                       {shareLinkCopied ? 'Copied' : 'Copy URL'}
+                     </button>
+                     <a
+                       href={shareResult.url}
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] inline-flex items-center gap-1"
+                     >
+                       Open Public Card
+                       <ArrowUpRight size={12} />
+                     </a>
+                     <button
+                       type="button"
+                       onClick={() => setShareResult(null)}
+                       className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                       aria-label="Close share bar"
+                     >
+                       <X size={14} />
+                     </button>
+                   </div>
+                 </div>
+               )}
+
+               {whatsappBriefState && (
+                 <div className="flex flex-wrap items-center justify-between gap-2.5">
+                   <div className="flex items-center gap-2 min-w-0">
+                     <MessageCircle size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                     <span className="font-bold text-slate-800 dark:text-slate-200">
+                       {whatsappBriefState.copied
+                         ? 'WhatsApp Brief copied to clipboard!'
+                         : 'WhatsApp Brief ready to send.'}
+                     </span>
+                   </div>
+                   <div className="flex items-center gap-2 shrink-0">
+                     <button
+                       type="button"
+                       onClick={async () => {
+                         try {
+                           await navigator.clipboard.writeText(whatsappBriefState.brief);
+                           setWhatsappBriefState((prev) => (prev ? { ...prev, copied: true } : prev));
+                         } catch {
+                           // ignore
+                         }
+                       }}
+                       className="px-2.5 py-1 rounded-lg border border-emerald-200 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-bold text-[11px] inline-flex items-center gap-1"
+                     >
+                       <Copy size={12} />
+                       Copy Brief
+                     </button>
+                     <a
+                       href={buildWhatsAppShareHref(whatsappBriefState.brief)}
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] inline-flex items-center gap-1"
+                     >
+                       Send on WhatsApp
+                       <ArrowUpRight size={12} />
+                     </a>
+                     <button
+                       type="button"
+                       onClick={() => setWhatsappBriefState(null)}
+                       className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                       aria-label="Close WhatsApp brief bar"
+                     >
+                       <X size={14} />
+                     </button>
+                   </div>
+                 </div>
                )}
              </div>
            )}

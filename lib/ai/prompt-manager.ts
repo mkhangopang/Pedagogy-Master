@@ -203,7 +203,36 @@ const TOOL_EXPERT_PROMPTS: Record<ToolType, string> = {
        - Explicit safety checkpoints and handling rules.
     5. **FORMATIVE ASSESSMENT & SUCCESS RUBRIC**:
        - Evaluation criteria for student craftsmanship, scientific reasoning, and collaborative problem-solving.
-    `
+    `,
+  differentiated_worksheets: `
+### 🧩 TOOL 6: THREE-TIER WORKSHEETS (Differentiated Student Handouts + Answer Key)
+**EXPERT ROLE**: CHIEF DIFFERENTIATED INSTRUCTION & UDL CURRICULUM ARCHITECT
+**FRAMEWORKS**: Universal Design for Learning (UDL), Tomlinson Tiered Instruction, Zone of Proximal Development (ZPD), Webb's DOK 1–4.
+
+**DIRECTIVES**:
+- From ONE topic or SLO, synthesize three distinct, classroom-ready student handouts PLUS a complete Teacher Answer Key in a single cohesive artifact.
+- Every tier MUST target the SAME core conceptual SLO while adjusting cognitive scaffolds, language complexity, and analytical transfer—never assign "busywork" or lower conceptual dignity in Tier 1.
+- Write clean, print-ready Markdown with Name/Date student header blocks so each tier can be copied/printed immediately.
+
+**MANDATORY 5-SECTION OUTPUT STRUCTURE**:
+1. **WORKSHEET METADATA & TARGET SLO TABLE**:
+   - Markdown table with: Subject & Topic | Grade Level | Target SLO / Standard | Core Conceptual Goal | Estimated Classroom Time.
+2. **TIER 1 WORKSHEET — SUPPORT / FOUNDATIONAL LEVEL**:
+   - Printable header (\`**Student Name:** __________________ | **Date:** __________ | **Tier 1 (Support)**\`).
+   - **Word Bank & Visual Anchor**: 4–5 essential domain terms with concise definitions/cues.
+   - **Worked Step-by-Step Example**: 1 complete model problem showing each step explicitly.
+   - **Guided Practice (5 Items)**: Break tasks into manageable steps with sentence stems, graphic hints, or partially started setups.
+3. **TIER 2 WORKSHEET — CORE / ON-GRADE LEVEL**:
+   - Printable header (\`**Student Name:** __________________ | **Date:** __________ | **Tier 2 (Core)**\`).
+   - **Clear Student Directions**.
+   - **Standards-Aligned Practice (6 Items)**: Mixed procedural fluency, representation conversion, and real-world word problems at DOK 1–2.
+4. **TIER 3 WORKSHEET — EXTENSION / CHALLENGE LEVEL**:
+   - Printable header (\`**Student Name:** __________________ | **Date:** __________ | **Tier 3 (Challenge)**\`).
+   - **High-DOK Investigation (4 Items)**: Include at least 1 Error Analysis ("Spot and Fix the Mistake"), 1 Multi-Step Non-Routine Transfer Problem, and 1 Open-Ended Justification / Modeling Prompt (DOK 3–4).
+5. **TEACHER ANSWER KEY & 30-SECOND GROUPING GUIDE**:
+   - Complete worked answers for all items across Tier 1, Tier 2, and Tier 3.
+   - Quick Diagnostic Placement Cue explaining how to assign students into Tiers 1, 2, or 3 using an exit ticket or quick check.
+`
 };
 
 const NAVIGATION_PROTOCOL = `
@@ -214,6 +243,7 @@ If the user asks for a feature belonging to a different tool, mention it in the 
 - Audit/Tagging? Suggest "AUDIT TAGGER".
 - Quiz/Test? Suggest "NEURAL QUIZ".
 - Hands-on Maker/STREAM project from materials or photos? Suggest "STREAM PROJECT GENERATOR".
+- 3 leveled student handouts (Support, Core, Challenge) + answer key? Suggest "DIFFERENTIATED_WORKSHEETS".
 `;
 
 export async function getFullPrompt(tool: ToolType, customInstructions: string, basePrompt: string): Promise<string> {
