@@ -4,8 +4,10 @@ import React, { useState, useEffect } from 'react';
 import { supabase, isSupabaseConfigured, getURL } from '../lib/supabase';
 import { normalizeAuthEntryMode } from '../lib/auth/auth-mode';
 import { formatAuthError, isRetryableAuthError } from '../lib/auth/auth-error';
+import { BrandMark } from '../components/BrandMark';
+import { APP_NAME } from '../constants';
 import { 
-  GraduationCap, Loader2, Mail, Lock, ArrowRight, ArrowLeft, 
+  Loader2, Mail, Lock, ArrowRight, ArrowLeft, 
   CheckCircle2, AlertCircle, Eye, EyeOff, ShieldCheck, KeyRound,
   RefreshCw, Hash
 } from 'lucide-react';
@@ -700,28 +702,29 @@ const Login: React.FC<LoginProps> = ({
   // DEFAULT FORM VIEW (LOGIN / SIGNUP / FORGOT-PASSWORD / UPDATE-PASSWORD)
   // ───────────────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-6 selection:bg-indigo-600 selection:text-white">
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4 sm:p-6 selection:bg-indigo-600 selection:text-white">
       <div className="w-full max-w-md">
-        <div className="text-center mb-10">
+        <div className="text-center mb-8 sm:mb-10">
           {onBack && (
             <button 
+              type="button"
               onClick={onBack}
-              className="mb-8 inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+              className="mb-6 min-h-[44px] px-3 inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
             >
               <ArrowLeft size={14} /> Back to Hub
             </button>
           )}
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-indigo-600 rounded-2xl shadow-xl shadow-indigo-200 dark:shadow-none mb-4">
-            <GraduationCap className="w-10 h-10 text-white" />
+          <div className="flex justify-center mb-4">
+            <BrandMark size={56} className="shadow-xl shadow-indigo-500/20 dark:shadow-none" />
           </div>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight uppercase">Pedagogy Master</h1>
-          <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-700/50 rounded-full">
-            <ShieldCheck size={10} className="text-emerald-700 dark:text-emerald-300" />
-            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-300">Enterprise Protocol Secure</span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight uppercase">{APP_NAME}</h1>
+          <div className="mt-2 inline-flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
+            <ShieldCheck size={13} />
+            <span className="text-[11px] font-bold uppercase tracking-widest">Educator Workspace Authentication</span>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-xl border border-slate-200 dark:border-slate-800">
+        <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl shadow-xl border border-slate-200 dark:border-slate-800">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
               {view === 'login' ? 'Sign In' : 

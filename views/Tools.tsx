@@ -568,15 +568,15 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
 
   if (!activeTool) {
     return (
-      <div className="max-w-5xl mx-auto w-full pt-8 pb-20 px-4 md:px-6 animate-in fade-in duration-500 relative z-10 text-left">
-        <div className={`fixed inset-y-0 right-0 w-80 bg-white dark:bg-slate-900 shadow-2xl z-[200] transform transition-transform duration-500 border-l border-slate-200 dark:border-slate-800 ${isSliderOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-           <div className="p-8 flex flex-col h-full">
-              <div className="flex items-center justify-between mb-8">
+      <div className="max-w-5xl mx-auto w-full pt-4 sm:pt-8 pb-20 px-2 sm:px-4 md:px-6 animate-in fade-in duration-500 relative z-10 text-left">
+        <div className={`fixed inset-y-0 right-0 w-[min(20rem,calc(100vw-1rem))] bg-white dark:bg-slate-900 shadow-2xl z-[200] transform transition-transform duration-500 border-l border-slate-200 dark:border-slate-800 ${isSliderOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+           <div className="p-6 sm:p-8 flex flex-col h-full">
+              <div className="flex items-center justify-between mb-6 sm:mb-8">
                  <div className="flex items-center gap-3">
                     <Library size={20} className="text-indigo-600 dark:text-indigo-400" />
                     <h3 className="font-black text-xs uppercase tracking-widest text-slate-900 dark:text-slate-100">Vault Selection</h3>
                  </div>
-                 <button onClick={() => setIsSliderOpen(false)} className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all"><X size={20}/></button>
+                 <button onClick={() => setIsSliderOpen(false)} aria-label="Close Vault Library" className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all"><X size={20}/></button>
               </div>
               <div className="flex-1 overflow-y-auto space-y-3 custom-scrollbar pr-2">
                  {localDocs.map(doc => (
@@ -590,24 +590,24 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
            </div>
         </div>
         
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 mb-12">
-          <div className="flex items-center gap-6">
-            <div className="p-4 bg-indigo-600 rounded-[2rem] text-white shadow-2xl shrink-0"><Zap size={32} /></div>
-            <div>
-              <h1 className="text-2xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tighter uppercase">Synthesis Hub</h1>
-              <div className="text-slate-600 dark:text-slate-300 font-medium text-xs md:text-lg mt-1 italic flex items-center gap-2">
-                {isCurriculumEnabled && activeDoc ? <><ShieldCheck size={14} className="text-emerald-600 dark:text-emerald-400" /><span className="truncate">Brain v4.0 Linked: <span className="text-slate-900 dark:text-slate-100 font-bold">{activeDoc.name}</span></span></> : <><Globe size={14} /><span className="truncate">Autonomous Creative Intelligence Mode &bull; English, اردو (Urdu) &amp; سنڌي (Sindhi) Output</span></>}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 sm:gap-8 mb-8 sm:mb-12">
+          <div className="flex items-center gap-4 sm:gap-6 min-w-0">
+            <div className="p-3.5 sm:p-4 bg-indigo-600 rounded-2xl sm:rounded-[2rem] text-white shadow-2xl shrink-0"><Zap size={28} /></div>
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-3xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tighter uppercase">Synthesis Hub</h1>
+              <div className="text-slate-600 dark:text-slate-300 font-medium text-xs md:text-base mt-1 flex items-center gap-2 min-w-0">
+                {isCurriculumEnabled && activeDoc ? <><ShieldCheck size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" /><span className="truncate">Context Linked: <span className="text-slate-900 dark:text-slate-100 font-bold">{activeDoc.name}</span></span></> : <><Globe size={14} className="shrink-0" /><span className="truncate">English, اردو (Urdu) &amp; سنڌي (Sindhi) Ready</span></>}
               </div>
             </div>
           </div>
           
-          <div className="bg-white dark:bg-slate-900 p-2 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-2xl flex items-center gap-2 no-print">
-            <button onClick={() => setIsCurriculumEnabled(!isCurriculumEnabled)} className={`flex items-center gap-3 px-6 py-3 rounded-full transition-all border ${isCurriculumEnabled ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg' : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'}`}><BookMarked size={16} /><div className="text-left"><p className="text-[9px] font-black uppercase leading-none mb-0.5 tracking-widest">Vault</p><p className="text-[11px] font-bold">Curriculum</p></div></button>
-            <button onClick={() => setIsSliderOpen(true)} className={`p-3 rounded-full transition-all ml-1 shadow-inner ${isSliderOpen ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400'}`} aria-label="Open Vault Library"><Library size={20} /></button>
+          <div className="bg-white dark:bg-slate-900 p-2 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-lg flex items-center gap-2 self-start md:self-auto no-print shrink-0">
+            <button onClick={() => setIsCurriculumEnabled(!isCurriculumEnabled)} className={`min-h-[44px] flex items-center gap-3 px-5 py-2.5 rounded-full transition-all border ${isCurriculumEnabled ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg' : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'}`}><BookMarked size={16} /><div className="text-left"><p className="text-[9px] font-black uppercase leading-none mb-0.5 tracking-widest">Vault</p><p className="text-[11px] font-bold">Curriculum</p></div></button>
+            <button onClick={() => setIsSliderOpen(true)} className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full transition-all shadow-inner ${isSliderOpen ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400'}`} aria-label="Open Vault Library"><Library size={20} /></button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 no-print">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8 no-print">
           {toolDefinitions.map((tool) => (
             <button key={tool.id} onClick={() => {
               if (tool.id === 'chat') {
@@ -623,15 +623,15 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
                 setExportError(null);
                 setShowUpgradeHint(false);
               }
-            }} className={`p-10 rounded-[3.5rem] border transition-all text-left flex flex-col gap-6 group bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-500 hover:shadow-2xl`}>
-              <div className={`w-14 h-14 ${tool.color} rounded-2xl flex items-center justify-center ${tool.iconColor} shadow-lg`}><tool.icon size={28} /></div>
+            }} className={`p-6 sm:p-9 rounded-3xl sm:rounded-[3rem] border transition-all text-left flex flex-col gap-5 group bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-500 hover:shadow-xl`}>
+              <div className={`w-12 h-12 sm:w-14 sm:h-14 ${tool.color} rounded-2xl flex items-center justify-center ${tool.iconColor} shadow-lg`}><tool.icon size={26} /></div>
               <div>
-                <h3 className="font-black text-2xl text-slate-900 dark:text-slate-100 uppercase tracking-tight">{tool.name}</h3>
-                <p className="text-slate-600 dark:text-slate-300 text-base mt-2 font-medium leading-relaxed">{tool.desc}</p>
+                <h3 className="font-black text-xl sm:text-2xl text-slate-900 dark:text-slate-100 uppercase tracking-tight">{tool.name}</h3>
+                <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base mt-2 font-medium leading-relaxed">{tool.desc}</p>
               </div>
               <div className="flex items-center justify-between mt-auto">
                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400 flex items-center gap-1"><Sparkles size={10} /> Specialized Neural Tool</span>
-                 <ArrowRight size={24} className="text-indigo-600 dark:text-indigo-400 transition-transform group-hover:translate-x-1" />
+                 <ArrowRight size={22} className="text-indigo-600 dark:text-indigo-400 transition-transform group-hover:translate-x-1" />
               </div>
             </button>
           ))}
@@ -643,14 +643,14 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
   return (
     <div className="flex flex-col h-[calc(100vh-120px)] lg:h-[calc(100vh-64px)] bg-slate-50 dark:bg-slate-950 relative overflow-hidden print:h-auto print:overflow-visible">
       {/* Vault Selection Slider accessible from both Hub and Tool Workspace */}
-      <div className={`fixed inset-y-0 right-0 w-80 bg-white dark:bg-slate-900 shadow-2xl z-[200] transform transition-transform duration-500 border-l border-slate-200 dark:border-slate-800 no-print ${isSliderOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-         <div className="p-8 flex flex-col h-full">
-            <div className="flex items-center justify-between mb-8">
+      <div className={`fixed inset-y-0 right-0 w-[min(20rem,calc(100vw-1rem))] bg-white dark:bg-slate-900 shadow-2xl z-[200] transform transition-transform duration-500 border-l border-slate-200 dark:border-slate-800 no-print ${isSliderOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+         <div className="p-6 sm:p-8 flex flex-col h-full">
+            <div className="flex items-center justify-between mb-6 sm:mb-8">
                <div className="flex items-center gap-3">
                   <Library size={20} className="text-indigo-600 dark:text-indigo-400" />
                   <h3 className="font-black text-xs uppercase tracking-widest text-slate-900 dark:text-slate-100">Vault Selection</h3>
                </div>
-               <button onClick={() => setIsSliderOpen(false)} className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all" aria-label="Close Vault Slider"><X size={20}/></button>
+               <button onClick={() => setIsSliderOpen(false)} className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all" aria-label="Close Vault Slider"><X size={20}/></button>
             </div>
             <div className="flex-1 overflow-y-auto space-y-3 custom-scrollbar pr-2">
                {localDocs.map(doc => (

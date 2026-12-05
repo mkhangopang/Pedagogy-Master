@@ -661,9 +661,16 @@ export default function App() {
       </div>
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden print:overflow-visible">
         {!isGuestMode && safeProfile.role === UserRole.APP_ADMIN && <ProviderStatusBar />}
-        <header className="flex items-center justify-between gap-3 px-4 py-3 bg-white dark:bg-slate-900 border-b dark:border-slate-800 shadow-sm z-40 no-print">
-          <div className="flex items-center gap-3 min-w-0">
-            <button onClick={() => setIsSidebarOpen(true)} className="lg:hidden p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl"><Menu size={22} /></button>
+        <header className="flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 bg-white dark:bg-slate-900 border-b dark:border-slate-800 shadow-sm z-40 no-print">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setIsSidebarOpen(true)}
+              aria-label="Open workspace navigation"
+              className="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl shrink-0"
+            >
+              <Menu size={22} />
+            </button>
             <span className="font-black text-indigo-950 dark:text-white tracking-tight text-sm uppercase truncate">{currentView.replace('-', ' ')}</span>
           </div>
           <div className="flex items-center gap-2 shrink-0">

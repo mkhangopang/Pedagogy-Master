@@ -8,6 +8,7 @@ import {
 import { UserProfile, Document, UserRole } from '../types';
 import { supabase } from '../lib/supabase';
 import { logActivity } from '../lib/activity-logger';
+import { APP_NAME } from '../constants';
 
 interface DashboardProps {
   user: UserProfile;
@@ -24,7 +25,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, documents, health, onCheckH
   const [tempWorkspaceName, setTempWorkspaceName] = useState(user.workspaceName || '');
   const [isSavingBranding, setIsSavingBranding] = useState(false);
 
-  const brandName = user.workspaceName || 'EduNexus AI';
+  const brandName = user.workspaceName || APP_NAME;
 
   const handleSaveBranding = async () => {
     setIsSavingBranding(true);
@@ -142,11 +143,11 @@ const Dashboard: React.FC<DashboardProps> = ({ user, documents, health, onCheckH
       </div>
 
       {isEditingBranding && (
-        <div className="fixed inset-0 z-[600] flex items-center justify-center p-6 bg-slate-950/80 backdrop-blur-xl animate-in fade-in duration-300">
-           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-[3rem] p-10 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-8">
+        <div className="fixed inset-0 z-[600] flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-xl animate-in fade-in duration-300">
+           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl sm:rounded-[3rem] p-6 sm:p-10 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-6 sm:space-y-8">
               <div className="flex items-center justify-between">
-                <h3 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight uppercase">Settings</h3>
-                <button onClick={() => setIsEditingBranding(false)} className="p-2 text-slate-500 dark:text-slate-400 hover:text-rose-500"><X size={24} /></button>
+                <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight uppercase">Settings</h3>
+                <button onClick={() => setIsEditingBranding(false)} aria-label="Close settings" className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-rose-500 rounded-xl"><X size={22} /></button>
               </div>
               <div className="space-y-4">
                 <div className="space-y-2">

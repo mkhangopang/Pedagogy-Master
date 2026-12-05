@@ -12,6 +12,9 @@ const nextConfig = {
   },
   serverExternalPackages: ['pdf-parse', 'pdfjs-dist'],
   allowedDevOrigins: ['**.run.app', '**.googleusercontent.com', '127.0.0.1'],
+  images: {
+    formats: ['image/avif', 'image/webp'],
+  },
   experimental: {
     cpus: 1,
     webpackMemoryOptimizations: true,

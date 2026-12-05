@@ -8,15 +8,14 @@ import {
   Star,
   Bell,
   CheckCircle2,
-  Sparkles,
   Clock,
   ShieldCheck,
-  Share2,
 } from 'lucide-react';
 import { SubscriptionPlan } from '../types';
 import { ROLE_LIMITS } from '../constants';
 import { supabase } from '../lib/supabase';
 import { trackProductEvent } from '../lib/analytics';
+import { SocialMediaLinks } from '../components/SocialMediaLinks';
 
 interface PricingProps {
   currentPlan: SubscriptionPlan;
@@ -27,7 +26,6 @@ interface PricingProps {
 const Pricing: React.FC<PricingProps> = ({ currentPlan, onUpgrade, onShowPolicy }) => {
   const [notifiedPlans, setNotifiedPlans] = useState<Record<string, boolean>>({});
   const [submittingPlan, setSubmittingPlan] = useState<string | null>(null);
-  const [shareCopied, setShareCopied] = useState(false);
 
   useEffect(() => {
     trackProductEvent({
@@ -74,24 +72,6 @@ const Pricing: React.FC<PricingProps> = ({ currentPlan, onUpgrade, onShowPolicy 
     }
   };
 
-  const handleShareWorkspace = async () => {
-    if (typeof window === 'undefined') return;
-    const shareUrl = window.location.origin;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setShareCopied(true);
-      setTimeout(() => setShareCopied(false), 2500);
-      trackProductEvent({
-        action: 'share_link_copied',
-        category: 'growth',
-        label: 'pricing_banner',
-        toolType: 'pricing',
-      });
-    } catch {
-      // ignore clipboard restriction
-    }
-  };
-
   const tiers = [
     {
       id: SubscriptionPlan.FREE,
@@ -117,12 +97,11 @@ const Pricing: React.FC<PricingProps> = ({ currentPlan, onUpgrade, onShowPolicy 
   ];
 
   return (
-    <div className="py-6 md:py-10 animate-in fade-in duration-500 max-w-6xl mx-auto px-4 lg:px-0 text-left space-y-10">
-      <div className="text-center max-w-2xl mx-auto space-y-4">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
-          <Sparkles size={14} />
-          <span>Public Free Access Open • No Payment Needed</span>
-        </div>
+    <div className="py-6 md:py-10 animate-in fade-in duration-500 max-w-6xl mx-auto px-2 sm:px-4 lg:px-0 text-left space-y-10">
+      <div className="text-center max-w-2xl mx-auto space-y-3">
+        <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">
+          Public Free Access Open • No Payment Needed
+        </p>
 
         <h1 className="text-3xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
           Workspace Plans &amp; Upcoming Tiers
@@ -246,11 +225,11 @@ const Pricing: React.FC<PricingProps> = ({ currentPlan, onUpgrade, onShowPolicy 
         })}
       </div>
 
-      <div className="bg-slate-900 dark:bg-indigo-950/60 border border-slate-800 dark:border-indigo-500/20 rounded-3xl p-7 md:p-10 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 rounded-full text-[11px] font-bold uppercase tracking-wider text-indigo-200">
+      <div className="bg-slate-900 dark:bg-indigo-950/60 border border-slate-800 dark:border-indigo-500/20 rounded-3xl p-6 sm:p-8 md:p-10 text-white flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div className="space-y-2.5 max-w-xl">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-300">
             Invite Fellow Educators
-          </div>
+          </p>
           <h3 className="text-2xl font-black tracking-tight">
             Help colleagues teach faster — Share Free Access
           </h3>
@@ -259,20 +238,13 @@ const Pricing: React.FC<PricingProps> = ({ currentPlan, onUpgrade, onShowPolicy 
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={handleShareWorkspace}
-            className="px-5 py-3.5 bg-white text-slate-950 hover:bg-indigo-50 rounded-2xl font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 whitespace-nowrap"
-          >
-            {shareCopied ? <CheckCircle2 size={15} className="text-emerald-600" /> : <Share2 size={15} />}
-            {shareCopied ? 'Link Copied' : 'Copy Invite Link'}
-          </button>
+        <div className="flex flex-col items-start lg:items-end gap-3 shrink-0 w-full lg:w-auto">
+          <SocialMediaLinks variant="dark-surface" showLabelsOnDesktop={false} />
           {onShowPolicy && (
             <button
               type="button"
               onClick={onShowPolicy}
-              className="px-4 py-3.5 rounded-2xl border border-white/20 text-xs font-bold uppercase tracking-wider text-white/90 hover:bg-white/10 whitespace-nowrap"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-white/20 text-xs font-bold uppercase tracking-wider text-white/90 hover:bg-white/10 whitespace-nowrap"
             >
               Usage Policy
             </button>

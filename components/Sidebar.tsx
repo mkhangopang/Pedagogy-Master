@@ -6,7 +6,6 @@ import {
   Wrench, 
   BrainCircuit, 
   LogOut,
-  GraduationCap,
   UserCircle,
   Shield,
   Building2,
@@ -28,6 +27,7 @@ import {
 import { UserRole, UserProfile, StakeholderRole, SubscriptionPlan } from '../types';
 import { supabase } from '../lib/supabase';
 import { APP_NAME } from '../constants';
+import { BrandMark } from './BrandMark';
 
 interface SidebarProps {
   currentView: string;
@@ -125,20 +125,29 @@ const Sidebar: React.FC<SidebarProps> = ({
         {isCollapsed ? <ChevronRight size={12} /> : <ChevronLeft size={12} />}
       </button>
 
-      <div className={`p-6 flex items-center justify-between`}>
-        <div className={`flex items-center ${isCollapsed ? 'justify-center w-full' : 'gap-3'}`}>
-          <div className="bg-emerald-500 p-2 rounded-xl shrink-0 shadow-lg shadow-emerald-500/20"><GraduationCap size={24} /></div>
-          {!isCollapsed && <span className="text-xl font-black truncate tracking-tight uppercase">{APP_NAME}</span>}
+      <div className="p-5 sm:p-6 flex items-center justify-between gap-2">
+        <div className={`flex items-center min-w-0 ${isCollapsed ? 'justify-center w-full' : 'gap-3'}`}>
+          <BrandMark size={36} className="shrink-0 shadow-lg shadow-indigo-950/30" />
+          {!isCollapsed && <span className="text-base sm:text-lg font-black truncate tracking-tight uppercase">{APP_NAME}</span>}
         </div>
-        {onClose && <button onClick={onClose} className="p-2 text-indigo-300 hover:text-white transition-colors lg:hidden"><X size={24} /></button>}
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close navigation sidebar"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-indigo-300 hover:text-white transition-colors lg:hidden rounded-xl"
+          >
+            <X size={22} />
+          </button>
+        )}
       </div>
 
-      <nav className="flex-1 px-4 mt-2 space-y-1 overflow-y-auto custom-scrollbar">
+      <nav className="flex-1 px-4 mt-2 space-y-1 overflow-y-auto custom-scrollbar" aria-label="Workspace navigation">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentView === item.id;
           return (
-            <button key={item.id} onClick={() => { onViewChange(item.id); if (onClose) onClose(); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all group ${isActive ? 'bg-indigo-600 text-white shadow-lg font-bold' : 'text-indigo-100/85 hover:bg-white/10 hover:text-white'} ${isCollapsed ? 'justify-center px-0' : ''}`}>
+            <button key={item.id} onClick={() => { onViewChange(item.id); if (onClose) onClose(); }} className={`w-full min-h-[44px] flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all group ${isActive ? 'bg-indigo-600 text-white shadow-lg font-bold' : 'text-indigo-100/85 hover:bg-white/10 hover:text-white'} ${isCollapsed ? 'justify-center px-0' : ''}`}>
               <Icon size={20} className={`shrink-0 ${isActive ? 'text-white' : 'group-hover:text-white'}`} />
               {!isCollapsed && <span className="font-medium truncate text-sm uppercase tracking-tight">{item.label}</span>}
             </button>
