@@ -1,40 +1,35 @@
 import React from 'react';
 import type { Metadata, Viewport } from 'next';
-import {
-  Plus_Jakarta_Sans,
-  JetBrains_Mono,
-  Noto_Naskh_Arabic,
-  Noto_Nastaliq_Urdu,
-} from 'next/font/google';
+import localFont from 'next/font/local';
 import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+const plusJakarta = localFont({
+  src: './fonts/plus-jakarta-sans-latin.woff2',
+  weight: '400 800',
   variable: '--font-sans',
   display: 'swap',
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
+const jetbrainsMono = localFont({
+  src: './fonts/jetbrains-mono-latin.woff2',
+  weight: '400 600',
   variable: '--font-mono',
   display: 'swap',
   preload: false,
 });
 
-const notoNaskhArabic = Noto_Naskh_Arabic({
-  subsets: ['arabic'],
-  weight: ['400', '600', '700'],
+const notoNaskhArabic = localFont({
+  src: './fonts/noto-naskh-arabic.woff2',
+  weight: '400 700',
   variable: '--font-arabic',
   display: 'swap',
   preload: false,
 });
 
-const notoNastaliqUrdu = Noto_Nastaliq_Urdu({
-  subsets: ['arabic'],
-  weight: ['400', '600', '700'],
+const notoNastaliqUrdu = localFont({
+  src: './fonts/noto-nastaliq-urdu.woff2',
+  weight: '400 700',
   variable: '--font-urdu',
   display: 'swap',
   preload: false,
