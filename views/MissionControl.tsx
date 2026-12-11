@@ -391,7 +391,20 @@ const MissionControl: React.FC = () => {
             </div>
           ) : analyticsData ? (
             <>
-              <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
+                <div className="p-5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    Online Now (5m)
+                  </p>
+                  <p className="mt-2 text-2xl font-black text-emerald-900 dark:text-emerald-200 tabular-nums">
+                    {analyticsData.live?.activeNow ?? 1}
+                  </p>
+                  <p className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80 mt-1 tabular-nums">
+                    {analyticsData.live?.educatorsOnline ?? 0} users • {analyticsData.live?.guestsOnline ?? 0} guests
+                  </p>
+                </div>
+
                 <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Active (7d / 24h)</p>
                   <p className="mt-2 text-2xl font-black text-slate-900 dark:text-white tabular-nums">
@@ -449,6 +462,69 @@ const MissionControl: React.FC = () => {
                   </p>
                 </div>
               </div>
+
+              {/* Multi-LLM Grid Balance & Token Conservation Panel */}
+              {analyticsData.aiGrid && (
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-2">
+                        <Zap size={13} className="text-indigo-600 dark:text-indigo-400" />
+                        Balanced Multi-LLM Grid &amp; Token Savings
+                      </h3>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
+                        Runtime provider distribution since last server boot • Lookup traffic offloaded to fast nodes &amp; SHA-256 cache
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs font-bold tabular-nums">
+                      <span className="px-3 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">
+                        Cache Hits: {analyticsData.aiGrid.cacheHits ?? 0}
+                      </span>
+                      <span className="px-3 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300">
+                        ~{(analyticsData.aiGrid.estimatedTokensSaved ?? 0).toLocaleString()} Tokens Saved
+                      </span>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          <th className="py-2 pr-4">Provider</th>
+                          <th className="py-2 px-3">Tier</th>
+                          <th className="py-2 px-3">Status</th>
+                          <th className="py-2 px-3">Requests</th>
+                          <th className="py-2 px-3">Success %</th>
+                          <th className="py-2 pl-3 text-right">Avg Latency</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+                        {(analyticsData.aiGrid.providers || []).map((p: any) => (
+                          <tr key={p.id}>
+                            <td className="py-2.5 pr-4 font-bold text-slate-900 dark:text-slate-100">{p.name}</td>
+                            <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300 tabular-nums">Tier {p.tier}</td>
+                            <td className="py-2.5 px-3">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                p.status === 'active'
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                                  : p.status === 'saturated'
+                                    ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                              }`}>
+                                {p.status}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 font-bold text-slate-800 dark:text-slate-200 tabular-nums">{p.requests}</td>
+                            <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300 tabular-nums">{p.successRate}%</td>
+                            <td className="py-2.5 pl-3 text-right text-slate-600 dark:text-slate-300 tabular-nums">
+                              {p.avgLatencyMs > 0 ? `${p.avgLatencyMs} ms` : '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">

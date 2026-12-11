@@ -46,27 +46,47 @@ export class SynthesizerError extends Error {
 
 const PROVIDER_REQUEST_TIMEOUT_MS = 45_000;
 
+const MAX_HISTORY_TURN_CHARS = 2000;
+const MAX_TOTAL_HISTORY_CHARS = 6000;
+
+function compactTurnText(text: string): string {
+  if (text.length <= MAX_HISTORY_TURN_CHARS) return text;
+  const head = text.slice(0, 1100).trimEnd();
+  const tail = text.slice(-650).trimStart();
+  return `${head}\n...\n${tail}`;
+}
+
 export function normalizeHistoryForProvider(history: any[]): Array<{ role: 'user' | 'assistant'; content: string }> {
   if (!Array.isArray(history)) return [];
   const merged: Array<{ role: 'user' | 'assistant'; content: string }> = [];
 
   for (const item of history) {
     if (!item || typeof item.content !== 'string') continue;
-    const trimmed = item.content.trim();
+    const trimmed = compactTurnText(item.content.trim());
     if (!trimmed) continue;
 
     const normalizedRole: 'user' | 'assistant' = item.role === 'user' ? 'user' : 'assistant';
     const last = merged[merged.length - 1];
     if (last && last.role === normalizedRole) {
-      last.content = `${last.content}\n\n${trimmed}`;
+      last.content = compactTurnText(`${last.content}\n\n${trimmed}`);
     } else {
       merged.push({ role: normalizedRole, content: trimmed });
     }
   }
 
-  // Gemini expects conversation history before the current user prompt not to end with a trailing user turn
-  // that collides unnaturally; merge handles consecutive roles cleanly in buildGeminiContents.
-  return merged;
+  // Enforce a total character budget from newest turns backwards so long chats don't exhaust tokens
+  let totalChars = 0;
+  const budgeted: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+  for (let i = merged.length - 1; i >= 0; i--) {
+    const entry = merged[i];
+    if (totalChars + entry.content.length > MAX_TOTAL_HISTORY_CHARS && budgeted.length > 0) {
+      break;
+    }
+    totalChars += entry.content.length;
+    budgeted.unshift(entry);
+  }
+
+  return budgeted;
 }
 
 export function buildGeminiContents(
@@ -203,16 +223,51 @@ async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): P
   }
 }
 
+interface ProviderTelemetryEntry {
+  requests: number;
+  successes: number;
+  failures: number;
+  totalLatencyMs: number;
+  lastUsedAt: string | null;
+}
+
 export class SynthesizerCore {
   private providers: Map<string, AIProvider>;
   private failedProviders: Map<string, { until: number; retries: number }>;
   private selectionIndices: Map<number, number> = new Map();
   private geminiKeyOffset = 0;
+  private telemetry = new Map<string, ProviderTelemetryEntry>();
+  private cacheHits = 0;
+  private estimatedTokensSaved = 0;
 
   constructor() {
     this.providers = this.initializeProviders();
     this.failedProviders = new Map();
     [1, 2, 3].forEach(t => this.selectionIndices.set(t, 0));
+  }
+
+  private recordProviderOutcome(providerId: string, ok: boolean, latencyMs: number): void {
+    const entry = this.telemetry.get(providerId) || {
+      requests: 0,
+      successes: 0,
+      failures: 0,
+      totalLatencyMs: 0,
+      lastUsedAt: null,
+    };
+    entry.requests += 1;
+    if (ok) {
+      entry.successes += 1;
+      entry.totalLatencyMs += Math.max(0, latencyMs);
+    } else {
+      entry.failures += 1;
+    }
+    entry.lastUsedAt = new Date().toISOString();
+    this.telemetry.set(providerId, entry);
+  }
+
+  public recordCacheHit(savedChars: number = 1800): void {
+    this.cacheHits += 1;
+    this.estimatedTokensSaved += Math.max(150, Math.round(savedChars / 4));
   }
 
   private initializeProviders(): Map<string, AIProvider> {
@@ -419,24 +474,54 @@ export class SynthesizerCore {
     return [];
   }
 
-  private selectCandidates(complexity: number, requiresVision: boolean): AIProvider[] {
+  private selectCandidates(
+    complexity: number,
+    requiresVision: boolean,
+    suggestedProvider?: string
+  ): AIProvider[] {
     const now = Date.now();
-    const targetTier = complexity >= 3 ? 1 : (complexity === 1 ? 3 : 2);
+    const targetTier = complexity >= 3 ? 1 : complexity === 1 ? 3 : 2;
     const allEnabled = Array.from(this.providers.values()).filter(
       (p) => p.enabled && (!requiresVision || p.supportsVision)
     );
 
-    return allEnabled
-      .filter((p) => !this.failedProviders.has(p.id) || now > (this.failedProviders.get(p.id)?.until || 0))
-      .sort((a, b) => {
-        const scoreA = Math.abs(a.tier - targetTier);
-        const scoreB = Math.abs(b.tier - targetTier);
-        if (scoreA !== scoreB) return scoreA - scoreB;
-        const idxA = allEnabled.indexOf(a);
-        const idxB = allEnabled.indexOf(b);
-        const offset = this.selectionIndices.get(a.tier) || 0;
-        return ((idxA + offset) % allEnabled.length) - ((idxB + offset) % allEnabled.length);
-      });
+    // Balanced multi-LLM preference profiles to prevent exhausting any single provider's tokens:
+    // - complexity 1 (lookup/general): fast high-RPM nodes first, preserve flagship Gemini Pro tokens
+    // - complexity 2 (analysis/quiz/rubric): spread evenly across Tier 2 & fast Tier 3 providers
+    // - complexity 3 (5E master plan/3-tier worksheets/deep audit): flagship reasoning nodes first
+    const priorityProfile: string[] =
+      complexity <= 1
+        ? ['groq-llama', 'cerebras', 'gemini-flash-lite', 'deepseek-chat', 'gemini-flash', 'together', 'openrouter', 'mistral-free', 'sambanova', 'gemini-pro']
+        : complexity === 2
+          ? ['gemini-flash', 'groq-llama', 'cerebras', 'deepseek-chat', 'sambanova', 'together', 'gemini-flash-lite', 'openrouter', 'mistral-free', 'gemini-pro']
+          : ['gemini-pro', 'sambanova', 'groq-r1', 'deepseek-chat', 'gemini-flash', 'together', 'cerebras', 'openrouter', 'gemini-flash-lite'];
+
+    const healthy = allEnabled.filter(
+      (p) => !this.failedProviders.has(p.id) || now > (this.failedProviders.get(p.id)?.until || 0)
+    );
+
+    const offset = this.selectionIndices.get(targetTier) || 0;
+
+    return healthy.sort((a, b) => {
+      // Honor explicit non-generic suggestion only when complexity matches heavy reasoning
+      if (suggestedProvider && complexity >= 3) {
+        if (a.id === suggestedProvider && b.id !== suggestedProvider) return -1;
+        if (b.id === suggestedProvider && a.id !== suggestedProvider) return 1;
+      }
+
+      const rankA = priorityProfile.indexOf(a.id);
+      const rankB = priorityProfile.indexOf(b.id);
+      const effA = rankA === -1 ? 99 : rankA;
+      const effB = rankB === -1 ? 99 : rankB;
+
+      // For complexity 2, gently rotate top 4 fast providers round-robin so load spreads cleanly
+      if (complexity === 2 && effA < 4 && effB < 4) {
+        return ((effA + offset) % 4) - ((effB + offset) % 4);
+      }
+
+      if (effA !== effB) return effA - effB;
+      return Math.abs(a.tier - targetTier) - Math.abs(b.tier - targetTier);
+    });
   }
 
   public realignGrid() {
@@ -454,11 +539,11 @@ export class SynthesizerCore {
     const systemPrompt = options.systemPrompt || "You are a world-class pedagogy master.";
     const complexity = options.complexity || 2;
 
-    let candidates = this.selectCandidates(complexity, requiresVision);
+    let candidates = this.selectCandidates(complexity, requiresVision, options.suggestedProvider);
     if (candidates.length === 0 && !_realigned) {
       console.warn("⚠️ [Grid Stream] All nodes temporarily marked saturated. Emergency realignment initiated.");
       this.realignGrid();
-      candidates = this.selectCandidates(complexity, requiresVision);
+      candidates = this.selectCandidates(complexity, requiresVision, options.suggestedProvider);
     }
 
     let hasAnyKey = false;
@@ -472,6 +557,7 @@ export class SynthesizerCore {
 
       for (const apiKey of providerKeys) {
         let yieldedAnyToken = false;
+        const attemptStart = Date.now();
         try {
           if (provider.endpoint === 'native') {
             const ai = new GoogleGenAI({
@@ -501,7 +587,10 @@ export class SynthesizerCore {
                 yield chunk.text;
               }
             }
-            if (yieldedAnyToken) return;
+            if (yieldedAnyToken) {
+              this.recordProviderOutcome(provider.id, true, Date.now() - attemptStart);
+              return;
+            }
             throw new SynthesizerError('SYNTHESIS_FAILED', `${provider.name} returned an empty response.`);
           } else {
             const normalizedHistory = normalizeHistoryForProvider(history);
@@ -558,10 +647,14 @@ export class SynthesizerCore {
                 yield data.choices[0].message.content;
               }
             }
-            if (yieldedAnyToken) return;
+            if (yieldedAnyToken) {
+              this.recordProviderOutcome(provider.id, true, Date.now() - attemptStart);
+              return;
+            }
             throw new SynthesizerError('SYNTHESIS_FAILED', `${provider.name} returned an empty response.`);
           }
         } catch (e: any) {
+          this.recordProviderOutcome(provider.id, false, Date.now() - attemptStart);
           const classified = classifyProviderError(e);
           lastClassifiedError = classified;
           console.warn(`🔴 [Grid Stream] Node ${provider.name} error (${classified.code}): ${classified.message}`);
@@ -668,11 +761,11 @@ export class SynthesizerCore {
     const systemPrompt = options.systemPrompt || "You are a world-class pedagogy master.";
     const complexity = options.complexity || 2;
 
-    let candidates = this.selectCandidates(complexity, requiresVision);
+    let candidates = this.selectCandidates(complexity, requiresVision, options.suggestedProvider);
     if (candidates.length === 0 && !_realigned) {
       console.warn("⚠️ [Grid] All nodes temporarily saturated. Emergency realignment.");
       this.realignGrid();
-      candidates = this.selectCandidates(complexity, requiresVision);
+      candidates = this.selectCandidates(complexity, requiresVision, options.suggestedProvider);
     }
 
     let hasAnyKey = false;
@@ -685,6 +778,7 @@ export class SynthesizerCore {
       hasAnyKey = true;
 
       for (const apiKey of providerKeys) {
+        const attemptStart = Date.now();
         try {
           if (provider.endpoint === 'native') {
             const ai = new GoogleGenAI({
@@ -709,6 +803,7 @@ export class SynthesizerCore {
             if (!res.text) {
               throw new SynthesizerError('SYNTHESIS_FAILED', `${provider.name} returned empty output.`);
             }
+            this.recordProviderOutcome(provider.id, true, Date.now() - attemptStart);
             return { text: res.text, provider: provider.name };
           } else {
             const normalizedHistory = normalizeHistoryForProvider(history);
@@ -732,9 +827,11 @@ export class SynthesizerCore {
             const data = await res.json();
             const text = data?.choices?.[0]?.message?.content;
             if (!text) throw new Error('Empty completion content');
+            this.recordProviderOutcome(provider.id, true, Date.now() - attemptStart);
             return { text, provider: provider.name };
           }
         } catch (e: any) {
+          this.recordProviderOutcome(provider.id, false, Date.now() - attemptStart);
           const classified = classifyProviderError(e);
           lastClassifiedError = classified;
           console.warn(`🔴 [Grid] Node ${provider.name} error (${classified.code}): ${classified.message}`);
@@ -804,6 +901,42 @@ export class SynthesizerCore {
       status: !p.enabled ? 'disabled' : (this.failedProviders.has(p.id) && now < (this.failedProviders.get(p.id)?.until || 0)) ? 'saturated' : 'active',
       tier: p.tier
     }));
+  }
+
+  public getGridTelemetry() {
+    const now = Date.now();
+    let totalRequests = 0;
+    const providers = Array.from(this.providers.values()).map((p) => {
+      const stats = this.telemetry.get(p.id);
+      const requests = stats?.requests || 0;
+      const successes = stats?.successes || 0;
+      totalRequests += requests;
+      const status = !p.enabled
+        ? 'disabled'
+        : this.failedProviders.has(p.id) && now < (this.failedProviders.get(p.id)?.until || 0)
+          ? 'saturated'
+          : 'active';
+
+      return {
+        id: p.id,
+        name: p.name,
+        tier: p.tier,
+        status,
+        requests,
+        successes,
+        failures: stats?.failures || 0,
+        successRate: requests > 0 ? Math.round((successes / requests) * 100) : 100,
+        avgLatencyMs: successes > 0 ? Math.round((stats?.totalLatencyMs || 0) / successes) : 0,
+        lastUsedAt: stats?.lastUsedAt || null,
+      };
+    });
+
+    return {
+      totalRequests,
+      cacheHits: this.cacheHits,
+      estimatedTokensSaved: this.estimatedTokensSaved,
+      providers,
+    };
   }
 }
 

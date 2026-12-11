@@ -23,6 +23,7 @@ import {
 import { APP_NAME } from '../constants';
 import { BrandMark } from '../components/BrandMark';
 import { SocialMediaLinks } from '../components/SocialMediaLinks';
+import { LivePulseBanner } from '../components/LivePulseBanner';
 
 interface LandingProps {
   onStart: (mode?: 'login' | 'signup') => void;
@@ -499,6 +500,9 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitl
             </div>
           </div>
         </section>
+
+        {/* Live Platform Activity Pulse */}
+        <LivePulseBanner variant="landing" currentView="landing" />
 
         {/* Capabilities Bento Grid */}
         <section

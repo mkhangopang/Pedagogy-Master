@@ -1,5 +1,5 @@
 import { SupabaseClient } from '@supabase/supabase-js';
-import { synthesize, synthesizeStream } from './synthesizer-core';
+import { getSynthesizer, synthesize, synthesizeStream } from './synthesizer-core';
 import { retrieveRelevantChunks } from '../rag/retriever';
 import { extractSLOCodes, normalizeSLO } from '../rag/slo-extractor';
 import { indexDocumentForRAG } from '../rag/document-indexer';
@@ -419,6 +419,28 @@ USER_QUERY: "${userPrompt}"`;
     ? history.filter((h) => h && typeof h.content === 'string' && h.content.trim().length > 0).slice(-6)
     : [];
 
+  const isDeterministicStreamCacheable =
+    cleanHistory.length === 0 &&
+    !options?.images?.length &&
+    intentData.complexity < 3 &&
+    (intentData.intent === 'lookup' || intentData.intent === 'general') &&
+    !/\b(create|generate|build|design|write)\b/i.test(userPrompt);
+
+  const streamCacheKey = isDeterministicStreamCacheable
+    ? `synth:stream:${createHash('sha256')
+        .update(`${safePriorityDocumentId || 'none'}::${toolType || 'default'}::${userPrompt.trim().toLowerCase()}`)
+        .digest('hex')}`
+    : null;
+
+  if (streamCacheKey) {
+    const cachedStreamText = await kv.get<string>(streamCacheKey);
+    if (cachedStreamText) {
+      getSynthesizer().recordCacheHit(cachedStreamText.length + finalPrompt.length);
+      yield cachedStreamText;
+      return;
+    }
+  }
+
   const stream = synthesizeStream(finalPrompt, {
     history: cleanHistory,
     images: options?.images,
@@ -428,8 +450,14 @@ USER_QUERY: "${userPrompt}"`;
     complexity: intentData.complexity
   });
 
+  let accumulated = '';
   for await (const token of stream) {
+    if (streamCacheKey) accumulated += token;
     yield token;
+  }
+
+  if (streamCacheKey && accumulated.trim().length > 40) {
+    await kv.set(streamCacheKey, accumulated, 1800).catch(() => {});
   }
 }
 
@@ -498,7 +526,10 @@ export async function generateAIResponse(
   // 3. Cache Lookup (SHA-256)
   const cacheKey = `synth:${createHash('sha256').update(userPrompt).digest('hex')}`;
   const cached = await kv.get<string>(cacheKey);
-  if (cached) return { text: cached, provider: 'Neural Cache', metadata: { cached: true } };
+  if (cached) {
+    getSynthesizer().recordCacheHit(cached.length + userPrompt.length);
+    return { text: cached, provider: 'Neural Cache', metadata: { cached: true } };
+  }
 
   // 4. Document Retrieval
   let effectiveDocumentIds: string[] = [];

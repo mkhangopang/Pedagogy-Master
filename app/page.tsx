@@ -595,6 +595,40 @@ export default function App() {
     }
   }, [pendingRemix, session, guestSession]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let sid = '';
+    try {
+      sid = window.sessionStorage.getItem('pm_live_presence_sid') || '';
+      if (!sid) {
+        sid =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `sess_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+        window.sessionStorage.setItem('pm_live_presence_sid', sid);
+      }
+    } catch {
+      sid = `sess_${Date.now()}`;
+    }
+
+    const sendHeartbeat = () => {
+      fetch('/api/stats/live', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          sessionId: sid,
+          view: currentView,
+          isGuest: Boolean(!session && guestSession),
+        }),
+      }).catch(() => {});
+    };
+
+    sendHeartbeat();
+    const timer = setInterval(sendHeartbeat, 90_000);
+    return () => clearInterval(timer);
+  }, [currentView, session, guestSession]);
+
   // Only show full-screen auth resolving if the user is trying to view a protected workspace view
   const isProtectedView = currentView !== 'landing' && currentView !== 'login';
   if (isAuthResolving && isProtectedView && !bypassHandshake) return (

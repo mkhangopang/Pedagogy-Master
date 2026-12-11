@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdminClient, getSupabaseServerClient } from '../../../../lib/supabase';
 import { isAdminUser } from '../../../../lib/auth/user-role';
 import { UserProfile } from '../../../../types';
+import { getLivePresenceSnapshot } from '../../../../lib/stats/live-presence';
+import { getSynthesizer } from '../../../../lib/ai/synthesizer-core';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -202,6 +204,8 @@ export async function GET(req: NextRequest) {
         proInterested: planInterestProUsers.size,
         enterpriseInterested: planInterestEntUsers.size,
       },
+      live: getLivePresenceSnapshot(),
+      aiGrid: getSynthesizer().getGridTelemetry(),
     });
   } catch (err: any) {
     console.error('[Admin Analytics] Unexpected error:', err);

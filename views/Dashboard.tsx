@@ -1,14 +1,16 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   FileText, Zap, Activity, BookOpen, ArrowRight, Building, 
-  Cloud, CloudOff, Settings, Save, CheckCircle2, Loader2, X, ShieldCheck
+  Cloud, CloudOff, Settings, Save, CheckCircle2, Loader2, X, ShieldCheck,
+  BarChart3, Clock, Languages, Share2, Target
 } from 'lucide-react';
 import { UserProfile, Document, UserRole } from '../types';
 import { supabase } from '../lib/supabase';
 import { logActivity } from '../lib/activity-logger';
 import { APP_NAME } from '../constants';
+import { LivePulseBanner } from '../components/LivePulseBanner';
 
 interface DashboardProps {
   user: UserProfile;
@@ -20,12 +22,51 @@ interface DashboardProps {
   onExitGuest?: (targetMode?: 'login' | 'signup') => void;
 }
 
+interface PersonalAnalyticsPayload {
+  syntheses7d: number;
+  syntheses30d: number;
+  translations: { total: number; urdu: number; sindhi: number };
+  slosCompleted: number;
+  estimatedHoursSaved: number;
+  shares: { count: number; views: number; clones: number };
+  toolBreakdown: Array<{ tool: string; label: string; count: number }>;
+  dailyActivity: Array<{ date: string; label: string; syntheses: number; translations: number }>;
+}
+
 const Dashboard: React.FC<DashboardProps> = ({ user, documents, health, onCheckHealth, onViewChange, onProfileUpdate, onExitGuest }) => {
   const [isEditingBranding, setIsEditingBranding] = useState(false);
   const [tempWorkspaceName, setTempWorkspaceName] = useState(user.workspaceName || '');
   const [isSavingBranding, setIsSavingBranding] = useState(false);
+  const [myAnalytics, setMyAnalytics] = useState<PersonalAnalyticsPayload | null>(null);
+  const [loadingAnalytics, setLoadingAnalytics] = useState(false);
 
   const brandName = user.workspaceName || APP_NAME;
+
+  useEffect(() => {
+    if (user.isGuest) return;
+    let cancelled = false;
+    const loadPersonalAnalytics = async () => {
+      setLoadingAnalytics(true);
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.access_token) return;
+        const res = await fetch('/api/analytics/me', {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as PersonalAnalyticsPayload;
+        if (!cancelled) setMyAnalytics(data);
+      } catch {
+        // Non-blocking personal analytics
+      } finally {
+        if (!cancelled) setLoadingAnalytics(false);
+      }
+    };
+    loadPersonalAnalytics();
+    return () => {
+      cancelled = true;
+    };
+  }, [user.isGuest, user.id]);
 
   const handleSaveBranding = async () => {
     setIsSavingBranding(true);
@@ -122,6 +163,12 @@ const Dashboard: React.FC<DashboardProps> = ({ user, documents, health, onCheckH
         <StatCard title="Plan Tier" value={activeTierLabel} icon={<ShieldCheck size={18} className="text-purple-600 dark:text-purple-400" />} color="purple" />
       </section>
 
+      <LivePulseBanner
+        variant="workspace"
+        currentView="dashboard"
+        isGuest={Boolean(user.isGuest)}
+      />
+
       <div className="grid grid-cols-1 gap-6">
         <section 
           onClick={() => onViewChange('tools')}
@@ -141,6 +188,195 @@ const Dashboard: React.FC<DashboardProps> = ({ user, documents, health, onCheckH
           </div>
         </section>
       </div>
+
+      {/* Teaching Impact & Workspace Analytics */}
+      <section aria-label="Educator workspace analytics" className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-sm space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
+              <BarChart3 size={16} />
+              <span className="text-[11px] font-extrabold uppercase tracking-widest">Teaching Impact Analytics</span>
+            </div>
+            <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight mt-1">
+              30-Day Classroom Velocity
+            </h2>
+          </div>
+          {user.isGuest && onExitGuest && (
+            <button
+              type="button"
+              onClick={() => onExitGuest('signup')}
+              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold whitespace-nowrap self-start"
+            >
+              Sign Up Free to Track Your Impact
+            </button>
+          )}
+        </div>
+
+        {user.isGuest ? (
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Create a free educator account to track your weekly lesson syntheses, Urdu &amp; Sindhi translations, SLO mastery progress, shared link views, and estimated prep hours saved.
+          </p>
+        ) : loadingAnalytics && !myAnalytics ? (
+          <div className="py-8 flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+            <Loader2 size={16} className="animate-spin text-indigo-600" />
+            Loading your 30-day workspace analytics...
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <Zap size={12} className="text-indigo-600 dark:text-indigo-400" />
+                  Syntheses (30d)
+                </div>
+                <div className="mt-1.5 text-2xl font-black text-slate-900 dark:text-white tabular-nums">
+                  {myAnalytics?.syntheses30d ?? 0}
+                </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                  {myAnalytics?.syntheses7d ?? 0} in last 7 days
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <Clock size={12} className="text-emerald-600 dark:text-emerald-400" />
+                  Est. Prep Saved
+                </div>
+                <div className="mt-1.5 text-2xl font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
+                  {myAnalytics?.estimatedHoursSaved ?? 0} hrs
+                </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                  Based on ~30m/plan &amp; 15m/translation
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <Languages size={12} className="text-teal-600 dark:text-teal-400" />
+                  Urdu &amp; Sindhi
+                </div>
+                <div className="mt-1.5 text-2xl font-black text-slate-900 dark:text-white tabular-nums">
+                  {myAnalytics?.translations?.total ?? 0}
+                </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                  UR: {myAnalytics?.translations?.urdu ?? 0} • SD: {myAnalytics?.translations?.sindhi ?? 0}
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <Share2 size={12} className="text-amber-600 dark:text-amber-400" />
+                  SLOs &amp; Shares
+                </div>
+                <div className="mt-1.5 text-2xl font-black text-slate-900 dark:text-white tabular-nums">
+                  {myAnalytics?.slosCompleted ?? 0}
+                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 ml-1">SLOs</span>
+                </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                  {myAnalytics?.shares?.count ?? 0} shared ({myAnalytics?.shares?.views ?? 0} views)
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+              {/* 7-Day Activity Bars */}
+              <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    7-Day Activity Trend
+                  </h3>
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Syntheses + Translations
+                  </span>
+                </div>
+                <div className="grid grid-cols-7 gap-2 items-end h-28 pt-3">
+                  {(() => {
+                    const days = myAnalytics?.dailyActivity || [];
+                    const maxVal = Math.max(
+                      1,
+                      ...days.map((d) => d.syntheses + d.translations)
+                    );
+                    return days.map((d) => {
+                      const total = d.syntheses + d.translations;
+                      const heightPct = total > 0 ? Math.max(14, Math.round((total / maxVal) * 100)) : 6;
+                      return (
+                        <div key={d.date} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                          <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+                            {total > 0 ? total : ''}
+                          </span>
+                          <div className="w-full max-w-[32px] flex-1 flex items-end">
+                            <div
+                              style={{ height: `${heightPct}%` }}
+                              title={`${d.label}: ${d.syntheses} syntheses, ${d.translations} translations`}
+                              className={`w-full rounded-t-lg transition-all ${
+                                total > 0
+                                  ? 'bg-indigo-600 dark:bg-indigo-500'
+                                  : 'bg-slate-200 dark:bg-slate-700/60'
+                              }`}
+                            />
+                          </div>
+                          <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                            {d.label}
+                          </span>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              </div>
+
+              {/* Tool Breakdown */}
+              <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 space-y-3.5">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                    <Target size={13} className="text-indigo-600 dark:text-indigo-400" />
+                    Most Used Tools
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => onViewChange('tools')}
+                    className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+                  >
+                    Open Tools
+                  </button>
+                </div>
+                {myAnalytics?.toolBreakdown && myAnalytics.toolBreakdown.length > 0 ? (
+                  <div className="space-y-2.5">
+                    {(() => {
+                      const topCount = Math.max(1, myAnalytics.toolBreakdown[0].count);
+                      return myAnalytics.toolBreakdown.map((item) => {
+                        const pct = Math.max(10, Math.round((item.count / topCount) * 100));
+                        return (
+                          <div key={item.tool} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-semibold text-slate-800 dark:text-slate-100">
+                                {item.label}
+                              </span>
+                              <span className="font-bold text-indigo-700 dark:text-indigo-300 tabular-nums">
+                                {item.count}
+                              </span>
+                            </div>
+                            <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden">
+                              <div
+                                style={{ width: `${pct}%` }}
+                                className="h-full rounded-full bg-indigo-600 dark:bg-indigo-500"
+                              />
+                            </div>
+                          </div>
+                        );
+                      });
+                    })()}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-600 dark:text-slate-300 py-4">
+                    Run your first 5E lesson plan, quiz, rubric, or 3-tier worksheet to see tool distribution here.
+                  </p>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </section>
 
       {isEditingBranding && (
         <div className="fixed inset-0 z-[600] flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-xl animate-in fade-in duration-300">
