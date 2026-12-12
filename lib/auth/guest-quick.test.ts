@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
-import { POST, GUEST_QUICK_IP_DAILY_LIMIT } from '../../app/api/auth/guest-quick/route';
+import { POST } from '../../app/api/auth/guest-quick/route';
 import {
+  GUEST_QUICK_IP_DAILY_LIMIT,
   GUEST_SESSION_QUERY_LIMIT,
   verifyGuestToken,
   hashClientIp,

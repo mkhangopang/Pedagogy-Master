@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   extractRequestIp,
   getGuestQuotaStatus,
+  GUEST_QUICK_IP_DAILY_LIMIT,
   hashClientIp,
   mintGuestToken,
 } from '../../../../lib/auth/guest-token';
@@ -9,8 +10,6 @@ import { kv } from '../../../../lib/kv';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-export const GUEST_QUICK_IP_DAILY_LIMIT = 2;
 
 export async function POST(req: NextRequest) {
   try {

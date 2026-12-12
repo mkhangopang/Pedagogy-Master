@@ -8,6 +8,7 @@ export const CAPTCHA_TTL_SECONDS = 5 * 60; // 5 minutes
 export const CAPTCHA_MIN_SOLVE_MS = 400;
 export const GUEST_SESSION_QUERY_LIMIT = 5;
 export const GUEST_IP_DAILY_LIMIT = 8;
+export const GUEST_QUICK_IP_DAILY_LIMIT = 2;
 
 const globalForGuest = globalThis as typeof globalThis & {
   __pmGuestFallbackSecret?: string;
