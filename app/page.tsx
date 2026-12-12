@@ -5,7 +5,20 @@ import { supabase, getSupabaseHealth, getOrCreateProfile, isSupabaseConfigured, 
 import Landing, { type QuickTryStarter } from '../views/Landing';
 import { UserRole, SubscriptionPlan, UserProfile, NeuralBrain, Document } from '../types';
 import { DEFAULT_MASTER_PROMPT, DEFAULT_BLOOM_RULES } from '../constants';
-import { Loader2, Menu, MessageSquarePlus, Share2, Check } from 'lucide-react';
+import {
+  Loader2,
+  Menu,
+  X,
+  PanelLeftClose,
+  PanelLeftOpen,
+  MessageSquarePlus,
+  Share2,
+  Check,
+  Search,
+  LayoutDashboard,
+  Wrench,
+  BrainCircuit,
+} from 'lucide-react';
 import { trackProductEvent } from '../lib/analytics';
 import { normalizeAuthEntryMode } from '../lib/auth/auth-mode';
 import { formatAuthError } from '../lib/auth/auth-error';
@@ -21,6 +34,9 @@ import {
 
 // Code-split heavy views and drawers to keep the landing page compile & bundle minimal
 const Sidebar = lazy(() => import('../components/Sidebar'));
+const QuickJumpPalette = lazy(() =>
+  import('../components/QuickJumpPalette').then((m) => ({ default: m.QuickJumpPalette }))
+);
 const Policy = lazy(() => import('../views/Policy'));
 const ProviderStatusBar = lazy(() =>
   import('../components/ProviderStatusBar').then((m) => ({ default: m.ProviderStatusBar }))
@@ -66,6 +82,8 @@ export default function App() {
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isQuickJumpOpen, setIsQuickJumpOpen] = useState(false);
+  const [recentViews, setRecentViews] = useState<string[]>([]);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [isViewHydrated, setIsViewHydrated] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'signup' | 'forgot-password' | 'update-password'>('login');
@@ -84,6 +102,85 @@ export default function App() {
   authModeRef.current = authMode;
 
   const GUEST_STORAGE_KEY = 'pm_guest_session_v1';
+  const SIDEBAR_COLLAPSED_KEY = 'pm_sidebar_collapsed_v1';
+
+  const navigateToView = useCallback((nextView: string) => {
+    setCurrentView((prev) => {
+      if (prev && prev !== nextView && prev !== 'landing' && prev !== 'login') {
+        setRecentViews((history) => [prev, ...history.filter((v) => v !== prev && v !== nextView)].slice(0, 3));
+      }
+      return nextView;
+    });
+    setIsSidebarOpen(false);
+  }, []);
+
+  const handleSetCollapsed = useCallback((collapsed: boolean) => {
+    setIsCollapsed(collapsed);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, []);
+
+  const handleToggleMenu = useCallback(() => {
+    if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+      handleSetCollapsed(!isCollapsed);
+    } else {
+      setIsSidebarOpen((prev) => !prev);
+    }
+  }, [isCollapsed, handleSetCollapsed]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const savedCollapsed = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+      if (savedCollapsed === '1') {
+        setIsCollapsed(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if (!session && !guestSession) return;
+        e.preventDefault();
+        setIsQuickJumpOpen((prev) => !prev);
+        return;
+      }
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b' && !isTyping) {
+        if (!session && !guestSession) return;
+        e.preventDefault();
+        handleToggleMenu();
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        if (isQuickJumpOpen) {
+          setIsQuickJumpOpen(false);
+        } else if (isSidebarOpen) {
+          setIsSidebarOpen(false);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [session, guestSession, isQuickJumpOpen, isSidebarOpen, handleToggleMenu]);
 
   const handleClearStarter = useCallback(() => {
     setPendingStarter(null);
@@ -827,40 +924,121 @@ export default function App() {
     setUserProfile(p => (p ? { ...p, queriesUsed: p.queriesUsed + 1 } : null));
   };
 
+  const VIEW_TITLES: Record<string, string> = {
+    dashboard: 'Dashboard',
+    tools: 'Neural Tools',
+    chat: 'Neural Chat',
+    documents: 'Curriculum Vault',
+    standards: 'Standards Browser',
+    tracker: 'Progress Tracker',
+    activity_log: 'Activity Log',
+    pricing: 'Pricing Tiers',
+    policy: 'Policy & Terms',
+    brain: 'Master Recipe',
+    audit: 'System Audit',
+    mission: 'Mission Control',
+    onboarding: 'Educator Setup',
+  };
+  const currentViewTitle = VIEW_TITLES[currentView] || currentView.replace(/[-_]/g, ' ');
+  const remainingRuns = Math.max(0, safeProfile.queriesLimit - safeProfile.queriesUsed);
+
   return (
-    <div className={`flex h-screen bg-slate-50 dark:bg-slate-950 overflow-hidden print:h-auto print:overflow-visible ${theme === 'dark' ? 'dark' : ''}`}>
-      {isSidebarOpen && <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[90] lg:hidden" onClick={() => setIsSidebarOpen(false)} />}
-      <div className={`fixed inset-y-0 left-0 z-[100] transform lg:relative lg:translate-x-0 transition-all duration-300 ease-in-out no-print ${isSidebarOpen ? 'translate-x-0 w-72' : '-translate-x-full lg:translate-x-0'} ${isCollapsed ? 'lg:w-20' : 'lg:w-64'}`}>
-        <Suspense fallback={<div className="w-64 h-full bg-white dark:bg-slate-900 border-r dark:border-slate-800" />}>
-          <Sidebar currentView={currentView} onViewChange={v => { setCurrentView(v); setIsSidebarOpen(false); }} userProfile={safeProfile} isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} theme={theme} toggleTheme={toggleTheme} onExitGuest={handleExitGuest} />
+    <div className={`flex h-screen bg-[#F8FAFC] dark:bg-[#0B1120] overflow-hidden print:h-auto print:overflow-visible ${theme === 'dark' ? 'dark' : ''}`}>
+      {/* Mobile / tablet backdrop — clicking anywhere outside closes the menu smoothly */}
+      <div
+        aria-hidden="true"
+        onClick={() => setIsSidebarOpen(false)}
+        className={`fixed inset-0 bg-slate-950/45 backdrop-blur-sm z-[90] lg:hidden transition-opacity duration-200 ${
+          isSidebarOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      />
+
+      {/* Responsive Sidebar Container (compositor-only slide on mobile, smooth width rail on desktop) */}
+      <div
+        className={`fixed inset-y-0 left-0 z-[100] lg:relative transition-[transform,width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] no-print ${
+          isSidebarOpen ? 'translate-x-0 w-72' : '-translate-x-full w-72 lg:translate-x-0'
+        } ${isCollapsed ? 'lg:w-[72px]' : 'lg:w-64'}`}
+      >
+        <Suspense fallback={<div className="w-64 h-full bg-slate-900 border-r border-slate-800" />}>
+          <Sidebar
+            currentView={currentView}
+            onViewChange={navigateToView}
+            userProfile={safeProfile}
+            isCollapsed={isCollapsed}
+            setIsCollapsed={handleSetCollapsed}
+            onClose={() => setIsSidebarOpen(false)}
+            theme={theme}
+            toggleTheme={toggleTheme}
+            onExitGuest={handleExitGuest}
+          />
         </Suspense>
       </div>
+
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden print:overflow-visible">
         {!isGuestMode && safeProfile.role === UserRole.APP_ADMIN && (
           <Suspense fallback={null}>
             <ProviderStatusBar />
           </Suspense>
         )}
-        <header className="flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 bg-white dark:bg-slate-900 border-b dark:border-slate-800 shadow-sm z-40 no-print">
+
+        {/* Ergonomic Workspace Header: Unified Menu Toggle + Breadcrumb + Quick Jump + Primary Action */}
+        <header className="h-14 flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-slate-200/80 dark:border-slate-800 z-40 shrink-0 no-print">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            {/* Unified Click-to-Open / Click-to-Close Menu Toggle (both Mobile & Desktop) */}
             <button
               type="button"
-              onClick={() => setIsSidebarOpen(true)}
-              aria-label="Open workspace navigation"
-              className="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl shrink-0"
+              onClick={handleToggleMenu}
+              aria-label={isSidebarOpen || !isCollapsed ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={isSidebarOpen || !isCollapsed}
+              title="Toggle menu (Ctrl+B)"
+              className="min-w-[42px] min-h-[42px] lg:min-w-[38px] lg:min-h-[38px] flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 active:scale-95"
             >
-              <Menu size={22} />
+              <span className="lg:hidden">
+                {isSidebarOpen ? <X size={20} /> : <Menu size={20} />}
+              </span>
+              <span className="hidden lg:inline-flex">
+                {isCollapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+              </span>
             </button>
-            <span className="font-black text-indigo-950 dark:text-white tracking-tight text-sm uppercase truncate">{currentView.replace('-', ' ')}</span>
+
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 min-w-0 text-sm">
+              <button
+                type="button"
+                onClick={() => navigateToView('dashboard')}
+                className="hidden sm:inline text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-medium transition-colors whitespace-nowrap"
+              >
+                Workspace
+              </button>
+              <span className="hidden sm:inline text-slate-300 dark:text-slate-600 select-none" aria-hidden="true">
+                /
+              </span>
+              <span className="font-semibold text-slate-900 dark:text-slate-100 tracking-tight truncate">
+                {currentViewTitle}
+              </span>
+            </nav>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {/* Quick Jump trigger (Cmd+K / Ctrl+K) */}
+            <button
+              type="button"
+              onClick={() => setIsQuickJumpOpen(true)}
+              aria-label="Open quick jump navigation"
+              className="hidden md:inline-flex items-center gap-2 min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 hover:bg-slate-200/70 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              <Search size={14} />
+              <span>Quick jump</span>
+              <kbd className="font-mono text-[10px] text-slate-400 dark:text-slate-500 ml-1">Ctrl K</kbd>
+            </button>
+
             {safeProfile.role !== UserRole.APP_ADMIN && (
-              <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums whitespace-nowrap">
+              <span className="hidden sm:inline text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                 {isGuestMode
-                  ? `Guest Preview: ${Math.max(0, safeProfile.queriesLimit - safeProfile.queriesUsed)}/${safeProfile.queriesLimit} left`
-                  : `${Math.max(0, safeProfile.queriesLimit - safeProfile.queriesUsed)}/${safeProfile.queriesLimit} free today`}
+                  ? `Preview · ${remainingRuns}/${safeProfile.queriesLimit} left`
+                  : `${remainingRuns}/${safeProfile.queriesLimit} runs today`}
               </span>
             )}
+
             <button
               type="button"
               onClick={async () => {
@@ -881,17 +1059,18 @@ export default function App() {
                   // ignore clipboard restriction
                 }
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold whitespace-nowrap"
+              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 active:scale-[0.98]"
               title="Copy link to invite fellow educators"
             >
               {shareCopied ? <Check size={14} className="text-emerald-600 dark:text-emerald-400" /> : <Share2 size={14} />}
-              <span className="hidden sm:inline">{shareCopied ? 'Copied!' : 'Share'}</span>
+              <span className="hidden sm:inline">{shareCopied ? 'Copied' : 'Share'}</span>
             </button>
+
             {isGuestMode ? (
               <button
                 type="button"
                 onClick={() => handleExitGuest('signup')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap shadow-sm"
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 active:scale-[0.98]"
               >
                 <span>Create Free Account</span>
               </button>
@@ -899,7 +1078,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsFeedbackOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold whitespace-nowrap shadow-sm"
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 active:scale-[0.98]"
               >
                 <MessageSquarePlus size={14} />
                 <span>Feedback</span>
@@ -907,35 +1086,103 @@ export default function App() {
             )}
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar print:overflow-visible print:p-0">
-          <div className="max-w-6xl mx-auto w-full">
-            <Suspense fallback={<div className="flex justify-center p-20"><Loader2 className="animate-spin text-indigo-600" size={32} /></div>}>
+
+        <main className="flex-1 overflow-y-auto p-4 pb-20 md:p-7 md:pb-20 lg:pb-8 custom-scrollbar print:overflow-visible print:p-0">
+          <div key={currentView} className="max-w-6xl mx-auto w-full pm-view-enter">
+            <Suspense fallback={<div className="flex justify-center p-20"><Loader2 className="animate-spin text-indigo-600" size={30} /></div>}>
               {(() => {
-                const props = { 
-                  user: safeProfile, documents: isGuestMode ? [] : documents, onProfileUpdate: setUserProfile, health: healthStatus as any, 
-                  onCheckHealth: () => isGuestMode ? Promise.resolve(true) : getSupabaseHealth().then(setHealthStatus).then(() => true), onViewChange: setCurrentView 
+                const props = {
+                  user: safeProfile,
+                  documents: isGuestMode ? [] : documents,
+                  onProfileUpdate: setUserProfile,
+                  health: healthStatus as any,
+                  onCheckHealth: () =>
+                    isGuestMode ? Promise.resolve(true) : getSupabaseHealth().then(setHealthStatus).then(() => true),
+                  onViewChange: navigateToView,
                 };
                 switch (currentView) {
                   case 'dashboard': return <Dashboard {...props} onExitGuest={handleExitGuest} />;
-                  case 'chat': return <ChatView user={safeProfile} brain={brain} documents={isGuestMode ? [] : documents} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} />;
+                  case 'chat': return <ChatView user={safeProfile} brain={brain} documents={isGuestMode ? [] : documents} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={navigateToView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} />;
                   case 'documents': return <DocumentsView documents={isGuestMode ? [] : documents} userProfile={safeProfile} onAddDocument={async () => { if (!isGuestMode) await fetchAppData(safeProfile.id, safeProfile.email); }} onUpdateDocument={async(id, u) => setDocuments(d => d.map(x => x.id === id ? {...x,...u}:x))} onDeleteDocument={async (id) => setDocuments(d => d.filter(x => x.id !== id))} isConnected={healthStatus.status === 'connected'} onUpgradeFromGuest={() => handleExitGuest('signup')} />;
-                  case 'tools': return <ToolsView user={safeProfile} brain={brain} documents={isGuestMode ? [] : documents} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} initialRemix={pendingRemix} onClearRemix={handleClearRemix} initialStarter={pendingStarter} onClearStarter={handleClearStarter} />;
+                  case 'tools': return <ToolsView user={safeProfile} brain={brain} documents={isGuestMode ? [] : documents} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={navigateToView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} initialRemix={pendingRemix} onClearRemix={handleClearRemix} initialStarter={pendingStarter} onClearStarter={handleClearStarter} />;
                   case 'tracker': return <TrackerView user={safeProfile} documents={isGuestMode ? [] : documents} onUpgradeFromGuest={() => handleExitGuest('signup')} />;
                   case 'standards': return <StandardsBrowserView user={safeProfile} documents={isGuestMode ? [] : documents} />;
-                  case 'activity_log': return <ActivityLogView user={safeProfile} documents={isGuestMode ? [] : documents} onViewChange={setCurrentView} />;
-                  case 'onboarding': return isGuestMode ? <ToolsView user={safeProfile} brain={brain} documents={[]} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} initialRemix={pendingRemix} onClearRemix={handleClearRemix} initialStarter={pendingStarter} onClearStarter={handleClearStarter} /> : <OnboardingView user={safeProfile} onComplete={(p) => { setUserProfile(p); setCurrentView('dashboard'); }} />;
+                  case 'activity_log': return <ActivityLogView user={safeProfile} documents={isGuestMode ? [] : documents} onViewChange={navigateToView} />;
+                  case 'onboarding': return isGuestMode ? <ToolsView user={safeProfile} brain={brain} documents={[]} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={navigateToView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} initialRemix={pendingRemix} onClearRemix={handleClearRemix} initialStarter={pendingStarter} onClearStarter={handleClearStarter} /> : <OnboardingView user={safeProfile} onComplete={(p) => { setUserProfile(p); navigateToView('dashboard'); }} />;
                   case 'brain': return !isGuestMode && safeProfile.role === UserRole.APP_ADMIN ? <BrainControlView brain={brain} onUpdate={setBrain} /> : <Dashboard {...props} onExitGuest={handleExitGuest} />;
                   case 'audit': return !isGuestMode && safeProfile.role === UserRole.APP_ADMIN ? <AuditView user={safeProfile} /> : <Dashboard {...props} onExitGuest={handleExitGuest} />;
                   case 'mission': return !isGuestMode && safeProfile.role === UserRole.APP_ADMIN ? <MissionView /> : <Dashboard {...props} onExitGuest={handleExitGuest} />;
-                  case 'pricing': return <PricingView currentPlan={safeProfile.plan} onUpgrade={() => isGuestMode ? handleExitGuest('signup') : setCurrentView('dashboard')} />;
-                  case 'policy': return <Policy onBack={() => setCurrentView('pricing')} />;
+                  case 'pricing': return <PricingView currentPlan={safeProfile.plan} onUpgrade={() => isGuestMode ? handleExitGuest('signup') : navigateToView('dashboard')} />;
+                  case 'policy': return <Policy onBack={() => navigateToView('pricing')} />;
                   default: return <Dashboard {...props} onExitGuest={handleExitGuest} />;
                 }
               })()}
             </Suspense>
           </div>
         </main>
+
+        {/* Thumb-Zone Mobile Bottom Quick Bar (56px height, <15% viewport cap) */}
+        <nav
+          aria-label="Quick mobile navigation"
+          className="lg:hidden fixed bottom-0 inset-x-0 h-14 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 z-40 grid grid-cols-4 px-2 no-print"
+        >
+          {[
+            { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
+            { id: 'tools', label: 'Tools', icon: Wrench },
+            { id: 'chat', label: 'Chat', icon: BrainCircuit },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = currentView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigateToView(item.id)}
+                aria-current={active ? 'page' : undefined}
+                className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors active:scale-95 ${
+                  active
+                    ? 'text-indigo-600 dark:text-indigo-400'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                <Icon size={18} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setIsSidebarOpen((prev) => !prev)}
+            aria-expanded={isSidebarOpen}
+            aria-label={isSidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors active:scale-95 ${
+              isSidebarOpen
+                ? 'text-indigo-600 dark:text-indigo-400'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            }`}
+          >
+            {isSidebarOpen ? <X size={18} /> : <Menu size={18} />}
+            <span>{isSidebarOpen ? 'Close' : 'Menu'}</span>
+          </button>
+        </nav>
       </div>
+
+      {isQuickJumpOpen && (
+        <Suspense fallback={null}>
+          <QuickJumpPalette
+            isOpen={isQuickJumpOpen}
+            onClose={() => setIsQuickJumpOpen(false)}
+            currentView={currentView}
+            recentViews={recentViews}
+            onNavigate={navigateToView}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onToggleSidebar={handleToggleMenu}
+            isAdmin={!isGuestMode && safeProfile.role === UserRole.APP_ADMIN}
+          />
+        </Suspense>
+      )}
+
       {!isGuestMode && isFeedbackOpen && (
         <Suspense fallback={null}>
           <PilotFeedbackDrawer
