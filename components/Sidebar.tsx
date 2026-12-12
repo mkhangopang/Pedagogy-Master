@@ -58,32 +58,56 @@ const Sidebar: React.FC<SidebarProps> = ({
   const isDev = !isGuest && userProfile.role === UserRole.APP_ADMIN;
   const isStakeholder = !!userProfile.stakeholderRole;
 
-  const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'chat', label: 'Neural Chat', icon: BrainCircuit },
-    { id: 'documents', label: 'Curriculum Vault', icon: FileText },
-    { id: 'standards', label: 'Standards Browser', icon: SearchCheck },
-    { id: 'tools', label: 'Neural Tools', icon: Wrench },
-    { id: 'tracker', label: 'Progress Tracker', icon: ClipboardCheck },
+  type NavItem = { id: string; label: string; icon: React.ComponentType<{ size?: number; className?: string }> };
+  type NavSection = { title?: string; items: NavItem[] };
+
+  const navSections: NavSection[] = [
+    {
+      items: [
+        { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { id: 'tools', label: 'Neural Tools', icon: Wrench },
+        { id: 'chat', label: 'Neural Chat', icon: BrainCircuit },
+      ],
+    },
+    {
+      title: 'Curriculum',
+      items: [
+        { id: 'documents', label: 'Curriculum Vault', icon: FileText },
+        { id: 'standards', label: 'Standards Browser', icon: SearchCheck },
+        { id: 'tracker', label: 'Progress Tracker', icon: ClipboardCheck },
+      ],
+    },
+  ];
+
+  const workspaceItems: NavItem[] = [
     { id: 'activity_log', label: 'Activity Log', icon: Activity },
   ];
 
   // 🏛️ STAKEHOLDER LENS INJECTION (ZERO COST)
   if (userProfile.stakeholderRole === StakeholderRole.GOVT_AUDITOR) {
-    navItems.push({ id: 'audit_logs', label: 'Alignment Registry', icon: SearchCheck });
+    workspaceItems.push({ id: 'audit_logs', label: 'Alignment Registry', icon: SearchCheck });
   }
   if (userProfile.stakeholderRole === StakeholderRole.NGO_OBSERVER) {
-    navItems.push({ id: 'impact_metrics', label: 'Impact Narrative', icon: BarChart3 });
+    workspaceItems.push({ id: 'impact_metrics', label: 'Impact Narrative', icon: BarChart3 });
+  }
+  if (userProfile.role !== UserRole.APP_ADMIN) {
+    workspaceItems.push({ id: 'pricing', label: 'Pricing Tiers', icon: CreditCard });
   }
 
-  if (userProfile.role !== UserRole.APP_ADMIN) {
-    navItems.push({ id: 'pricing', label: 'Pricing Tiers', icon: CreditCard });
-  }
+  navSections.push({
+    title: 'Workspace',
+    items: workspaceItems,
+  });
 
   if (isDev) {
-    navItems.push({ id: 'brain', label: 'Master Recipe', icon: BrainCircuit });
-    navItems.push({ id: 'audit', label: 'System Audit', icon: Scale });
-    navItems.push({ id: 'mission', label: 'Mission Control', icon: ShieldAlert });
+    navSections.push({
+      title: 'Admin',
+      items: [
+        { id: 'brain', label: 'Master Recipe', icon: BrainCircuit },
+        { id: 'audit', label: 'System Audit', icon: Scale },
+        { id: 'mission', label: 'Mission Control', icon: ShieldAlert },
+      ],
+    });
   }
 
   const handleSignOut = async () => {
@@ -121,14 +145,14 @@ const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside className={`h-full bg-indigo-950 dark:bg-slate-950 text-white flex flex-col transition-all duration-300 relative w-full border-r border-transparent dark:border-slate-800 shadow-2xl`}>
-      <button onClick={(e) => { e.stopPropagation(); setIsCollapsed(!isCollapsed); }} className="absolute -right-3 top-20 w-6 h-6 bg-indigo-600 dark:bg-slate-800 rounded-full flex items-center justify-center border-2 border-indigo-950 dark:border-slate-950 hover:bg-indigo-500 z-[110] hidden lg:flex shadow-xl">
+      <button onClick={(e) => { e.stopPropagation(); setIsCollapsed(!isCollapsed); }} aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="absolute -right-3 top-20 w-6 h-6 bg-indigo-600 dark:bg-slate-800 rounded-full flex items-center justify-center border-2 border-indigo-950 dark:border-slate-950 hover:bg-indigo-500 z-[110] hidden lg:flex shadow-xl">
         {isCollapsed ? <ChevronRight size={12} /> : <ChevronLeft size={12} />}
       </button>
 
-      <div className="p-5 sm:p-6 flex items-center justify-between gap-2">
-        <div className={`flex items-center min-w-0 ${isCollapsed ? 'justify-center w-full' : 'gap-3'}`}>
-          <BrandMark size={36} className="shrink-0 shadow-lg shadow-indigo-950/30" />
-          {!isCollapsed && <span className="text-base sm:text-lg font-black truncate tracking-tight uppercase">{APP_NAME}</span>}
+      <div className="px-4 py-4 sm:px-5 sm:py-5 flex items-center justify-between gap-2">
+        <div className={`flex items-center min-w-0 ${isCollapsed ? 'justify-center w-full' : 'gap-2.5'}`}>
+          <BrandMark size={34} className="shrink-0 shadow-lg shadow-indigo-950/30" />
+          {!isCollapsed && <span className="text-[15px] font-black truncate tracking-tight uppercase leading-none">{APP_NAME}</span>}
         </div>
         {onClose && (
           <button
@@ -142,17 +166,35 @@ const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      <nav className="flex-1 px-4 mt-2 space-y-1 overflow-y-auto custom-scrollbar" aria-label="Workspace navigation">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = currentView === item.id;
-          return (
-            <button key={item.id} onClick={() => { onViewChange(item.id); if (onClose) onClose(); }} className={`w-full min-h-[44px] flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all group ${isActive ? 'bg-indigo-600 text-white shadow-lg font-bold' : 'text-indigo-100/85 hover:bg-white/10 hover:text-white'} ${isCollapsed ? 'justify-center px-0' : ''}`}>
-              <Icon size={20} className={`shrink-0 ${isActive ? 'text-white' : 'group-hover:text-white'}`} />
-              {!isCollapsed && <span className="font-medium truncate text-sm uppercase tracking-tight">{item.label}</span>}
-            </button>
-          );
-        })}
+      <nav className="flex-1 px-3 pb-3 space-y-4 overflow-y-auto sidebar-scrollbar" aria-label="Workspace navigation">
+        {navSections.map((section, sectionIdx) => (
+          <div key={section.title || `section-${sectionIdx}`} className="space-y-1">
+            {section.title && !isCollapsed && (
+              <div className="px-3 pb-1 pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-300/70 select-none">
+                {section.title}
+              </div>
+            )}
+            {section.title && isCollapsed && (
+              <div className="mx-2 my-1 border-t border-white/10" aria-hidden="true" />
+            )}
+            {section.items.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  title={isCollapsed ? item.label : undefined}
+                  onClick={() => { onViewChange(item.id); if (onClose) onClose(); }}
+                  className={`w-full min-h-[40px] flex items-center gap-3 px-3 py-2 rounded-xl transition-all group ${isActive ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-950/40 font-bold' : 'text-indigo-100/85 hover:bg-white/10 hover:text-white'} ${isCollapsed ? 'justify-center px-0' : ''}`}
+                >
+                  <Icon size={18} className={`shrink-0 ${isActive ? 'text-white' : 'text-indigo-200/90 group-hover:text-white'}`} />
+                  {!isCollapsed && <span className="font-semibold truncate text-[13px] tracking-tight">{item.label}</span>}
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       <div className="p-4 border-t border-white/10 bg-black/15">
