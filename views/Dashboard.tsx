@@ -107,10 +107,10 @@ const Dashboard: React.FC<DashboardProps> = ({ user, documents, health, onCheckH
         <div>
           <div className="flex items-center gap-2 mb-2">
              <Building size={12} className="text-slate-500 dark:text-slate-400" />
-             <span className="text-[10px] font-bold uppercase tracking-widest text-slate-600 dark:text-slate-400">{brandName} Node</span>
+             <span className="text-[10px] font-bold uppercase tracking-widest text-slate-600 dark:text-slate-400">{brandName} Studio</span>
           </div>
           <h1 className="text-3xl md:text-5xl font-bold text-slate-900 dark:text-slate-100 tracking-tighter uppercase">Workspace</h1>
-          <p className="text-slate-600 dark:text-slate-300 mt-1 font-semibold text-xs">Ident: <span className="text-indigo-600 dark:text-indigo-400">{displayName}</span></p>
+          <p className="text-slate-600 dark:text-slate-300 mt-1 font-semibold text-xs">Signed in as: <span className="text-indigo-600 dark:text-indigo-400">{displayName}</span></p>
         </div>
         
         <div className="flex flex-wrap gap-2">

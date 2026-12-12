@@ -25,13 +25,51 @@ import { BrandMark } from '../components/BrandMark';
 import { SocialMediaLinks } from '../components/SocialMediaLinks';
 import { LivePulseBanner } from '../components/LivePulseBanner';
 
+export interface QuickTryStarter {
+  prompt?: string;
+  toolType?: string;
+  title?: string;
+}
+
 interface LandingProps {
   onStart: (mode?: 'login' | 'signup') => void;
-  onTryGuest?: () => void;
+  onTryGuest?: (starter?: QuickTryStarter) => void;
   pendingRemixTitle?: string;
 }
 
-type PreviewTabId = 'lesson' | 'rubric' | 'slo';
+type PreviewTabId = 'lesson' | 'worksheet' | 'rubric' | 'slo';
+
+const QUICK_TRY_PRESETS: Array<{
+  id: PreviewTabId;
+  chipLabel: string;
+  toolType: string;
+  prompt: string;
+}> = [
+  {
+    id: 'lesson',
+    chipLabel: 'Photosynthesis 5E (Gr 8)',
+    toolType: 'master_plan',
+    prompt: 'Create a 45-minute 5E lesson plan on Photosynthesis for Grade 8 Science with formative exit questions.',
+  },
+  {
+    id: 'worksheet',
+    chipLabel: 'Fractions 3-Tier Worksheet',
+    toolType: 'differentiated_worksheets',
+    prompt: 'Generate a Three-Tier Differentiated Worksheet (Support, Core, Challenge + Answer Key) on Grade 5 Equivalent Fractions.',
+  },
+  {
+    id: 'rubric',
+    chipLabel: 'IGCSE Lab Rubric',
+    toolType: 'fidelity_rubric',
+    prompt: 'Build a 4-level Cambridge IGCSE Physics Lab Investigation rubric with measurable scoring criteria.',
+  },
+  {
+    id: 'slo',
+    chipLabel: 'SLO Coverage Audit',
+    toolType: 'audit_tagger',
+    prompt: 'Run a Grade 9 Science SLO coverage & Bloom cognitive balance audit highlighting key student misconceptions.',
+  },
+];
 
 const PREVIEW_TABS: Record<
   PreviewTabId,
@@ -41,6 +79,8 @@ const PREVIEW_TABS: Record<
     framework: string;
     title: string;
     summary: string;
+    toolType: string;
+    starterPrompt: string;
     metrics: { label: string; value: string }[];
     items: { code: string; title: string; detail: string }[];
   }
@@ -52,6 +92,8 @@ const PREVIEW_TABS: Record<
     title: 'Newton’s Second Law & Net Force Vectors',
     summary:
       '45-minute inquiry sequence scaffolded from hands-on cart acceleration labs to algebraic modeling.',
+    toolType: 'master_plan',
+    starterPrompt: 'Create a 45-minute 5E lesson plan on Newton’s Second Law and Net Force Vectors for Grade 9 Physics.',
     metrics: [
       { label: 'Duration', value: '45 min' },
       { label: 'Bloom Level', value: 'Apply / Analyze' },
@@ -75,6 +117,38 @@ const PREVIEW_TABS: Record<
       },
     ],
   },
+  worksheet: {
+    label: '3-Tier Sheet',
+    standardCode: 'MATH-G5.3',
+    framework: 'Mixed-Ability • Support / Core / Challenge',
+    title: 'Equivalent Fractions & Unlike Denominators',
+    summary:
+      'Ready-to-print three-tier classroom handout plus complete teacher answer key in one run.',
+    toolType: 'differentiated_worksheets',
+    starterPrompt: 'Generate a Three-Tier Differentiated Worksheet (Support, Core, Challenge + Answer Key) on Grade 5 Equivalent Fractions.',
+    metrics: [
+      { label: 'Tiers', value: 'Support / Core / + ' },
+      { label: 'Answer Key', value: 'Included' },
+      { label: 'Prep Time', value: '~20 sec' },
+    ],
+    items: [
+      {
+        code: 'Tier 1 Support',
+        title: 'Visual fraction bars & guided step boxes',
+        detail: 'Sentence starters and visual shading models for foundational learners.',
+      },
+      {
+        code: 'Tier 2 Core',
+        title: 'Standard procedural & word problems',
+        detail: '6 curriculum-aligned equivalence & comparison tasks with workspace lines.',
+      },
+      {
+        code: 'Tier 3 Challenge',
+        title: 'Multi-step error analysis & reasoning',
+        detail: 'Open-ended justification problems plus full teacher answer key.',
+      },
+    ],
+  },
   rubric: {
     label: 'Bloom Rubric',
     standardCode: 'IGCSE-0625',
@@ -82,6 +156,8 @@ const PREVIEW_TABS: Record<
     title: 'Experimental Method & Error Analysis Rubric',
     summary:
       'Four-level observable criterion scale calibrated for laboratory notebooks and practical assessments.',
+    toolType: 'fidelity_rubric',
+    starterPrompt: 'Build a 4-level Cambridge IGCSE Physics Lab Investigation rubric with measurable scoring criteria.',
     metrics: [
       { label: 'Criteria', value: '4 Domains' },
       { label: 'Max Score', value: '16 pts' },
@@ -112,6 +188,8 @@ const PREVIEW_TABS: Record<
     title: 'Term Coverage & Cognitive Balance Report',
     summary:
       'Cross-references uploaded PDF syllabus chapters against completed assessments and lesson plans.',
+    toolType: 'audit_tagger',
+    starterPrompt: 'Run a Grade 9 Science SLO coverage & Bloom cognitive balance audit highlighting key student misconceptions.',
     metrics: [
       { label: 'SLOs Mapped', value: '24 / 28' },
       { label: 'Coverage', value: '86%' },
@@ -140,11 +218,33 @@ const PREVIEW_TABS: Record<
 const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitle }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activePreview, setActivePreview] = useState<PreviewTabId>('lesson');
+  const [quickPrompt, setQuickPrompt] = useState('');
+  const [quickToolType, setQuickToolType] = useState<string>('master_plan');
+  const [launchingQuick, setLaunchingQuick] = useState(false);
   const currentYear = new Date().getFullYear();
 
   const currentTab = PREVIEW_TABS[activePreview];
 
   const closeMobileMenu = () => setMobileMenuOpen(false);
+
+  const handleHeroQuickTry = async (overridePrompt?: string, overrideTool?: string) => {
+    const promptToRun = (overridePrompt ?? quickPrompt).trim() || currentTab.starterPrompt;
+    const toolToRun = overrideTool || quickToolType || currentTab.toolType;
+    if (onTryGuest) {
+      setLaunchingQuick(true);
+      try {
+        await onTryGuest({
+          prompt: promptToRun,
+          toolType: toolToRun,
+          title: promptToRun.slice(0, 80),
+        });
+      } finally {
+        setLaunchingQuick(false);
+      }
+      return;
+    }
+    onStart('signup');
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-x-hidden selection:bg-indigo-600 selection:text-white font-sans scroll-smooth">
@@ -203,10 +303,10 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitl
             {onTryGuest && (
               <button
                 type="button"
-                onClick={onTryGuest}
+                onClick={() => onTryGuest()}
                 className="px-3.5 py-2 text-sm font-semibold text-teal-700 dark:text-teal-300 hover:text-teal-800 dark:hover:text-teal-200 transition-colors whitespace-nowrap shrink-0"
               >
-                Guest Preview
+                Try Free (No Sign-Up)
               </button>
             )}
             <button
@@ -290,7 +390,7 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitl
                   }}
                   className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm transition-colors"
                 >
-                  Try Guest Preview
+                  Try Free (No Sign-Up)
                 </button>
               )}
             </div>
@@ -309,7 +409,7 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitl
                 {onTryGuest && (
                   <button
                     type="button"
-                    onClick={onTryGuest}
+                    onClick={() => onTryGuest()}
                     className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs whitespace-nowrap"
                   >
                     Open in Guest Preview
@@ -335,58 +435,101 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitl
             {/* Hero Copy */}
             <div className="lg:col-span-6 space-y-6 sm:space-y-7 text-center lg:text-left">
               <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-700 dark:text-indigo-300">
-                Institutional Curriculum Engineering
+                AI Lesson &amp; Curriculum Studio • EN / اردو / سنڌي
               </p>
 
               <h1
                 id="hero-heading"
-                className="text-[clamp(2.35rem,4.6vw,4.35rem)] font-extrabold text-slate-900 dark:text-slate-100 tracking-tight leading-[1.06] text-balance"
+                className="text-[clamp(2.25rem,4.5vw,4.1rem)] font-extrabold text-slate-900 dark:text-slate-100 tracking-tight leading-[1.06] text-balance"
               >
-                Precision Pedagogy{' '}
+                Lesson Plans, Worksheets &amp; Rubrics{' '}
                 <span className="text-indigo-600 dark:text-indigo-400">
-                  Built on Standards.
+                  Built in 20 Seconds.
                 </span>
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-medium max-w-xl mx-auto lg:mx-0">
-                Upload curriculum PDFs once to synthesize 5E lesson plans, Bloom-scaled quizzes, STREAM maker projects, and SLO mastery audits in English, Urdu, or Sindhi.
+                Type any topic or upload your syllabus PDF to generate 5E lesson plans, 3-tier worksheets, Bloom quizzes, and SLO audits — free to try in 1 click, no sign-up required.
               </p>
+
+              {/* Zero-Friction Instant Quick-Try Bar */}
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-3.5 shadow-lg shadow-slate-200/60 dark:shadow-none max-w-xl mx-auto lg:mx-0 space-y-2.5 text-left">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void handleHeroQuickTry();
+                  }}
+                  className="flex flex-col sm:flex-row gap-2"
+                >
+                  <input
+                    type="text"
+                    value={quickPrompt}
+                    onChange={(e) => setQuickPrompt(e.target.value)}
+                    aria-label="Enter a topic or grade level to try free"
+                    placeholder="e.g. Grade 8 Photosynthesis 5E or Fractions Worksheet..."
+                    className="flex-1 min-h-[46px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={launchingQuick}
+                    className="min-h-[46px] px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm shadow-md shadow-indigo-600/20 transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 disabled:opacity-60"
+                  >
+                    {launchingQuick ? 'Opening...' : 'Try Free Now'}
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </form>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mr-1">
+                    Instant examples:
+                  </span>
+                  {QUICK_TRY_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        setActivePreview(preset.id);
+                        setQuickPrompt(preset.prompt);
+                        setQuickToolType(preset.toolType);
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                        activePreview === preset.id && quickPrompt === preset.prompt
+                          ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
+                          : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400'
+                      }`}
+                    >
+                      {preset.chipLabel}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center lg:justify-start gap-3">
                 <button
                   type="button"
                   onClick={() => onStart('signup')}
-                  className="min-h-[48px] px-7 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-bold text-sm sm:text-base shadow-lg shadow-indigo-600/20 transition-all flex items-center justify-center gap-2.5 group whitespace-nowrap shrink-0"
+                  className="min-h-[46px] px-6 py-3 bg-slate-900 dark:bg-slate-100 hover:opacity-90 text-white dark:text-slate-950 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
                 >
-                  Create Free Account
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  Create Free Account (12 runs/day)
+                  <ArrowRight className="w-4 h-4" />
                 </button>
-                {onTryGuest && (
-                  <button
-                    type="button"
-                    onClick={onTryGuest}
-                    className="min-h-[48px] px-6 py-3.5 bg-teal-600 hover:bg-teal-700 text-white rounded-2xl font-bold text-sm shadow-sm transition-all whitespace-nowrap shrink-0"
-                  >
-                    Try Guest Preview
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={() => onStart('login')}
-                  className="min-h-[48px] px-6 py-3.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-2xl font-bold text-sm hover:border-indigo-500 transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[46px] px-5 py-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-2xl font-bold text-sm hover:border-indigo-500 transition-colors whitespace-nowrap shrink-0"
                 >
                   Sign In
                 </button>
               </div>
 
-              <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <div className="pt-1 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                   Sindh Board, IGCSE &amp; KSA Vision 2030
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  Word (.docx), PDF &amp; Print Ready
+                  Word (.docx), PDF &amp; WhatsApp Brief
                 </span>
               </div>
             </div>
@@ -408,9 +551,9 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitl
                   <div
                     role="tablist"
                     aria-label="Sample instructional artifact modes"
-                    className="grid grid-cols-3 gap-1 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl shrink-0"
+                    className="grid grid-cols-4 gap-1 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl shrink-0"
                   >
-                    {(['lesson', 'rubric', 'slo'] as PreviewTabId[]).map((tabId) => {
+                    {(['lesson', 'worksheet', 'rubric', 'slo'] as PreviewTabId[]).map((tabId) => {
                       const active = activePreview === tabId;
                       return (
                         <button
@@ -419,7 +562,7 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitl
                           role="tab"
                           aria-selected={active}
                           onClick={() => setActivePreview(tabId)}
-                          className={`min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                          className={`min-h-[36px] px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap ${
                             active
                               ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-sm'
                               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -484,14 +627,15 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitl
 
                   <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800">
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Interactive sample • Grounded from uploaded syllabus context
+                      Sample output • Customize live for your grade &amp; board
                     </span>
                     <button
                       type="button"
-                      onClick={onTryGuest || (() => onStart('signup'))}
-                      className="min-h-[40px] px-4 py-2 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 rounded-xl font-bold text-xs uppercase tracking-wider hover:opacity-90 transition-opacity inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                      disabled={launchingQuick}
+                      onClick={() => void handleHeroQuickTry(currentTab.starterPrompt, currentTab.toolType)}
+                      className="min-h-[40px] px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-bold text-xs uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-60"
                     >
-                      Open in Workspace
+                      Customize This Sample Free
                       <ArrowUpRight size={14} />
                     </button>
                   </div>
@@ -678,7 +822,7 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitl
                   {onTryGuest && (
                     <button
                       type="button"
-                      onClick={onTryGuest}
+                      onClick={() => onTryGuest()}
                       className="min-h-[48px] px-6 py-4 bg-white/10 hover:bg-white/20 border border-white/25 text-white rounded-2xl font-bold text-sm transition-colors whitespace-nowrap"
                     >
                       Try Guest Preview
@@ -806,7 +950,7 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitl
                     <li>
                       <button
                         type="button"
-                        onClick={onTryGuest}
+                        onClick={() => onTryGuest()}
                         className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors text-left"
                       >
                         Try Guest Preview

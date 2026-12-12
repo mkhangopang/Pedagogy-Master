@@ -82,9 +82,9 @@ const Onboarding: React.FC<OnboardingProps> = ({ user, onComplete }) => {
               <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center mb-8">
                 <GraduationCap className="w-8 h-8 text-white" />
               </div>
-              <h2 className="text-2xl font-bold tracking-tight uppercase mb-4">Onboarding</h2>
+              <h2 className="text-2xl font-bold tracking-tight uppercase mb-4">Educator Setup</h2>
               <p className="text-indigo-100 text-sm leading-relaxed opacity-80">
-                Configure your pedagogical node to align with your institutional standards.
+                Personalize your teaching preferences and school curriculum defaults.
               </p>
             </div>
             
@@ -95,7 +95,7 @@ const Onboarding: React.FC<OnboardingProps> = ({ user, onComplete }) => {
                     {s}
                   </div>
                   <span className={`text-[10px] font-bold uppercase tracking-widest ${step === s ? 'text-white' : 'text-white/50'}`}>
-                    {s === 1 ? 'Identity' : s === 2 ? 'Context' : 'Finalize'}
+                    {s === 1 ? 'Profile' : s === 2 ? 'Teaching Focus' : 'Ready'}
                   </span>
                 </div>
               ))}
@@ -107,8 +107,8 @@ const Onboarding: React.FC<OnboardingProps> = ({ user, onComplete }) => {
             {step === 1 && (
               <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
                 <div>
-                  <h3 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight uppercase">Identity Node</h3>
-                  <p className="text-slate-600 dark:text-slate-300 text-sm mt-1">How should the system address you?</p>
+                  <h3 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight uppercase">Educator Profile</h3>
+                  <p className="text-slate-600 dark:text-slate-300 text-sm mt-1">How should we address you in exports and lesson headers?</p>
                 </div>
 
                 <div className="space-y-4">
@@ -228,18 +228,18 @@ const Onboarding: React.FC<OnboardingProps> = ({ user, onComplete }) => {
                 </div>
                 
                 <div>
-                  <h3 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight uppercase">Neural Grid Ready</h3>
-                  <p className="text-slate-600 dark:text-slate-300 text-sm mt-1">Your pedagogical node has been successfully initialized.</p>
+                  <h3 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight uppercase">Workspace Ready</h3>
+                  <p className="text-slate-600 dark:text-slate-300 text-sm mt-1">Your teaching profile and preferred standards are saved.</p>
                 </div>
 
                 <div className="bg-slate-50 dark:bg-slate-800/80 p-6 rounded-[2rem] border border-slate-200 dark:border-slate-700 text-left space-y-3">
                   <div className="flex items-center gap-3">
                     <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" size={16} />
-                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">Identity: {formData.name}</span>
+                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">Educator: {formData.name}</span>
                   </div>
                   <div className="flex items-center gap-3">
                     <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" size={16} />
-                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">Node: {formData.school_name}</span>
+                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">School: {formData.school_name}</span>
                   </div>
                   <div className="flex items-center gap-3">
                     <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" size={16} />

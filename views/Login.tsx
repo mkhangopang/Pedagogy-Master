@@ -306,7 +306,6 @@ const Login: React.FC<LoginProps> = ({
       else if (view === 'signup') {
         if (!cleanEmail) throw new Error("Please enter your email address.");
         if (password.length < 8) throw new Error("Password must be at least 8 characters long.");
-        if (password !== confirmPassword) throw new Error("Passwords do not match. Please verify your entries.");
         
         let signupData: any = null;
         let signupError: any = null;
@@ -760,7 +759,7 @@ const Login: React.FC<LoginProps> = ({
                     <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
                   </svg>
                 )}
-                Continue with Google
+                Continue with Google (1-Click)
               </button>
 
               <div className="relative my-8">
@@ -885,7 +884,7 @@ const Login: React.FC<LoginProps> = ({
                     value={password} 
                     onChange={(e) => setPassword(e.target.value)} 
                     className="w-full pl-12 pr-12 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 text-sm" 
-                    placeholder={view === 'update-password' ? 'Min 8 characters' : '••••••••'} 
+                    placeholder={view === 'signup' || view === 'update-password' ? 'Min 8 characters' : '••••••••'} 
                     required 
                   />
                   <button 
@@ -900,8 +899,8 @@ const Login: React.FC<LoginProps> = ({
               </div>
             )}
 
-            {/* Confirm Password input */}
-            {(view === 'signup' || view === 'update-password') && (
+            {/* Confirm Password input (recovery / reset only to keep signup frictionless) */}
+            {view === 'update-password' && (
               <div className="space-y-1">
                 <label htmlFor="auth-confirm-password" className="text-sm font-semibold text-slate-700 dark:text-slate-200 ml-1">
                   Confirm Password
@@ -1071,7 +1070,7 @@ const Login: React.FC<LoginProps> = ({
                 onClick={onTryGuest}
                 className="w-full py-2.5 px-4 rounded-xl border border-teal-300 dark:border-teal-700 bg-teal-50/70 dark:bg-teal-950/30 text-teal-800 dark:text-teal-200 hover:bg-teal-100/80 dark:hover:bg-teal-950/60 text-xs font-bold uppercase tracking-wider transition-colors whitespace-nowrap"
               >
-                Or Try Guest Preview (5 Free Runs)
+                Or Try Free Now (5 Runs — No Sign-Up)
               </button>
             </div>
           )}

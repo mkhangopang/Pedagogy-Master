@@ -17,7 +17,7 @@ import { NeuralBrain, Document, UserProfile, SubscriptionPlan } from '../types';
 import { ChatInput } from '../components/chat/ChatInput';
 import { MessageItem } from '../components/chat/MessageItem';
 import { supabase } from '../lib/supabase';
-import { ToolType, getToolDisplayName, isValidToolType } from '../lib/ai/tool-router';
+import { ToolType, detectToolIntent, getToolDisplayName, isValidToolType } from '../lib/ai/tool-router';
 import { markdownToHtml } from '../lib/markdown-renderer';
 import { PRINT_STYLES } from '../lib/tools-constants';
 import { logActivity } from '../lib/activity-logger';
@@ -54,11 +54,13 @@ interface ToolsProps {
   onSelectDocument?: (docId: string | null) => void;
   initialRemix?: PendingRemixPayload | null;
   onClearRemix?: () => void;
+  initialStarter?: { prompt: string; toolType?: ToolType } | null;
+  onClearStarter?: () => void;
 }
 
 type PersonaMode = 'architect' | 'creative' | 'auditor';
 
-const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user, onViewChange, onUpgradeFromGuest, onSelectDocument, initialRemix, onClearRemix }) => {
+const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user, onViewChange, onUpgradeFromGuest, onSelectDocument, initialRemix, onClearRemix, initialStarter, onClearStarter }) => {
   const [activeTool, setActiveTool] = useState<ToolType | null>(null);
   const [persona, setPersona] = useState<PersonaMode>('architect');
   const [messages, setMessages] = useState<any[]>([]);
@@ -96,6 +98,7 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
   const [shareLinkCopied, setShareLinkCopied] = useState(false);
   const [whatsappBriefState, setWhatsappBriefState] = useState<{ brief: string; copied: boolean } | null>(null);
   const appliedRemixKeyRef = useRef<string | null>(null);
+  const appliedStarterKeyRef = useRef<string | null>(null);
   
   const scrollRef = useRef<HTMLDivElement>(null);
   const streamFileInputRef = useRef<HTMLInputElement>(null);
@@ -266,12 +269,15 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
     isStreamTool &&
     (isGuest || (streamQuota !== null && !streamQuota.isDeveloper && !streamQuota.allowed));
 
-  const handleGenerate = async (userInput: string, handoffContext?: string) => {
-    const hasStreamInputs = isStreamTool && (streamMaterials.trim().length > 0 || Boolean(streamPhoto));
-    if ((!userInput.trim() && !hasStreamInputs) || isGenerating || !canQuery || streamQuotaBlocked) return;
+  const handleGenerate = async (userInput: string, handoffContext?: string, toolOverride?: ToolType) => {
+    const effectiveTool = toolOverride || activeTool || 'master_plan';
+    const effectiveStreamBlocked =
+      effectiveTool === 'stream_project' &&
+      (isGuest || (streamQuota !== null && !streamQuota.isDeveloper && !streamQuota.allowed));
+    const hasStreamInputs = effectiveTool === 'stream_project' && (streamMaterials.trim().length > 0 || Boolean(streamPhoto));
+    if ((!userInput.trim() && !hasStreamInputs) || isGenerating || !canQuery || effectiveStreamBlocked) return;
 
     const startTime = performance.now();
-    const effectiveTool = activeTool || 'master_plan';
     const displayPrompt = userInput.trim() || (streamMaterials.trim()
       ? `Generate STREAM project from materials: ${streamMaterials.trim().slice(0, 140)}`
       : `Generate STREAM project from uploaded materials photo (${streamPhoto?.name || 'image'})`);
@@ -410,6 +416,25 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
       setIsGenerating(false);
     }
   };
+
+  const handleGenerateRef = useRef(handleGenerate);
+  handleGenerateRef.current = handleGenerate;
+
+  useEffect(() => {
+    if (!initialStarter?.prompt?.trim() || !canQuery || isGenerating) return;
+    const starterKey = `${initialStarter.toolType || 'auto'}:${initialStarter.prompt.trim()}`;
+    if (appliedStarterKeyRef.current === starterKey) return;
+    appliedStarterKeyRef.current = starterKey;
+
+    const targetTool: ToolType =
+      initialStarter.toolType && isValidToolType(initialStarter.toolType)
+        ? initialStarter.toolType
+        : detectToolIntent(initialStarter.prompt).tool;
+
+    setActiveTool(targetTool);
+    onClearStarter?.();
+    void handleGenerateRef.current(initialStarter.prompt.trim(), undefined, targetTool);
+  }, [initialStarter, canQuery, isGenerating, onClearStarter]);
 
   const handleWorkflowTransition = () => {
     if (!workflowRecommendation || isGenerating) return;

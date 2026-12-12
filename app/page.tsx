@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, Suspense, lazy, useCallback, useRef } from 'react';
 import { supabase, getSupabaseHealth, getOrCreateProfile, isSupabaseConfigured, getCredentials, refreshSupabaseInstance } from '../lib/supabase';
-import Landing from '../views/Landing';
+import Landing, { type QuickTryStarter } from '../views/Landing';
 import { UserRole, SubscriptionPlan, UserProfile, NeuralBrain, Document } from '../types';
 import { DEFAULT_MASTER_PROMPT, DEFAULT_BLOOM_RULES } from '../constants';
 import { Loader2, Menu, MessageSquarePlus, Share2, Check } from 'lucide-react';
@@ -12,6 +12,7 @@ import { formatAuthError } from '../lib/auth/auth-error';
 import { BlinkingRobot } from '../components/BlinkingRobot';
 import type { VerifiedGuestSession } from '../components/GuestCaptchaModal';
 import { isAdminUser } from '../lib/auth/user-role';
+import { detectToolIntent, isValidToolType, type ToolType } from '../lib/ai/tool-router';
 import {
   isValidShareId,
   PENDING_REMIX_STORAGE_KEY,
@@ -76,10 +77,18 @@ export default function App() {
   const [pendingRemix, setPendingRemix] = useState<PendingRemixPayload | null>(null);
   const pendingRemixRef = useRef<PendingRemixPayload | null>(null);
   pendingRemixRef.current = pendingRemix;
+  const [pendingStarter, setPendingStarter] = useState<{ prompt: string; toolType?: ToolType } | null>(null);
+  const pendingStarterRef = useRef<{ prompt: string; toolType?: ToolType } | null>(null);
+  pendingStarterRef.current = pendingStarter;
   const authModeRef = useRef(authMode);
   authModeRef.current = authMode;
 
   const GUEST_STORAGE_KEY = 'pm_guest_session_v1';
+
+  const handleClearStarter = useCallback(() => {
+    setPendingStarter(null);
+    pendingStarterRef.current = null;
+  }, []);
 
   const handleClearRemix = useCallback(() => {
     setPendingRemix(null);
@@ -125,7 +134,7 @@ export default function App() {
       successRate: 0,
       isGuest: true,
     });
-    setHealthStatus({ status: 'connected', message: 'Preview Node' });
+    setHealthStatus({ status: 'connected', message: 'Preview Ready' });
     setShowGuestModal(false);
     setCurrentView('tools');
     if (typeof window !== 'undefined') {
@@ -136,6 +145,54 @@ export default function App() {
       }
     }
   }, []);
+
+  const handleTryGuest = useCallback(
+    async (starter?: QuickTryStarter) => {
+      if (starter?.prompt?.trim()) {
+        const cleanPrompt = starter.prompt.trim().slice(0, 800);
+        const resolvedTool: ToolType = isValidToolType(starter.toolType)
+          ? starter.toolType
+          : detectToolIntent(cleanPrompt).tool;
+        const nextStarter = { prompt: cleanPrompt, toolType: resolvedTool };
+        pendingStarterRef.current = nextStarter;
+        setPendingStarter(nextStarter);
+      }
+
+      try {
+        const res = await fetch('/api/auth/guest-quick', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ hp: '' }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.guestToken && data?.guestId) {
+          handleGuestVerified({
+            guestToken: data.guestToken,
+            guestId: data.guestId,
+            expiresAt: data.expiresAt || Date.now() + 6 * 3600 * 1000,
+            limit: typeof data?.quota?.limit === 'number' ? data.quota.limit : 5,
+            used: typeof data?.quota?.used === 'number' ? data.quota.used : 0,
+          });
+          return;
+        }
+        if (res.status === 429 && data?.code === 'QUOTA_EXCEEDED' && data?.requiresCaptcha === false) {
+          setAuthMode('signup');
+          authModeRef.current = 'signup';
+          setUrlAuthError(
+            data.error ||
+              'Guest preview allowance reached on this network. Create a free account for 12 daily runs.'
+          );
+          setCurrentView('login');
+          return;
+        }
+      } catch {
+        // Fall through to interactive verification modal
+      }
+
+      setShowGuestModal(true);
+    },
+    [handleGuestVerified]
+  );
 
   const handleExitGuest = useCallback((targetMode: 'login' | 'signup' = 'signup') => {
     clearGuestSession();
@@ -476,8 +533,8 @@ export default function App() {
           }
         }
 
-        if (!profile.onboarding_completed) {
-          setCurrentView('onboarding');
+        if (pendingRemixRef.current || pendingStarterRef.current) {
+          setCurrentView('tools');
         }
       }
     });
@@ -653,7 +710,7 @@ export default function App() {
             <Login 
               initialMode={authMode} 
               initialError={urlAuthError}
-              onTryGuest={() => setShowGuestModal(true)}
+              onTryGuest={() => void handleTryGuest()}
               onSession={(newSession) => {
                 clearGuestSession();
                 setSession(newSession);
@@ -661,7 +718,7 @@ export default function App() {
                 authModeRef.current = 'login';
                 setUrlAuthError(null);
                 fetchAppData(newSession.user.id, newSession.user.email, newSession);
-                setCurrentView(pendingRemixRef.current ? 'tools' : 'dashboard');
+                setCurrentView(pendingRemixRef.current || pendingStarterRef.current ? 'tools' : 'dashboard');
               }} 
               onBack={() => {
                 setAuthMode('login');
@@ -698,7 +755,7 @@ export default function App() {
             setUrlAuthError(null);
             setCurrentView('login'); 
           }}
-          onTryGuest={() => setShowGuestModal(true)}
+          onTryGuest={handleTryGuest}
           pendingRemixTitle={pendingRemix?.title}
         />
         {showGuestModal && (
@@ -862,11 +919,11 @@ export default function App() {
                   case 'dashboard': return <Dashboard {...props} onExitGuest={handleExitGuest} />;
                   case 'chat': return <ChatView user={safeProfile} brain={brain} documents={isGuestMode ? [] : documents} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} />;
                   case 'documents': return <DocumentsView documents={isGuestMode ? [] : documents} userProfile={safeProfile} onAddDocument={async () => { if (!isGuestMode) await fetchAppData(safeProfile.id, safeProfile.email); }} onUpdateDocument={async(id, u) => setDocuments(d => d.map(x => x.id === id ? {...x,...u}:x))} onDeleteDocument={async (id) => setDocuments(d => d.filter(x => x.id !== id))} isConnected={healthStatus.status === 'connected'} onUpgradeFromGuest={() => handleExitGuest('signup')} />;
-                  case 'tools': return <ToolsView user={safeProfile} brain={brain} documents={isGuestMode ? [] : documents} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} initialRemix={pendingRemix} onClearRemix={handleClearRemix} />;
+                  case 'tools': return <ToolsView user={safeProfile} brain={brain} documents={isGuestMode ? [] : documents} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} initialRemix={pendingRemix} onClearRemix={handleClearRemix} initialStarter={pendingStarter} onClearStarter={handleClearStarter} />;
                   case 'tracker': return <TrackerView user={safeProfile} documents={isGuestMode ? [] : documents} onUpgradeFromGuest={() => handleExitGuest('signup')} />;
                   case 'standards': return <StandardsBrowserView user={safeProfile} documents={isGuestMode ? [] : documents} />;
                   case 'activity_log': return <ActivityLogView user={safeProfile} documents={isGuestMode ? [] : documents} onViewChange={setCurrentView} />;
-                  case 'onboarding': return isGuestMode ? <ToolsView user={safeProfile} brain={brain} documents={[]} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} initialRemix={pendingRemix} onClearRemix={handleClearRemix} /> : <OnboardingView user={safeProfile} onComplete={(p) => { setUserProfile(p); setCurrentView('dashboard'); }} />;
+                  case 'onboarding': return isGuestMode ? <ToolsView user={safeProfile} brain={brain} documents={[]} onQuery={handleRecordQueryUsage} canQuery={safeProfile.queriesUsed < safeProfile.queriesLimit} onViewChange={setCurrentView} onUpgradeFromGuest={() => handleExitGuest('signup')} onSelectDocument={handleSelectDocument} initialRemix={pendingRemix} onClearRemix={handleClearRemix} initialStarter={pendingStarter} onClearStarter={handleClearStarter} /> : <OnboardingView user={safeProfile} onComplete={(p) => { setUserProfile(p); setCurrentView('dashboard'); }} />;
                   case 'brain': return !isGuestMode && safeProfile.role === UserRole.APP_ADMIN ? <BrainControlView brain={brain} onUpdate={setBrain} /> : <Dashboard {...props} onExitGuest={handleExitGuest} />;
                   case 'audit': return !isGuestMode && safeProfile.role === UserRole.APP_ADMIN ? <AuditView user={safeProfile} /> : <Dashboard {...props} onExitGuest={handleExitGuest} />;
                   case 'mission': return !isGuestMode && safeProfile.role === UserRole.APP_ADMIN ? <MissionView /> : <Dashboard {...props} onExitGuest={handleExitGuest} />;
