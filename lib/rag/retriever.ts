@@ -204,32 +204,40 @@ export async function retrieveRelevantChunks({
     }
 
     // TIER 5: SLO CODE & SUBSTRING TEXT MATCHING
+    const sanitizeFilterToken = (value: string) => value.replace(/[^a-z0-9-]/gi, '').slice(0, 64);
     const sloCodePattern = /\b([A-Z]{1,3})(\d{2})([A-Z])[-]?(\d{1,4})\b/i;
     const sloMatch = query.match(sloCodePattern);
     if (sloMatch) {
-      const sloCode = sloMatch[0].toUpperCase();
-      const normalizedSlo = normalizeSLO(sloCode);
-      const { data: textMatches } = await supabase
-        .from('document_chunks')
-        .select('id, document_id, chunk_text, slo_codes, metadata')
-        .in('document_id', documentIds)
-        .or(`chunk_text.ilike.%${sloCode}%,chunk_text.ilike.%${normalizedSlo}%`)
-        .limit(matchCount);
+      const sloCode = sanitizeFilterToken(sloMatch[0].toUpperCase());
+      const normalizedSlo = sanitizeFilterToken(normalizeSLO(sloCode));
+      if (sloCode && normalizedSlo) {
+        const { data: textMatches } = await supabase
+          .from('document_chunks')
+          .select('id, document_id, chunk_text, slo_codes, metadata')
+          .in('document_id', documentIds)
+          .or(`chunk_text.ilike.%${sloCode}%,chunk_text.ilike.%${normalizedSlo}%`)
+          .limit(matchCount);
 
-      if (textMatches && textMatches.length > 0) {
-        return textMatches.map(c => ({
-          chunk_id: c.id,
-          document_id: c.document_id,
-          chunk_text: c.chunk_text,
-          slo_codes: c.slo_codes || [],
-          metadata: c.metadata || {},
-          combined_score: 0.95
-        }));
+        if (textMatches && textMatches.length > 0) {
+          return textMatches.map(c => ({
+            chunk_id: c.id,
+            document_id: c.document_id,
+            chunk_text: c.chunk_text,
+            slo_codes: c.slo_codes || [],
+            metadata: c.metadata || {},
+            combined_score: 0.95
+          }));
+        }
       }
     }
 
     // TIER 6: BROAD KEYWORD SEARCH FALLBACK
-    const queryTokens = query.toLowerCase().split(/\s+/).filter(w => w.length > 3).slice(0, 3);
+    const queryTokens = query
+      .toLowerCase()
+      .split(/\s+/)
+      .map(sanitizeFilterToken)
+      .filter(w => w.length > 3)
+      .slice(0, 3);
     if (queryTokens.length > 0) {
       const ilikeQuery = queryTokens.map(t => `chunk_text.ilike.%${t}%`).join(',');
       const { data: keywordChunks } = await supabase

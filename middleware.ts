@@ -32,11 +32,18 @@ export const config = {
     '/api/slo/feedback',
     '/api/auth/reset-password',
     '/api/auth/signup',
+    '/api/auth/guest-quick',
+    '/api/auth/guest-verify',
+    '/api/auth/guest-captcha',
     '/api/docs/upload',
     '/api/docs/delete',
     '/api/uploads',
+    '/api/uploads/:path*',
+    '/api/reindex',
+    '/api/documents/index',
     '/api/share/create',
     '/api/docs/process/:path*',
+    '/api/v1/:path*',
   ],
 };
 
@@ -61,9 +68,15 @@ const LIMITS: Record<string, { rpm: number }> = {
   '/api/docs/delete':         { rpm: 10 },
   '/api/uploads':             { rpm: 6 },
   '/api/docs/process':        { rpm: 4 },
+  '/api/reindex':             { rpm: 6 },
+  '/api/documents/index':     { rpm: 6 },
   '/api/share/create':        { rpm: 15 },
   '/api/auth/reset-password': { rpm: 5 },
   '/api/auth/signup':         { rpm: 6 },
+  '/api/auth/guest-quick':    { rpm: 6 },
+  '/api/auth/guest-verify':   { rpm: 10 },
+  '/api/auth/guest-captcha':  { rpm: 20 },
+  '/api/v1':                  { rpm: 30 },
 };
 
 function getLimitForPath(pathname: string): number {

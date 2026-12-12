@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (err: any) {
-    console.error('[Feedback API] Error:', err.message);
-    return NextResponse.json({ error: err.message || 'Feedback submission failed' }, { status: 500 });
+    console.error('[Feedback API] Error:', err);
+    return NextResponse.json({ error: 'Feedback submission failed' }, { status: 500 });
   }
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { validateApiKey } from '@/lib/auth/api-guard';
-import { orchestrator } from '@/lib/ai/model-orchestrator';
+import { validateApiKey } from '../../../../../lib/auth/api-guard';
+import { orchestrator } from '../../../../../lib/ai/model-orchestrator';
 
 export const runtime = 'nodejs';
 
@@ -13,13 +13,20 @@ export async function POST(req: NextRequest) {
   if (!auth.authorized) return NextResponse.json({ error: auth.error }, { status: 401 });
 
   try {
-    const { slo_code, type = 'lesson_plan', context = '' } = await req.json();
-
-    if (!slo_code) {
-      return NextResponse.json({ error: 'Parameter "slo_code" is required.' }, { status: 400 });
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
     }
 
-    const prompt = `COMMAND: Synthesize a high-fidelity ${type} for SLO: ${slo_code}.
+    const sloCode = typeof body.slo_code === 'string' ? body.slo_code.trim() : '';
+    const type = typeof body.type === 'string' && body.type.trim() ? body.type.trim().slice(0, 64) : 'lesson_plan';
+    const context = typeof body.context === 'string' ? body.context.trim().slice(0, 4000) : '';
+
+    if (!sloCode || sloCode.length > 500) {
+      return NextResponse.json({ error: 'Parameter "slo_code" must be a non-empty string (max 500 chars).' }, { status: 400 });
+    }
+
+    const prompt = `COMMAND: Synthesize a high-fidelity ${type} for SLO: ${sloCode}.
       INSTITUTIONAL CONTEXT: ${context}
       RULES:
       1. Use the 5E Instructional Model.
@@ -41,6 +48,7 @@ export async function POST(req: NextRequest) {
     });
 
   } catch (error: any) {
-    return NextResponse.json({ error: 'Synthesis Node Error', message: error.message }, { status: 500 });
+    console.error('[v1/pedagogy/synthesize] Node error:', error);
+    return NextResponse.json({ error: 'Synthesis Node Error' }, { status: 500 });
   }
 }

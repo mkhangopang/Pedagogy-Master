@@ -27,9 +27,17 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ leaderboard: [], message: 'No workspace assigned' });
     }
 
-    const cacheKey = `leaderboard:${myProfile.workspace_id}`;
-    const cached = await kv.get<any>(cacheKey);
-    if (cached) return NextResponse.json({ leaderboard: cached, fromCache: true });
+    const cacheKey = `leaderboard:v2:${myProfile.workspace_id}`;
+    const toClientLeaderboard = (rows: Array<any>) =>
+      rows.map(({ memberId, ...rest }) => ({
+        ...rest,
+        isCurrentUser: memberId === user.id,
+      }));
+
+    const cached = await kv.get<Array<any>>(cacheKey);
+    if (Array.isArray(cached)) {
+      return NextResponse.json({ leaderboard: toClientLeaderboard(cached), fromCache: true });
+    }
 
     const readClient = (isSupabaseConfigured() && process.env.SUPABASE_SERVICE_ROLE_KEY)
       ? getSupabaseAdminClient()
@@ -65,10 +73,10 @@ export async function GET(req: NextRequest) {
       return acc;
     }, {});
 
-    const leaderboard = members.map((m, index) => ({
+    const cachedLeaderboard = members.map((m, index) => ({
+      memberId: m.id,
       rank: index + 1,
       name: m.show_on_leaderboard ? m.name : `Anonymous Teacher`,
-      isCurrentUser: m.id === user.id,
       generationCount: m.generation_count || 0,
       successRate: Math.round((m.success_rate || 0) * 100),
       slosCovered: sloCountByUser[m.id] || 0,
@@ -77,12 +85,13 @@ export async function GET(req: NextRequest) {
       badge: getBadge(m.generation_count || 0, (m.success_rate || 0))
     }));
 
-    await kv.set(cacheKey, leaderboard, 300);
+    await kv.set(cacheKey, cachedLeaderboard, 300);
 
-    return NextResponse.json({ leaderboard });
+    return NextResponse.json({ leaderboard: toClientLeaderboard(cachedLeaderboard) });
 
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    console.error('[Leaderboard GET] Unexpected error:', err);
+    return NextResponse.json({ error: 'Unable to load workspace leaderboard.' }, { status: 500 });
   }
 }
 

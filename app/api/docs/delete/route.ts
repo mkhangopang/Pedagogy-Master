@@ -89,8 +89,8 @@ export async function DELETE(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("❌ [Purge Fault]:", error);
-    return NextResponse.json({ 
-      error: error.message || 'A critical fault occurred during the purge operation.' 
+    return NextResponse.json({
+      error: 'A server error occurred while purging the document.'
     }, { status: 500 });
   }
 }

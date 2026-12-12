@@ -210,7 +210,11 @@ export async function POST(req: NextRequest) {
     }
 
     const safeInput = effectiveInput.slice(0, isGuest ? 2000 : 12000);
-    const safePriorityDocId = isGuest ? undefined : priorityDocumentId;
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const safePriorityDocId =
+      !isGuest && typeof priorityDocumentId === 'string' && UUID_RE.test(priorityDocumentId.trim())
+        ? priorityDocumentId.trim()
+        : undefined;
     const safeHistory = Array.isArray(history) ? history.slice(isGuest ? -2 : -6) : [];
     const expertTitle = getToolDisplayName(effectiveTool);
 
@@ -348,9 +352,8 @@ export async function POST(req: NextRequest) {
 
   } catch (error: any) {
     console.error("❌ [Synthesis Fault]:", error);
-    return NextResponse.json({ 
-      error: "Synthesis grid exception. Verify usage limits.",
-      details: error.message
+    return NextResponse.json({
+      error: "Synthesis grid exception. Verify usage limits."
     }, { status: 500 });
   }
 }

@@ -57,8 +57,8 @@ export async function POST(request: NextRequest) {
       await indexDocumentForRAG(documentId, text, supabase);
     } catch (indexErr: any) {
       console.error('[Indexing Logic Failure]:', indexErr);
-      return NextResponse.json({ 
-        error: `Neural processing failed: ${indexErr.message}` 
+      return NextResponse.json({
+        error: 'Neural document indexing failed.'
       }, { status: 500 });
     }
     
@@ -69,6 +69,6 @@ export async function POST(request: NextRequest) {
     
   } catch (error: any) {
     console.error('[Index API Fatal]:', error);
-    return NextResponse.json({ error: error.message || 'Indexing operation failed.' }, { status: 500 });
+    return NextResponse.json({ error: 'Indexing operation failed.' }, { status: 500 });
   }
 }

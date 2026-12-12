@@ -47,8 +47,7 @@ export async function GET(req: NextRequest) {
         const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
         if (!exchangeError && data?.session) {
           const redirectUrl = new URL(type === 'recovery' ? '/reset-password' : safeNext, origin);
-          // Append session info to hash so client picks it up immediately
-          redirectUrl.hash = `access_token=${data.session.access_token}&refresh_token=${data.session.refresh_token}&type=${type || 'bearer'}`;
+          redirectUrl.hash = `access_token=${encodeURIComponent(data.session.access_token)}&refresh_token=${encodeURIComponent(data.session.refresh_token)}&type=${encodeURIComponent(type || 'bearer')}`;
           return NextResponse.redirect(redirectUrl.toString());
         }
         if (exchangeError) {
@@ -75,7 +74,7 @@ export async function GET(req: NextRequest) {
         });
         if (!verifyError && data?.session) {
           const redirectUrl = new URL(type === 'recovery' ? '/reset-password' : safeNext, origin);
-          redirectUrl.hash = `access_token=${data.session.access_token}&refresh_token=${data.session.refresh_token}&type=${type}`;
+          redirectUrl.hash = `access_token=${encodeURIComponent(data.session.access_token)}&refresh_token=${encodeURIComponent(data.session.refresh_token)}&type=${encodeURIComponent(type)}`;
           return NextResponse.redirect(redirectUrl.toString());
         }
         if (verifyError) {
@@ -94,9 +93,12 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // Fallback: redirect to safe same-origin destination without forwarding unsafe next values
+  // Fallback: redirect to safe same-origin destination without forwarding unsafe next values or auth codes
   const targetPath = type === 'recovery' ? '/reset-password' : safeNext;
   const fallbackParams = new URLSearchParams(searchParams.toString());
+  fallbackParams.delete('code');
+  fallbackParams.delete('token');
+  fallbackParams.delete('token_hash');
   if (fallbackParams.has('next') && safeNext === '/') {
     fallbackParams.delete('next');
   }

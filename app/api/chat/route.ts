@@ -125,7 +125,11 @@ export async function POST(req: NextRequest) {
     }
 
     const safeMessage = String(message).slice(0, isGuest ? 2000 : 12000);
-    const safePriorityDocId = isGuest ? undefined : priorityDocumentId;
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const safePriorityDocId =
+      !isGuest && typeof priorityDocumentId === 'string' && UUID_RE.test(priorityDocumentId.trim())
+        ? priorityDocumentId.trim()
+        : undefined;
     const safeHistory = Array.isArray(history) ? history.slice(isGuest ? -4 : -8) : [];
 
     const routeInfo = detectToolIntent(safeMessage);
@@ -253,6 +257,6 @@ export async function POST(req: NextRequest) {
 
   } catch (error: any) {
     console.error("❌ Conversational Node Error:", error);
-    return NextResponse.json({ error: 'Synthesis engine error', details: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Synthesis engine error. Please retry.' }, { status: 500 });
   }
 }

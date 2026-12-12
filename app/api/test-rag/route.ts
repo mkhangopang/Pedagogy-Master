@@ -66,9 +66,9 @@ export async function GET(req: NextRequest) {
 
   } catch (error: any) {
     console.error('❌ [TEST-RAG Error]:', error);
-    return NextResponse.json({ 
-      success: false, 
-      error: error.message 
+    return NextResponse.json({
+      success: false,
+      error: 'RAG diagnostic check failed.'
     }, { status: 500 });
   }
 }

@@ -653,9 +653,7 @@ export async function POST(req: NextRequest) {
             console.error('[Translate Stream Fault]:', err);
             sendEvent({
               type: 'error',
-              error:
-                err?.message ||
-                'Translation service could not complete this request.',
+              error: 'Translation service could not complete this request.',
             });
           } finally {
             clearInterval(heartbeat);
@@ -683,7 +681,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         error: 'Translation service could not complete this request.',
-        details: error?.message || 'Unknown error',
       },
       { status: 500 }
     );

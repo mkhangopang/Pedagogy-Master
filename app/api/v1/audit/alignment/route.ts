@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { validateApiKey } from '@/lib/auth/api-guard';
-import { orchestrator } from '@/lib/ai/model-orchestrator';
-import { extractJson } from '@/lib/ai/utils';
+import { validateApiKey } from '../../../../../lib/auth/api-guard';
+import { orchestrator } from '../../../../../lib/ai/model-orchestrator';
+import { extractJson } from '../../../../../lib/ai/utils';
 
 export const runtime = 'nodejs';
 
@@ -15,16 +15,26 @@ export async function POST(req: NextRequest) {
   if (!auth.authorized) return NextResponse.json({ error: auth.error }, { status: 401 });
 
   try {
-    const { content_transcript, target_slo } = await req.json();
-
-    if (!content_transcript || !target_slo) {
-      return NextResponse.json({ error: 'Fields "content_transcript" and "target_slo" are required.' }, { status: 400 });
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
     }
 
-    const prompt = `AUDIT TASK: Compare the following CONTENT TRANSCRIPT against the pedagogical requirements of SLO: ${target_slo}.
+    const contentTranscript = typeof body.content_transcript === 'string' ? body.content_transcript.trim() : '';
+    const targetSlo = typeof body.target_slo === 'string' ? body.target_slo.trim() : '';
+
+    if (!contentTranscript || !targetSlo) {
+      return NextResponse.json({ error: 'Fields "content_transcript" and "target_slo" must be non-empty strings.' }, { status: 400 });
+    }
+
+    if (targetSlo.length > 500) {
+      return NextResponse.json({ error: 'Field "target_slo" exceeds maximum length of 500 characters.' }, { status: 400 });
+    }
+
+    const prompt = `AUDIT TASK: Compare the following CONTENT TRANSCRIPT against the pedagogical requirements of SLO: ${targetSlo}.
       
       TRANSCRIPT:
-      ${content_transcript.substring(0, 10000)}
+      ${contentTranscript.substring(0, 10000)}
       
       Evaluate accuracy, depth, and alignment.
       
@@ -41,6 +51,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(extractJson(result.text || '{}'));
 
   } catch (error: any) {
-    return NextResponse.json({ error: 'Audit Engine Failure', message: error.message }, { status: 500 });
+    console.error('[v1/audit/alignment] Engine failure:', error);
+    return NextResponse.json({ error: 'Audit Engine Failure' }, { status: 500 });
   }
 }

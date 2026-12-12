@@ -7,16 +7,18 @@ import katex from 'katex';
 export function markdownToHtml(md: string, dir: 'ltr' | 'rtl' = 'ltr'): string {
   if (!md) return '';
   const isRtl = dir === 'rtl';
+  // Strip null bytes so untrusted input cannot forge internal placeholder sentinels
+  const cleanMd = md.replace(/\u0000/g, '');
 
   // -- 1. Stash Code Blocks & Inline Code --------------------------------------
   const codePlaceholders: string[] = [];
   const pushCode = (snippet: string) => {
-    const ph = `___CODE_SLOT_${codePlaceholders.length}___`;
+    const ph = `\u0000CODE_SLOT_${codePlaceholders.length}\u0000`;
     codePlaceholders.push(snippet);
     return ph;
   };
 
-  let html = md.replace(
+  let html = cleanMd.replace(
     /```([a-z0-9_-]*)\n?([\s\S]*?)```/gi,
     (_m, lang, code) => {
       const escaped = code
@@ -41,12 +43,12 @@ export function markdownToHtml(md: string, dir: 'ltr' | 'rtl' = 'ltr'): string {
   });
 
   // -- 2. Handle Escaped Dollars (Literal Currency $) -------------------------
-  html = html.replace(/\\(\$)/g, '___ESC_DOLLAR___');
+  html = html.replace(/\\(\$)/g, '\u0000ESC_DOLLAR\u0000');
 
   // -- 3. High-Fidelity Math Pre-Processing & Tokenization --------------------
   const mathPlaceholders: string[] = [];
   const pushMath = (rendered: string) => {
-    const ph = `___MATH_SLOT_${mathPlaceholders.length}___`;
+    const ph = `\u0000MATH_SLOT_${mathPlaceholders.length}\u0000`;
     mathPlaceholders.push(rendered);
     return ph;
   };
@@ -75,22 +77,25 @@ export function markdownToHtml(md: string, dir: 'ltr' | 'rtl' = 'ltr'): string {
       return math;
     }
 
-    // Case B: Comparison symbols or tuple (e.g., <, >, =, <, >, =, \langle, \rangle)
+    // Case B: Comparison symbols or tuple (e.g., <, >, =, \langle, \rangle)
+    // Stash via pushMath so Step 4 does not double-escape &lt;/&gt; into &amp;lt;/&amp;gt;
     if (/^[<>=,\s]+$/.test(math) || /^\\langle\s*,\s*\\rangle$/.test(math)) {
-      return math
+      const escaped = math
         .replace(/\\langle/g, '<')
         .replace(/\\rangle/g, '>')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
+      return pushMath(escaped);
     }
 
     // Case C: Elementary arithmetic / place value (e.g. 34 = 30 + 4, 52 > 25, 64 > 46, 20 + 5 = 25)
     if (/^[0-9\s+=><\-*/.%]+$/.test(math) && /[0-9]/.test(math)) {
-      return math
+      const escaped = math
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
+      return pushMath(escaped);
     }
 
     // Case D: Authentic LaTeX expression (e.g., \frac, \sqrt, powers, variables, sums)
@@ -103,10 +108,11 @@ export function markdownToHtml(md: string, dir: 'ltr' | 'rtl' = 'ltr'): string {
       });
       return pushMath(`<span dir="ltr" style="unicode-bidi:isolate">${rendered}</span>`);
     } catch {
-      return math
+      const escaped = math
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
+      return pushMath(escaped);
     }
   };
 
@@ -121,10 +127,10 @@ export function markdownToHtml(md: string, dir: 'ltr' | 'rtl' = 'ltr'): string {
   // -- 4. Standard HTML Entity Escapes ----------------------------------------
   html = html
     .replace(/&/g, '&amp;')
-    .replace(/<br\s*\/?>/gi, '___BR_TAG___')
+    .replace(/<br\s*\/?>/gi, '\u0000BR_TAG\u0000')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/___BR_TAG___/g, '<br/>');
+    .replace(/\u0000BR_TAG\u0000/g, '<br/>');
 
   // -- 5. Blockquotes (> Teacher Script / Callouts) ---------------------------
   const blockquoteBorder = isRtl
@@ -286,16 +292,16 @@ export function markdownToHtml(md: string, dir: 'ltr' | 'rtl' = 'ltr'): string {
 
   // -- 14. Restore Math Placeholders -----------------------------------------
   mathPlaceholders.forEach((mathHtml, idx) => {
-    html = html.replace(`___MATH_SLOT_${idx}___`, () => mathHtml);
+    html = html.replace(`\u0000MATH_SLOT_${idx}\u0000`, () => mathHtml);
   });
 
-  // -- 14. Restore Code Placeholders -----------------------------------------
+  // -- 15. Restore Code Placeholders -----------------------------------------
   codePlaceholders.forEach((codeHtml, idx) => {
-    html = html.replace(`___CODE_SLOT_${idx}___`, () => codeHtml);
+    html = html.replace(`\u0000CODE_SLOT_${idx}\u0000`, () => codeHtml);
   });
 
-  // -- 15. Restore Escaped Dollars -------------------------------------------
-  html = html.replace(/___ESC_DOLLAR___/g, '$');
+  // -- 16. Restore Escaped Dollars -------------------------------------------
+  html = html.replace(/\u0000ESC_DOLLAR\u0000/g, '$');
 
   return html;
 }

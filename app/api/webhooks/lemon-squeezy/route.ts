@@ -70,22 +70,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ received: true });
   }
 
-  await supabase
+  const { error: insertEventError } = await supabase
     .from('webhook_events')
     .insert({ event_id: eventId, event_type: event?.meta?.event_name });
+
+  if (insertEventError && (insertEventError as any)?.code === '23505') {
+    return NextResponse.json({ received: true });
+  }
 
   const eventName = event?.meta?.event_name || '';
   const attrs = event?.data?.attributes || {};
   const userEmail = String(attrs.user_email || '').trim().toLowerCase();
   const variantId = String(attrs.variant_id ?? '').trim();
+  const subscriptionStatus = String(attrs.status || '').trim().toLowerCase();
   const variantToPlan = getVariantToPlanMap();
   const planName = variantId ? variantToPlan[variantId] : undefined;
   const planConfig = planName ? PLAN_LIMITS[planName] : null;
+  const ACTIVE_STATUSES = new Set(['', 'active', 'on_trial', 'past_due']);
 
   switch (eventName) {
     case 'subscription_created':
-    case 'subscription_updated':
-      if (planConfig && userEmail) {
+      if (planConfig && userEmail && ACTIVE_STATUSES.has(subscriptionStatus)) {
         await supabase
           .from('profiles')
           .update({
@@ -93,10 +98,45 @@ export async function POST(req: NextRequest) {
             queries_limit: planConfig.queriesLimit,
             queries_used: 0,
             lemon_squeezy_id: event.data?.id,
-            subscription_status: attrs.status || 'active',
+            subscription_status: subscriptionStatus || 'active',
             updated_at: new Date().toISOString()
           })
           .eq('email', userEmail);
+      }
+      break;
+
+    case 'subscription_updated':
+      if (userEmail) {
+        if (subscriptionStatus === 'expired' || subscriptionStatus === 'unpaid') {
+          await supabase
+            .from('profiles')
+            .update({
+              plan: 'free',
+              queries_limit: 12,
+              subscription_status: subscriptionStatus,
+              updated_at: new Date().toISOString()
+            })
+            .eq('email', userEmail);
+        } else if (planConfig && ACTIVE_STATUSES.has(subscriptionStatus)) {
+          await supabase
+            .from('profiles')
+            .update({
+              plan: planConfig.plan,
+              queries_limit: planConfig.queriesLimit,
+              lemon_squeezy_id: event.data?.id,
+              subscription_status: subscriptionStatus || 'active',
+              updated_at: new Date().toISOString()
+            })
+            .eq('email', userEmail);
+        } else if (subscriptionStatus) {
+          await supabase
+            .from('profiles')
+            .update({
+              subscription_status: subscriptionStatus,
+              updated_at: new Date().toISOString()
+            })
+            .eq('email', userEmail);
+        }
       }
       break;
 

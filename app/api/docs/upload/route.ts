@@ -71,21 +71,6 @@ export async function POST(req: NextRequest) {
     const documentId = crypto.randomUUID();
     const cleanFileName = safeName.replace(/[^a-zA-Z0-9.-]/g, '_');
 
-    let uploadUrl = null;
-    let r2Key = null;
-
-    if (isR2Configured() && r2Client) {
-      r2Key = `raw/${user.id}/${documentId}/${cleanFileName}`;
-      const command = new PutObjectCommand({
-        Bucket: R2_BUCKET,
-        Key: r2Key,
-        ContentType: normalizedContentType,
-      });
-      uploadUrl = await getSignedUrl(r2Client, command, { expiresIn: 900 });
-    } else {
-      console.warn("R2 is not configured. Skipping binary upload pre-signed URL generation.");
-    }
-
     const supabase = getSupabaseServerClient(token);
     const { data: profile } = await supabase.from('profiles').select('role, plan').eq('id', user.id).maybeSingle();
     const isFreePlan = (profile?.plan === 'free' || !profile?.plan) && profile?.role !== 'app_admin';
@@ -104,6 +89,21 @@ export async function POST(req: NextRequest) {
           error: 'Free plan documents are limited to up to 100 pages each. Upgrade to Pro for 1000+ pages.'
         }, { status: 400 });
       }
+    }
+
+    let uploadUrl = null;
+    let r2Key = null;
+
+    if (isR2Configured() && r2Client) {
+      r2Key = `raw/${user.id}/${documentId}/${cleanFileName}`;
+      const command = new PutObjectCommand({
+        Bucket: R2_BUCKET,
+        Key: r2Key,
+        ContentType: normalizedContentType,
+      });
+      uploadUrl = await getSignedUrl(r2Client, command, { expiresIn: 900 });
+    } else {
+      console.warn("R2 is not configured. Skipping binary upload pre-signed URL generation.");
     }
 
     // De-select old context
@@ -137,6 +137,6 @@ export async function POST(req: NextRequest) {
 
   } catch (error: any) {
     console.error("❌ [Upload Handshake Fault]:", error);
-    return NextResponse.json({ error: error.message || 'Synthesis grid exception.' }, { status: 500 });
+    return NextResponse.json({ error: 'Unable to prepare document upload right now.' }, { status: 500 });
   }
 }

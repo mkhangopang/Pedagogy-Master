@@ -62,6 +62,6 @@ export async function POST(req: NextRequest) {
 
   } catch (error: any) {
     console.error('❌ [REINDEX] Failed:', error);
-    return NextResponse.json({ error: error.message || 'Synchronization failure' }, { status: 500 });
+    return NextResponse.json({ error: 'Unable to synchronize document right now.' }, { status: 500 });
   }
 }

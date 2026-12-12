@@ -11,7 +11,7 @@ import { IngestionStep } from '../../../../../types';
 import { IngestionQueue } from '../../../../../lib/jobs/ingestion-queue';
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import OpenAI from 'openai';
-import { createHash } from 'crypto';
+import { createHash, timingSafeEqual } from 'crypto';
 import { resolveApiKey } from '../../../../../lib/env-server';
 import { extractDocumentTextFromBuffer } from '../../../../../lib/docs/extract-text';
 import { extractSLOsFromPDFBuffer, likelyHasMultiGradeTable, extractSLOsDirectFromText, extractDomainMapFromText } from '../../../../../lib/slo/table-extractor';
@@ -1375,8 +1375,16 @@ export async function POST(
       return NextResponse.json({ error: 'Vault infrastructure not configured.' }, { status: 503 });
     }
 
-    const cronSecretHeader = req.headers.get('x-cron-secret');
-    const isValidCron = Boolean(process.env.CRON_SECRET && cronSecretHeader === process.env.CRON_SECRET);
+    const cronSecretHeader = req.headers.get('x-cron-secret') || '';
+    const expectedCronSecret = process.env.CRON_SECRET || '';
+    const isValidCron = Boolean(
+      expectedCronSecret &&
+      cronSecretHeader &&
+      timingSafeEqual(
+        createHash('sha256').update(cronSecretHeader).digest(),
+        createHash('sha256').update(expectedCronSecret).digest()
+      )
+    );
 
     const authHeader = req.headers.get('Authorization');
     const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
@@ -2020,7 +2028,7 @@ export async function POST(
               'API_KEY_MISSING: set GEMINI_API_KEY in the environment.'
             );
           }
-          console.log(`[Stage 2] API key found (${apiKey.substring(0, 8)}...)`);
+          console.log('[Stage 2] AI extraction credentials verified.');
 
           const domainMap = scanDomains(rawText);
           console.log(`[Stage 2] Pre-scanned domains:`, Object.keys(domainMap));

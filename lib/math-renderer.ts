@@ -104,6 +104,20 @@ function isSafeLinkHref(href?: string | null): boolean {
   }
 }
 
+function isSafeImageSrc(href?: string | null): boolean {
+  if (!href) return false;
+  const trimmed = href.trim();
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return true;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 marked.use({
   gfm: true,
   breaks: true,
@@ -128,7 +142,7 @@ marked.use({
     image(token: any) {
       const href = token?.href;
       const alt = escapeRawHtml(token?.text || '');
-      if (!isSafeLinkHref(href)) {
+      if (!isSafeImageSrc(href)) {
         return alt;
       }
       return `<img src="${escapeRawHtml(href)}" alt="${alt}" loading="lazy" />`;
