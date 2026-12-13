@@ -5,6 +5,7 @@ import { supabase } from "../lib/supabase";
 // Local cooldown to prevent hammering the server after a rate limit
 let globalCooldownUntil = 0;
 let inMemoryGuestToken: string | null = null;
+let inMemoryGuestExpiresAt = 0;
 
 const GUEST_STORAGE_KEY = 'pm_guest_session_v1';
 
@@ -20,12 +21,19 @@ export class StreamSynthesisError extends Error {
   }
 }
 
-export function setGuestAuthToken(token: string | null) {
+export function setGuestAuthToken(token: string | null, expiresAt?: number) {
   inMemoryGuestToken = token;
+  inMemoryGuestExpiresAt = token ? (typeof expiresAt === 'number' ? expiresAt : 0) : 0;
 }
 
 export function getGuestAuthToken(): string | null {
-  if (inMemoryGuestToken) return inMemoryGuestToken;
+  if (inMemoryGuestToken) {
+    if (inMemoryGuestExpiresAt === 0 || inMemoryGuestExpiresAt > Date.now()) {
+      return inMemoryGuestToken;
+    }
+    inMemoryGuestToken = null;
+    inMemoryGuestExpiresAt = 0;
+  }
   if (typeof window !== 'undefined') {
     try {
       const raw = sessionStorage.getItem(GUEST_STORAGE_KEY);
@@ -33,6 +41,7 @@ export function getGuestAuthToken(): string | null {
         const parsed = JSON.parse(raw) as { guestToken?: string; expiresAt?: number };
         if (parsed?.guestToken && typeof parsed.expiresAt === 'number' && parsed.expiresAt > Date.now()) {
           inMemoryGuestToken = parsed.guestToken;
+          inMemoryGuestExpiresAt = parsed.expiresAt;
           return parsed.guestToken;
         }
       }
@@ -85,12 +94,16 @@ function parseAIError(errorData: any, status?: number): string {
 }
 
 /**
- * GLITCH GUARD (v2.0)
- * Detects if the model is repeating the same character/emoji pattern.
+ * GLITCH GUARD (v2.1)
+ * Detects true runaway character/emoji repetition loops while allowing normal
+ * Markdown table dividers (|----|----|), horizontal rules (--- / ===), and whitespace.
  */
-function isRepeating(text: string, limit: number = 30): boolean {
+const MARKDOWN_DIVIDER_CHAR_RE = /^[-=_*|: \t\r\n]+$/;
+
+export function isRepeating(text: string, limit: number = 48): boolean {
   if (text.length < limit) return false;
   const lastN = text.slice(-limit);
+  if (MARKDOWN_DIVIDER_CHAR_RE.test(lastN)) return false;
   return new Set(lastN.split('')).size <= 2;
 }
 
@@ -125,7 +138,7 @@ async function* parseSSEStream(
 
       buffer += decoder.decode(value, { stream: true });
 
-      const events = buffer.split('\n\n');
+      const events = buffer.split(/\r?\n\r?\n/);
       buffer = events.pop() ?? '';
 
       for (const event of events) {
@@ -234,6 +247,9 @@ export const geminiService = {
     });
 
     if (!response.ok) {
+      if (response.status === 401 && user?.isGuest) {
+        setGuestAuthToken(null);
+      }
       const errorData = await response.json().catch(() => ({ error: "Synthesis grid exception." }));
       if (response.status === 429 && errorData?.code !== 'QUOTA_EXCEEDED' && errorData?.code !== 'STREAM_QUOTA_EXCEEDED') {
         const waitSec = Math.min(30, Math.max(5, Number(errorData?.retryAfter || 15)));
@@ -310,6 +326,9 @@ export const geminiService = {
     });
 
     if (!response.ok) {
+      if (response.status === 401 && user?.isGuest) {
+        setGuestAuthToken(null);
+      }
       const errorData = await response.json().catch(() => ({ error: "Synthesis grid exception." }));
       if (response.status === 429 && errorData?.code !== 'QUOTA_EXCEEDED' && errorData?.code !== 'STREAM_QUOTA_EXCEEDED') {
         const waitSec = Math.min(30, Math.max(5, Number(errorData?.retryAfter || 15)));

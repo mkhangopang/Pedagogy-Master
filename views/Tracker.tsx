@@ -166,6 +166,9 @@ const Tracker: React.FC<TrackerProps> = ({ user, documents, onUpgradeFromGuest }
   };
 
   const handleSaveEdit = async (slo: SloRecord) => {
+    const trimmedCode = editData.code.trim();
+    const trimmedText = editData.text.trim();
+    if (!trimmedCode || !trimmedText) return;
     setIsSubmittingFeedback(true);
     try {
       // 1. Submit Feedback to API with verified session token
@@ -180,7 +183,7 @@ const Tracker: React.FC<TrackerProps> = ({ user, documents, onUpgradeFromGuest }
           body: JSON.stringify({
             original_text: slo.slo_full_text,
             original_json: { slo_code: slo.slo_code, slo_full_text: slo.slo_full_text },
-            corrected_json: { slo_code: editData.code, slo_full_text: editData.text },
+            corrected_json: { slo_code: trimmedCode, slo_full_text: trimmedText },
             context_metadata: { document_id: (slo as any).document_id }
           })
         });
@@ -190,13 +193,13 @@ const Tracker: React.FC<TrackerProps> = ({ user, documents, onUpgradeFromGuest }
       const { error } = await supabase
         .from('slo_database')
         .update({
-          slo_code: editData.code,
-          slo_full_text: editData.text
+          slo_code: trimmedCode,
+          slo_full_text: trimmedText
         })
         .eq('id', slo.id);
 
       if (!error) {
-        setSlos(prev => prev.map(s => s.id === slo.id ? { ...s, slo_code: editData.code, slo_full_text: editData.text } : s));
+        setSlos(prev => prev.map(s => s.id === slo.id ? { ...s, slo_code: trimmedCode, slo_full_text: trimmedText } : s));
         setEditingSlo(null);
       }
     } catch (err) {
@@ -292,12 +295,23 @@ const Tracker: React.FC<TrackerProps> = ({ user, documents, onUpgradeFromGuest }
     return numA - numB;
   });
 
-  const stats = {
-    total: slos.length,
-    completed: (Object.values(progress) as TeacherProgress[]).filter(p => p.status === 'completed').length,
-    teaching: (Object.values(progress) as TeacherProgress[]).filter(p => p.status === 'teaching').length,
-    planning: slos.length - (Object.values(progress) as TeacherProgress[]).filter(p => p.status === 'completed' || p.status === 'teaching').length
-  };
+  const activeCodes = useMemo(() => new Set(slos.map(s => s.slo_code)), [slos]);
+  const stats = useMemo(() => {
+    let completed = 0;
+    let teaching = 0;
+    activeCodes.forEach((code) => {
+      const status = progress[code]?.status;
+      if (status === 'completed') completed += 1;
+      else if (status === 'teaching') teaching += 1;
+    });
+    const total = activeCodes.size;
+    return {
+      total,
+      completed,
+      teaching,
+      planning: Math.max(0, total - completed - teaching),
+    };
+  }, [activeCodes, progress]);
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500 pb-20 px-4 max-w-6xl mx-auto">
@@ -460,7 +474,7 @@ const Tracker: React.FC<TrackerProps> = ({ user, documents, onUpgradeFromGuest }
                                             <div className="flex items-center gap-3">
                                               <span className="font-black text-white bg-indigo-600 px-2 py-0.5 rounded text-[10px] tracking-wide">{slo.slo_code}</span>
                                               <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase truncate">
-                                                {slo.documents.authority}
+                                                {slo.documents?.authority || 'Standard'}
                                               </span>
                                             </div>
                                             <button 

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense, lazy, useCallback, useRef } from 'react';
 import { supabase, getSupabaseHealth, getOrCreateProfile, isSupabaseConfigured, getCredentials, refreshSupabaseInstance } from '../lib/supabase';
 import Landing, { type QuickTryStarter } from '../views/Landing';
-import { UserRole, SubscriptionPlan, UserProfile, NeuralBrain, Document } from '../types';
+import { UserRole, SubscriptionPlan, UserProfile, NeuralBrain, Document, StakeholderRole } from '../types';
 import { DEFAULT_MASTER_PROMPT, DEFAULT_BLOOM_RULES } from '../constants';
 import {
   Loader2,
@@ -22,6 +22,7 @@ import {
 import { trackProductEvent } from '../lib/analytics';
 import { normalizeAuthEntryMode } from '../lib/auth/auth-mode';
 import { formatAuthError } from '../lib/auth/auth-error';
+import { parseAuthHashParams } from '../lib/auth/hash-params';
 import { BlinkingRobot } from '../components/BlinkingRobot';
 import type { VerifiedGuestSession } from '../components/GuestCaptchaModal';
 import { isAdminUser } from '../lib/auth/user-role';
@@ -217,7 +218,7 @@ export default function App() {
   }, []);
 
   const handleGuestVerified = useCallback((verified: VerifiedGuestSession) => {
-    void import('../services/geminiService').then((m) => m.setGuestAuthToken(verified.guestToken)).catch(() => {});
+    void import('../services/geminiService').then((m) => m.setGuestAuthToken(verified.guestToken, verified.expiresAt)).catch(() => {});
     setGuestSession(verified);
     setUserProfile({
       id: verified.guestId,
@@ -324,17 +325,23 @@ export default function App() {
           }
         };
 
+        const hashParams = parseAuthHashParams(hash);
+
         // 1. Check for error parameters (e.g. link expired, already used)
-        if (combined.includes('error=')) {
-          const errMatch = combined.match(/error_description=([^&]+)/);
-          const rawErr = errMatch ? errMatch[1] : (params.get('error_description') || params.get('error') || 'Authentication link failed');
-          const desc = formatAuthError(decodeURIComponent(rawErr.replace(/\+/g, ' ')), 'Authentication link failed.');
+        const rawErr =
+          hashParams.errorDescription ||
+          hashParams.error ||
+          params.get('error_description') ||
+          params.get('error');
+        if (rawErr) {
+          const desc = formatAuthError(rawErr, 'Authentication link failed.');
           setUrlAuthError(desc);
           setCurrentView('login');
         }
 
         // 2. Check for password recovery flow or tokens
         const isRecovery = 
+          hashParams.type === 'recovery' ||
           combined.includes('type=recovery') || 
           combined.includes('recovery=true') ||
           search.includes('mode=update-password');
@@ -346,13 +353,11 @@ export default function App() {
           setCurrentView('login');
         }
 
-        // 3. Extract access_token if provided in hash
-        const tokenMatch = hash.match(/access_token=([^&]+)/);
-        const refreshMatch = hash.match(/refresh_token=([^&]+)/);
-        if (tokenMatch) {
+        // 3. Extract access_token if provided in hash (decoded via URLSearchParams)
+        if (hashParams.accessToken) {
           supabase.auth.setSession({
-            access_token: tokenMatch[1],
-            refresh_token: refreshMatch ? refreshMatch[1] : ''
+            access_token: hashParams.accessToken,
+            refresh_token: hashParams.refreshToken || ''
           }).then(({ data, error }) => {
             if (data?.session) {
               setSession(data.session);
@@ -488,7 +493,7 @@ export default function App() {
         if (rawGuest) {
           const parsed = JSON.parse(rawGuest) as VerifiedGuestSession;
           if (parsed?.guestToken && typeof parsed.expiresAt === 'number' && parsed.expiresAt > Date.now()) {
-            void import('../services/geminiService').then((m) => m.setGuestAuthToken(parsed.guestToken)).catch(() => {});
+            void import('../services/geminiService').then((m) => m.setGuestAuthToken(parsed.guestToken, parsed.expiresAt)).catch(() => {});
             setGuestSession(parsed);
             fetch('/api/quota', {
               headers: { Authorization: `Bearer ${parsed.guestToken}` },
@@ -598,6 +603,8 @@ export default function App() {
           id: profile.id, email: profile.email || '',
           name: profile.name || email?.split('@')[0] || 'Educator',
           role: profile.role as UserRole, plan: profile.plan as SubscriptionPlan,
+          workspaceName: profile.workspace_name || undefined,
+          stakeholderRole: profile.stakeholder_role as StakeholderRole | undefined,
           queriesUsed: dailyUsed, queriesLimit: dailyLimit,
           generationCount: profile.generation_count || 0, successRate: profile.success_rate || 0,
           onboarding_completed: profile.onboarding_completed
@@ -656,12 +663,14 @@ export default function App() {
 
   useEffect(() => {
     if (!isViewHydrated) return;
-    
+
+    let isCancelled = false;
     let authSubscription: { unsubscribe: () => void } | null = null;
 
     const initializeAuth = async () => {
       try {
         const { data: { subscription } } = supabase.auth.onAuthStateChange((event, currentSession) => {
+          if (isCancelled) return;
           console.log(`📡 [Auth] Event: ${event}`, currentSession ? "Session Active" : "No Session");
           
           if (event === 'PASSWORD_RECOVERY' || authModeRef.current === 'update-password') {
@@ -694,9 +703,14 @@ export default function App() {
             setSession((prev: any) => prev || null);
           }
         });
+        if (isCancelled) {
+          subscription.unsubscribe();
+          return false;
+        }
         authSubscription = subscription;
 
         const { data: { session: existingSession } } = await supabase.auth.getSession();
+        if (isCancelled) return false;
         if (existingSession) {
           console.log("📡 [Auth] Existing session found via getSession");
           clearGuestSession();
@@ -713,32 +727,33 @@ export default function App() {
         console.error('📡 [System] Auth initialization failed:', err);
         return false;
       } finally {
-        setIsAuthResolving(false);
+        if (!isCancelled) {
+          setIsAuthResolving(false);
+        }
       }
     };
 
-    if (!initStarted.current) {
-      initStarted.current = true;
-      // Execute immediately without idle callback throttling for instant initial load
-      initializeAuth().then((hasSession) => {
-        // Prefetch core workspace views only for active sessions to keep landing load minimal
-        if (hasSession && typeof window !== 'undefined') {
-          const prefetchCore = () => {
-            void import('../views/Dashboard');
-            void import('../views/Tools');
-            void import('../views/Chat');
-            void import('../views/Documents');
-          };
-          if ('requestIdleCallback' in window) {
-            (window as any).requestIdleCallback(prefetchCore, { timeout: 600 });
-          } else {
-            setTimeout(prefetchCore, 150);
-          }
+    initializeAuth().then((hasSession) => {
+      if (isCancelled) return;
+      // Prefetch core workspace views once for active sessions to keep landing load minimal
+      if (hasSession && !initStarted.current && typeof window !== 'undefined') {
+        initStarted.current = true;
+        const prefetchCore = () => {
+          void import('../views/Dashboard');
+          void import('../views/Tools');
+          void import('../views/Chat');
+          void import('../views/Documents');
+        };
+        if ('requestIdleCallback' in window) {
+          (window as any).requestIdleCallback(prefetchCore, { timeout: 600 });
+        } else {
+          setTimeout(prefetchCore, 150);
         }
-      });
-    }
+      }
+    });
 
     return () => {
+      isCancelled = true;
       if (authSubscription) authSubscription.unsubscribe();
     };
   }, [fetchAppData, isViewHydrated, clearGuestSession]);

@@ -202,9 +202,10 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
   useEffect(() => {
     if (!canvasContent || isGenerating) return;
     const match = canvasContent.match(/--- Workflow Recommendation:\s*(\w+)\s*\|\s*([^---]+)\s*---/i);
-    if (match) {
+    const candidate = match?.[1]?.toLowerCase();
+    if (match && candidate && isValidToolType(candidate)) {
       setWorkflowRecommendation({
-        tool: match[1].toLowerCase() as ToolType,
+        tool: candidate,
         reason: match[2].trim()
       });
     } else {
@@ -443,9 +444,11 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
     const previousArtifact = rawArtifact.length > MAX_HANDOFF_CHARS
       ? rawArtifact.slice(0, MAX_HANDOFF_CHARS) + '\n\n[...truncated for context efficiency...]'
       : rawArtifact;
-    const toolName = getToolDisplayName(workflowRecommendation.tool);
-    setActiveTool(workflowRecommendation.tool);
-    handleGenerate(`Based on the previous ${getToolDisplayName(activeTool)}, synthesize a ${toolName}.`, previousArtifact);
+    const nextTool = workflowRecommendation.tool;
+    const toolName = getToolDisplayName(nextTool);
+    const previousToolName = getToolDisplayName(activeTool);
+    setActiveTool(nextTool);
+    void handleGenerate(`Based on the previous ${previousToolName}, synthesize a ${toolName}.`, previousArtifact, nextTool);
   };
 
   const cleanEnglishContent = canvasContent

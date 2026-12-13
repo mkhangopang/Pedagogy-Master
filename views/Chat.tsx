@@ -166,7 +166,11 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
 
   const handleDifferentiate = async (level: 'below' | 'at' | 'above') => {
     const lastAiMsg = [...messages].reverse().find(m => m.role === 'assistant');
-    if (!lastAiMsg || !lastAiMsg.content.trim()) return;
+    if (!lastAiMsg || !lastAiMsg.content.trim() || diffLoading) return;
+    if (!canQuery) {
+      setActionError(isGuest ? 'Guest preview limit reached. Create a free account to continue.' : 'Daily synthesis limit reached. Resets tomorrow (UTC).');
+      return;
+    }
 
     setDiffLoading(true);
     setActionError(null);
@@ -197,7 +201,11 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
 
   const handleAssessment = async (options: AssessmentOptions) => {
     const lastAiMsg = [...messages].reverse().find(m => m.role === 'assistant');
-    if (!lastAiMsg || !lastAiMsg.content.trim()) return;
+    if (!lastAiMsg || !lastAiMsg.content.trim() || assessmentLoading) return;
+    if (!canQuery) {
+      setActionError(isGuest ? 'Guest preview limit reached. Create a free account to continue.' : 'Daily synthesis limit reached. Resets tomorrow (UTC).');
+      return;
+    }
 
     setAssessmentLoading(true);
     setActionError(null);
@@ -208,8 +216,15 @@ const Chat: React.FC<ChatProps> = ({ brain, documents, onQuery, canQuery, user, 
       for await (const chunk of stream) {
         fullResponse += chunk;
       }
-      const cleaned = fullResponse.replace(/```json|```/g, '').trim();
-      const parsed = JSON.parse(cleaned);
+      const fencedMatch = fullResponse.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      const candidateText = (fencedMatch ? fencedMatch[1] : fullResponse).trim();
+      const firstBrace = candidateText.indexOf('{');
+      const lastBrace = candidateText.lastIndexOf('}');
+      const jsonSlice =
+        firstBrace !== -1 && lastBrace > firstBrace
+          ? candidateText.slice(firstBrace, lastBrace + 1)
+          : candidateText;
+      const parsed = JSON.parse(jsonSlice);
       onQuery();
       setAssessmentResult(parsed);
       logActivity({

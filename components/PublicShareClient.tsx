@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import 'katex/dist/katex.min.css';
@@ -54,12 +54,15 @@ export const PublicShareClient: React.FC<PublicShareClientProps> = ({
 
   const toolLabel = record.metadata?.toolLabel || 'Lesson Artifact';
 
-  const shareUrl = useMemo(() => {
+  const [origin, setOrigin] = useState('https://pedagogymaster.ai');
+
+  useEffect(() => {
     if (typeof window !== 'undefined' && window.location?.origin) {
-      return `${window.location.origin}/s/${record.id}`;
+      setOrigin(window.location.origin);
     }
-    return `https://pedagogymaster.ai/s/${record.id}`;
-  }, [record.id]);
+  }, []);
+
+  const shareUrl = useMemo(() => `${origin}/s/${record.id}`, [origin, record.id]);
 
   const whatsappBrief = useMemo(
     () =>

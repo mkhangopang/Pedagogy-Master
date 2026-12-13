@@ -37,8 +37,15 @@ const Dashboard: React.FC<DashboardProps> = ({ user, documents, health, onCheckH
   const [isEditingBranding, setIsEditingBranding] = useState(false);
   const [tempWorkspaceName, setTempWorkspaceName] = useState(user.workspaceName || '');
   const [isSavingBranding, setIsSavingBranding] = useState(false);
+  const [brandingError, setBrandingError] = useState<string | null>(null);
   const [myAnalytics, setMyAnalytics] = useState<PersonalAnalyticsPayload | null>(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
+
+  useEffect(() => {
+    if (!isEditingBranding) {
+      setTempWorkspaceName(user.workspaceName || '');
+    }
+  }, [user.workspaceName, isEditingBranding]);
 
   const brandName = user.workspaceName || APP_NAME;
 
@@ -69,25 +76,33 @@ const Dashboard: React.FC<DashboardProps> = ({ user, documents, health, onCheckH
   }, [user.isGuest, user.id]);
 
   const handleSaveBranding = async () => {
+    const trimmed = tempWorkspaceName.trim();
     setIsSavingBranding(true);
+    setBrandingError(null);
     try {
-      const { error } = await supabase.from('profiles').update({ workspace_name: tempWorkspaceName }).eq('id', user.id);
-      if (!error) {
-        onProfileUpdate({ ...user, workspaceName: tempWorkspaceName });
-        logActivity({
-          category: 'setting_adjustment',
-          action: 'Institutional Branding Adjusted',
-          summary: `Updated workspace branding to "${tempWorkspaceName}"`,
-          status: 'success',
-          metadata: {
-            settingKey: 'workspaceName',
-            previousValue: user.workspaceName,
-            newValue: tempWorkspaceName
-          }
-        });
-        setIsEditingBranding(false);
+      const { error } = await supabase.from('profiles').update({ workspace_name: trimmed || null }).eq('id', user.id);
+      if (error) {
+        setBrandingError(error.message || 'Unable to save workspace name right now.');
+        return;
       }
-    } finally { setIsSavingBranding(false); }
+      onProfileUpdate({ ...user, workspaceName: trimmed || undefined });
+      logActivity({
+        category: 'setting_adjustment',
+        action: 'Institutional Branding Adjusted',
+        summary: `Updated workspace branding to "${trimmed || APP_NAME}"`,
+        status: 'success',
+        metadata: {
+          settingKey: 'workspaceName',
+          previousValue: user.workspaceName,
+          newValue: trimmed || APP_NAME
+        }
+      });
+      setIsEditingBranding(false);
+    } catch (err: any) {
+      setBrandingError(err?.message || 'Unable to save workspace name right now.');
+    } finally {
+      setIsSavingBranding(false);
+    }
   };
 
   const displayName = user.isGuest ? 'Guest Preview' : (user.name || user.email.split('@')[0]);
@@ -124,7 +139,12 @@ const Dashboard: React.FC<DashboardProps> = ({ user, documents, health, onCheckH
 
           {!user.isGuest && (
             <button 
-              onClick={() => setIsEditingBranding(true)}
+              type="button"
+              onClick={() => {
+                setTempWorkspaceName(user.workspaceName || '');
+                setBrandingError(null);
+                setIsEditingBranding(true);
+              }}
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:scale-[1.02] transition-all shadow-sm"
             >
               <Settings size={14} />
@@ -170,18 +190,21 @@ const Dashboard: React.FC<DashboardProps> = ({ user, documents, health, onCheckH
       />
 
       <div className="grid grid-cols-1 gap-6">
-        <section 
-          onClick={() => onViewChange('tools')}
-          className="bg-indigo-600 rounded-[2.5rem] p-8 md:p-14 shadow-2xl relative overflow-hidden text-white group cursor-pointer hover:shadow-indigo-500/20 transition-all" 
+        <section
+          className="bg-indigo-600 rounded-[2.5rem] p-8 md:p-14 shadow-2xl relative overflow-hidden text-white group hover:shadow-indigo-500/20 transition-all"
         >
-          <div className="absolute top-0 right-0 p-8 opacity-[0.05] text-white group-hover:scale-105 transition-transform duration-700"><BookOpen size={250} /></div>
+          <div className="absolute top-0 right-0 p-8 opacity-[0.05] text-white group-hover:scale-105 transition-transform duration-700 pointer-events-none"><BookOpen size={250} /></div>
           <div className="relative z-10 max-w-2xl space-y-6">
             <h2 className="text-3xl md:text-6xl font-bold tracking-tighter leading-none">Synthesis <br />Hub <span className="text-emerald-300">Active.</span></h2>
             <p className="text-indigo-100 text-sm md:text-lg leading-relaxed font-semibold opacity-90">
               Access high-fidelity tools for 5E lesson planning and Bloom-scaled assessments.
             </p>
             <div className="pt-4">
-               <button className="px-8 py-4 bg-white text-indigo-950 rounded-xl font-bold text-[10px] uppercase tracking-widest shadow-2xl group-hover:scale-105 transition-all flex items-center gap-3">
+               <button
+                 type="button"
+                 onClick={() => onViewChange('tools')}
+                 className="px-8 py-4 bg-white text-indigo-950 rounded-xl font-bold text-[10px] uppercase tracking-widest shadow-2xl group-hover:scale-105 transition-all flex items-center gap-3 cursor-pointer"
+               >
                  Open Synthesis Node <ArrowRight size={14} />
                </button>
             </div>
@@ -396,7 +419,11 @@ const Dashboard: React.FC<DashboardProps> = ({ user, documents, health, onCheckH
                     placeholder="Workspace Name"
                   />
                 </div>
+                {brandingError && (
+                  <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">{brandingError}</p>
+                )}
                 <button 
+                  type="button"
                   onClick={handleSaveBranding}
                   disabled={isSavingBranding}
                   className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase tracking-widest shadow-xl flex items-center justify-center gap-3 hover:bg-indigo-700 active:scale-95 transition-all disabled:opacity-50"

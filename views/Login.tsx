@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { supabase, isSupabaseConfigured, getURL } from '../lib/supabase';
 import { normalizeAuthEntryMode } from '../lib/auth/auth-mode';
 import { formatAuthError, isRetryableAuthError } from '../lib/auth/auth-error';
+import { parseAuthHashParams } from '../lib/auth/hash-params';
 import { BrandMark } from '../components/BrandMark';
 import { APP_NAME } from '../constants';
 import { 
@@ -92,12 +93,16 @@ const Login: React.FC<LoginProps> = ({
       const search = window.location.search || '';
       const params = new URLSearchParams(search);
 
+      const hashParams = parseAuthHashParams(hash);
+
       // 1. Error detection
-      const hashErrMatch = hash.match(/error_description=([^&]+)/);
-      const searchErr = params.get('error_description') || params.get('error');
-      if (hashErrMatch || searchErr) {
-        const rawErr = hashErrMatch ? hashErrMatch[1] : searchErr!;
-        const decoded = formatAuthError(decodeURIComponent(rawErr.replace(/\+/g, ' ')));
+      const rawErr =
+        hashParams.errorDescription ||
+        hashParams.error ||
+        params.get('error_description') ||
+        params.get('error');
+      if (rawErr) {
+        const decoded = formatAuthError(rawErr);
         if (isMounted) {
           setError({ message: decoded });
           if (decoded.toLowerCase().includes('expired') || decoded.toLowerCase().includes('invalid')) {
@@ -116,21 +121,17 @@ const Login: React.FC<LoginProps> = ({
       if (tokenParam && isMounted) setOtpCode(tokenParam);
 
       // 3. Hash Access Token (Implicit recovery flow or Supabase redirect)
-      const tokenMatch = hash.match(/access_token=([^&]+)/);
-      const refreshMatch = hash.match(/refresh_token=([^&]+)/);
-      const typeMatch = hash.match(/type=([^&]+)/);
-
-      if (tokenMatch) {
+      if (hashParams.accessToken) {
         try {
           const { data, error: setSessionErr } = await supabase.auth.setSession({
-            access_token: tokenMatch[1],
-            refresh_token: refreshMatch ? refreshMatch[1] : ''
+            access_token: hashParams.accessToken,
+            refresh_token: hashParams.refreshToken || ''
           });
 
           if (!setSessionErr && data?.session && isMounted) {
             setHasActiveSession(true);
             if (data.session.user?.email) setEmail(data.session.user.email);
-            if (typeMatch?.[1] === 'recovery' || initialMode === 'update-password' || hash.includes('type=recovery')) {
+            if (hashParams.type === 'recovery' || initialMode === 'update-password' || hash.includes('type=recovery')) {
               setView('update-password');
             }
           }
