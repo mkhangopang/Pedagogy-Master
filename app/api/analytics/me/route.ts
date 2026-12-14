@@ -61,6 +61,11 @@ export async function GET(req: NextRequest) {
     let syntheses7d = 0;
     let urduTranslations = 0;
     let sindhiTranslations = 0;
+    let exports30d = 0;
+    let sectionEdits30d = 0;
+    let sectionRegens30d = 0;
+    let teachabilityFixes30d = 0;
+    let mappingEdits30d = 0;
     const toolCounts: Record<string, number> = {};
 
     for (const s of signals) {
@@ -78,6 +83,13 @@ export async function GET(req: NextRequest) {
         if (lang === 'ur') urduTranslations++;
         if (lang === 'sd') sindhiTranslations++;
         if (dailyMap[dayKey]) dailyMap[dayKey].translations++;
+      } else if (s.signal_type === 'analytics:event') {
+        const action = String(s.signal_data?.action || '');
+        if (action === 'artifact_exported') exports30d++;
+        else if (action === 'artifact_section_edited') sectionEdits30d++;
+        else if (action === 'artifact_section_regenerated') sectionRegens30d++;
+        else if (action === 'teachability_fix_applied') teachabilityFixes30d++;
+        else if (action === 'alignment_mapping_edited') mappingEdits30d++;
       }
     }
 
@@ -136,6 +148,13 @@ export async function GET(req: NextRequest) {
         count: sharedPlansCount,
         views: sharedViewsTotal,
         clones: sharedClonesTotal,
+      },
+      qualityMetrics: {
+        exports30d,
+        sectionEdits30d,
+        sectionRegens30d,
+        teachabilityFixes30d,
+        mappingEdits30d,
       },
       toolBreakdown,
       dailyActivity: Object.values(dailyMap),

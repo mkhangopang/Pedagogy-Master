@@ -8,7 +8,7 @@ import {
   BookMarked, ArrowRightCircle, ShieldCheck, Printer,
   BrainCircuit, Languages, FileDown, Download, Lock, AlertCircle,
   Image as ImageIcon, ShieldAlert, Share2, MessageCircle, ArrowUpRight,
-  FileSpreadsheet
+  FileSpreadsheet, FileSearch, Edit3
 } from 'lucide-react';
 import { BlinkingRobot } from '../components/BlinkingRobot';
 import { geminiService } from '../services/geminiService';
@@ -42,6 +42,18 @@ import { buildWhatsAppBrief, buildWhatsAppShareHref } from '../lib/export/whatsa
 import { extractTitleFromMarkdown, type PendingRemixPayload } from '../lib/share/share-utils';
 import { MicroFeedbackBar } from '../components/MicroFeedbackBar';
 import { trackProductEvent } from '../lib/analytics';
+import {
+  DEFAULT_WORKFLOW_SPEC,
+  LessonWorkflowSpec,
+  buildWorkflowContext,
+} from '../lib/pedagogy/lesson-workflow';
+import type { TeachabilityFinding } from '../lib/pedagogy/teachability-check';
+import type { AlignmentAuditPayload } from '../lib/pedagogy/alignment-evidence';
+import { ArtifactSection, replaceArtifactSection } from '../lib/pedagogy/section-editor';
+import { LessonWorkflowPanel } from '../components/tools/LessonWorkflowPanel';
+import { TeachabilityCheckPanel } from '../components/tools/TeachabilityCheckPanel';
+import { EvidenceDrawer } from '../components/tools/EvidenceDrawer';
+import { SectionEditorList } from '../components/tools/SectionEditorList';
 
 interface ToolsProps {
   brain: NeuralBrain;
@@ -97,6 +109,13 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
   const [shareError, setShareError] = useState<string | null>(null);
   const [shareLinkCopied, setShareLinkCopied] = useState(false);
   const [whatsappBriefState, setWhatsappBriefState] = useState<{ brief: string; copied: boolean } | null>(null);
+  const [workflowSpec, setWorkflowSpec] = useState<LessonWorkflowSpec>({ ...DEFAULT_WORKFLOW_SPEC });
+  const [isSectionEditMode, setIsSectionEditMode] = useState(false);
+  const [regeneratingSectionId, setRegeneratingSectionId] = useState<string | null>(null);
+  const [isEvidenceOpen, setIsEvidenceOpen] = useState(false);
+  const [isEvidenceLoading, setIsEvidenceLoading] = useState(false);
+  const [evidenceError, setEvidenceError] = useState<string | null>(null);
+  const [evidenceAudit, setEvidenceAudit] = useState<AlignmentAuditPayload | null>(null);
   const appliedRemixKeyRef = useRef<string | null>(null);
   const appliedStarterKeyRef = useRef<string | null>(null);
   
@@ -303,12 +322,14 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
     try {
       if (window.innerWidth < 768) setMobileActiveTab('artifact');
 
+      const workflowContext = buildWorkflowContext(workflowSpec).promptBlock;
       const adaptiveContextOverride = [
         `CURRICULUM_MODE: ${isCurriculumEnabled ? 'ACTIVE' : 'INACTIVE'}`,
         `GLOBAL_RESOURCES_MODE: ${isGlobalEnabled ? 'ACTIVE' : 'INACTIVE'}`,
         `EXPERT_MODULE: ${getToolDisplayName(effectiveTool)}`,
         persona === 'creative' ? 'PERSONA: Use highly engaging, active learning strategies.' : '',
         persona === 'auditor' ? 'PERSONA: Focus on standards rigor and alignment accuracy.' : '',
+        workflowContext,
         handoffContext ? `WORKFLOW_CONTEXT: Use the following previous synthesis as a base:\n${handoffContext}` : '',
       ].filter(Boolean).join('\n');
 
@@ -726,11 +747,178 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
       } else {
         await exportArtifactAsPdf(payload);
       }
+      if (!isGuest) {
+        trackProductEvent({
+          action: 'artifact_exported',
+          category: 'export',
+          label: `${format}_${selectedLang}`,
+          toolType: activeTool || 'master_plan',
+        });
+      }
     } catch (err: any) {
       setExportError(err?.message || `Failed to export ${format.toUpperCase()} file.`);
     } finally {
       setIsExporting(null);
     }
+  };
+
+  const handleOpenEvidence = async () => {
+    if (!cleanEnglishContent) return;
+    setIsEvidenceOpen(true);
+    setIsEvidenceLoading(true);
+    setEvidenceError(null);
+    try {
+      const token = await geminiService.getAuthToken();
+      if (!token) {
+        setEvidenceError('Active session required to audit source alignment.');
+        return;
+      }
+      const res = await fetch('/api/evidence', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          markdown: cleanEnglishContent,
+          documentId: isCurriculumEnabled ? activeDoc?.id : null,
+          targetOutcome: workflowSpec.targetOutcome || undefined,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        throw new Error(data?.error || 'Could not retrieve alignment evidence.');
+      }
+      setEvidenceAudit(data as AlignmentAuditPayload);
+    } catch (err: any) {
+      setEvidenceError(err?.message || 'Unable to inspect source alignment right now.');
+    } finally {
+      setIsEvidenceLoading(false);
+    }
+  };
+
+  const handleEditEvidenceMapping = (sloCode: string, sloText: string) => {
+    const mappingNote = `${sloCode}${sloText ? `: ${sloText}` : ''}`;
+    setWorkflowSpec((prev) => ({ ...prev, targetOutcome: mappingNote }));
+
+    if (cleanEnglishContent) {
+      const mappingHeader = `**Teacher-Confirmed Outcome Mapping:** \`${sloCode}\`${sloText ? ` — ${sloText}` : ''}`;
+      const updated = cleanEnglishContent.includes('**Teacher-Confirmed Outcome Mapping:**')
+        ? cleanEnglishContent.replace(/\*\*Teacher-Confirmed Outcome Mapping:\*\*[^\n]*/, mappingHeader)
+        : `${mappingHeader}\n\n${cleanEnglishContent}`;
+      setCanvasContent(updated);
+      setTranslations({});
+      setSelectedLang('en');
+    }
+
+    if (!isGuest) {
+      trackProductEvent({
+        action: 'alignment_mapping_edited',
+        category: 'quality',
+        label: sloCode,
+        toolType: activeTool || 'master_plan',
+      });
+    }
+    void handleOpenEvidence();
+  };
+
+  const handleSectionInlineUpdate = (updatedMarkdown: string, editedTitle: string) => {
+    if (selectedLang === 'en') {
+      setCanvasContent(updatedMarkdown);
+      setTranslations({});
+    } else {
+      setTranslations((prev) => ({ ...prev, [selectedLang]: updatedMarkdown }));
+    }
+    if (!isGuest) {
+      trackProductEvent({
+        action: 'artifact_section_edited',
+        category: 'quality',
+        label: `${selectedLang}:${editedTitle.slice(0, 40)}`,
+        toolType: activeTool || 'master_plan',
+      });
+    }
+  };
+
+  const handleRegenerateSingleSection = async (section: ArtifactSection, instruction: string) => {
+    if (!canQuery || isGenerating || regeneratingSectionId) return;
+    setRegeneratingSectionId(section.id);
+    setExportError(null);
+    try {
+      const sourceDoc = selectedLang === 'en' ? cleanEnglishContent : displayedContent;
+      const langNotice =
+        selectedLang === 'ur'
+          ? 'Write the revised section in natural academic Urdu (RTL).'
+          : selectedLang === 'sd'
+            ? 'Write the revised section in natural academic Sindhi (RTL).'
+            : 'Write the revised section in clear English.';
+
+      const regenPrompt = [
+        `Regenerate ONLY the section titled "${section.title}" from the classroom artifact below.`,
+        instruction ? `Teacher refinement instruction: ${instruction}` : 'Improve classroom clarity, practicality, and alignment while preserving the overall lesson flow.',
+        langNotice,
+        'Return ONLY the updated body Markdown for this single section (do NOT repeat the section heading line or other sections).',
+        '',
+        'Current section body:',
+        section.body.slice(0, 2200),
+        '',
+        'Surrounding lesson context (summary):',
+        sourceDoc.slice(0, 2600),
+      ].join('\n');
+
+      let regeneratedBody = '';
+      const stream = geminiService.chatWithDocumentStream(
+        regenPrompt,
+        {},
+        [],
+        brain,
+        user,
+        isCurriculumEnabled ? activeDoc?.id : undefined
+      );
+      for await (const chunk of stream) {
+        if (chunk) regeneratedBody += chunk;
+      }
+
+      const cleanedBody = regeneratedBody
+        .replace(/^#{2,4}\s+[^\n]+\n+/, '')
+        .trim();
+
+      if (cleanedBody) {
+        const updatedMarkdown = replaceArtifactSection(sourceDoc, section.id, cleanedBody);
+        if (selectedLang === 'en') {
+          setCanvasContent(updatedMarkdown);
+          setTranslations({});
+        } else {
+          setTranslations((prev) => ({ ...prev, [selectedLang]: updatedMarkdown }));
+        }
+        onQuery();
+        if (!isGuest) {
+          trackProductEvent({
+            action: 'artifact_section_regenerated',
+            category: 'quality',
+            label: `${selectedLang}:${section.title.slice(0, 40)}`,
+            toolType: activeTool || 'master_plan',
+          });
+        }
+      }
+    } catch (err: any) {
+      setExportError(err?.message || 'Unable to regenerate that section right now.');
+    } finally {
+      setRegeneratingSectionId(null);
+    }
+  };
+
+  const handleApplyTeachabilityFix = (finding: TeachabilityFinding) => {
+    if (!finding.fixPrompt || isGenerating) return;
+    if (!isGuest) {
+      trackProductEvent({
+        action: 'teachability_fix_applied',
+        category: 'quality',
+        label: finding.id,
+        toolType: activeTool || 'master_plan',
+      });
+    }
+    const baseArtifact = cleanEnglishContent.slice(0, 7500);
+    void handleGenerate(finding.fixPrompt, baseArtifact, activeTool || 'master_plan');
   };
 
   const handlePrint = () => {
@@ -1037,6 +1225,14 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
               </div>
             )}
 
+            {!isStreamTool && (
+              <LessonWorkflowPanel
+                spec={workflowSpec}
+                onChange={setWorkflowSpec}
+                disabled={isGenerating}
+              />
+            )}
+
             {!canQuery && (
               <div className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-[11px] font-semibold flex items-center justify-between gap-2">
                 <span>
@@ -1057,7 +1253,7 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
               onSend={handleGenerate}
               isLoading={isGenerating}
               disabled={!canQuery || streamQuotaBlocked}
-              placeholder={isStreamTool ? 'Grade level or STEM/art focus (optional if materials/photo added)...' : `Refine ${getToolDisplayName(activeTool)}...`}
+              placeholder={isStreamTool ? 'Grade level or STEM/art focus (optional if materials/photo added)...' : `Describe topic or refine ${getToolDisplayName(activeTool)}...`}
               onAttachClick={isStreamTool ? () => streamFileInputRef.current?.click() : () => setIsSliderOpen(true)}
               attachTitle={isStreamTool ? 'Attach materials photo (PNG/JPEG/WEBP)' : 'Select curriculum document'}
               allowEmptyWithAttachment={isStreamTool && (streamMaterials.trim().length > 0 || Boolean(streamPhoto))}
@@ -1129,6 +1325,32 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
                     <ArrowRightCircle size={14}/> Next: {getToolDisplayName(workflowRecommendation.tool)}
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  disabled={!cleanEnglishContent || isGenerating}
+                  onClick={handleOpenEvidence}
+                  title="Inspect source excerpts, page references, and edit curriculum alignment mapping"
+                  className="px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest whitespace-nowrap shrink-0 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-500 text-slate-800 dark:text-slate-100 disabled:opacity-40"
+                >
+                  <FileSearch size={14} className="text-indigo-600 dark:text-indigo-400" />
+                  Show Evidence
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!displayedContent || isGenerating}
+                  onClick={() => setIsSectionEditMode((prev) => !prev)}
+                  title="Edit individual sections inline, regenerate one section, or report a section issue"
+                  className={`px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest whitespace-nowrap shrink-0 border disabled:opacity-40 ${
+                    isSectionEditMode
+                      ? 'bg-indigo-600 border-indigo-500 text-white shadow-sm'
+                      : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-500 text-slate-800 dark:text-slate-100'
+                  }`}
+                >
+                  <Edit3 size={14} />
+                  {isSectionEditMode ? 'Done Editing' : 'Edit Sections'}
+                </button>
 
                 <button
                   type="button"
@@ -1420,11 +1642,47 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
                 )}
                 {displayedContent ? (
                   <>
-                    <div
-                      dir={isRtl ? 'rtl' : 'ltr'}
-                      className={`prose pm-prose max-w-full text-sm md:text-base leading-relaxed animate-in fade-in duration-500 ${rtlFontClass}`}
-                      dangerouslySetInnerHTML={{ __html: markdownToHtml(displayedContent, isRtl ? 'rtl' : 'ltr') }}
-                    />
+                    {!isGenerating && (
+                      <TeachabilityCheckPanel
+                        markdown={cleanEnglishContent}
+                        declaredDuration={workflowSpec.durationMinutes}
+                        declaredMaterials={workflowSpec.availableMaterials}
+                        targetOutcome={workflowSpec.targetOutcome}
+                        hasGroundedDocument={Boolean(isCurriculumEnabled && activeDoc)}
+                        isBusy={isGenerating || Boolean(regeneratingSectionId)}
+                        onApplyFix={handleApplyTeachabilityFix}
+                        onDismissFinding={(findingId) => {
+                          if (!isGuest) {
+                            trackProductEvent({
+                              action: 'teachability_check_dismissed',
+                              category: 'quality',
+                              label: findingId,
+                              toolType: activeTool || 'master_plan',
+                            });
+                          }
+                        }}
+                      />
+                    )}
+                    {isSectionEditMode && !isGenerating ? (
+                      <SectionEditorList
+                        markdown={displayedContent}
+                        isRtl={isRtl}
+                        rtlFontClass={rtlFontClass}
+                        toolType={activeTool || 'master_plan'}
+                        language={selectedLang}
+                        isBusy={isGenerating || isTranslating || Boolean(regeneratingSectionId)}
+                        canRegenerate={canQuery}
+                        regeneratingSectionId={regeneratingSectionId}
+                        onUpdateMarkdown={handleSectionInlineUpdate}
+                        onRegenerateSection={handleRegenerateSingleSection}
+                      />
+                    ) : (
+                      <div
+                        dir={isRtl ? 'rtl' : 'ltr'}
+                        className={`prose pm-prose max-w-full text-sm md:text-base leading-relaxed animate-in fade-in duration-500 ${rtlFontClass}`}
+                        dangerouslySetInnerHTML={{ __html: markdownToHtml(displayedContent, isRtl ? 'rtl' : 'ltr') }}
+                      />
+                    )}
                     {!isGenerating && !isGuest && (
                       <MicroFeedbackBar
                         key={`${activeTool}-${cleanEnglishContent.length}`}
@@ -1448,7 +1706,7 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
                     <div className="mb-6"><BlinkingRobot size="lg" /></div>
                     <h2 className="text-base font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest">Ready to Synthesize</h2>
                     <p className="mt-3 max-w-md text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                      Enter a prompt on the left. Use the language bar above to switch output between <span className="font-semibold text-slate-900 dark:text-slate-100">English</span>, <span className="font-semibold text-slate-900 dark:text-slate-100">اردو (Urdu)</span>, and <span className="font-semibold text-slate-900 dark:text-slate-100">سنڌي (Sindhi)</span>.
+                      Set your classroom context on the left (or skip unknowns to view explicit defaults), then generate. Switch output between <span className="font-semibold text-slate-900 dark:text-slate-100">English</span>, <span className="font-semibold text-slate-900 dark:text-slate-100">اردو (Urdu)</span>, and <span className="font-semibold text-slate-900 dark:text-slate-100">سنڌي (Sindhi)</span>.
                     </p>
                   </div>
                 )}
@@ -1456,6 +1714,16 @@ const Tools: React.FC<ToolsProps> = ({ brain, documents, onQuery, canQuery, user
            </div>
         </div>
       </div>
+
+      <EvidenceDrawer
+        isOpen={isEvidenceOpen}
+        isLoading={isEvidenceLoading}
+        error={evidenceError}
+        audit={evidenceAudit}
+        onClose={() => setIsEvidenceOpen(false)}
+        onEditMapping={handleEditEvidenceMapping}
+        onOpenVault={() => setIsSliderOpen(true)}
+      />
     </div>
   );
 };

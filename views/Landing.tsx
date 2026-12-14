@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -24,6 +25,7 @@ import { APP_NAME } from '../constants';
 import { BrandMark } from '../components/BrandMark';
 import { SocialMediaLinks } from '../components/SocialMediaLinks';
 import { LivePulseBanner } from '../components/LivePulseBanner';
+import { LANDING_TEACHER_FAQS } from '../lib/content/public-guides';
 
 export interface QuickTryStarter {
   prompt?: string;
@@ -281,21 +283,37 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitl
           </a>
 
           {/* Center: Single-line Primary Navigation Links */}
-          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-7">
-            {[
-              { href: '#capabilities', label: 'Capabilities' },
-              { href: '#workflow', label: 'Workflow' },
-              { href: '#standards', label: 'Standards' },
-              { href: '#pricing-access', label: 'Free Access' },
-            ].map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors whitespace-nowrap shrink-0 py-2"
-              >
-                {item.label}
-              </a>
-            ))}
+          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-6">
+            <a
+              href="#capabilities"
+              className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors whitespace-nowrap shrink-0 py-2"
+            >
+              Capabilities
+            </a>
+            <a
+              href="#workflow"
+              className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors whitespace-nowrap shrink-0 py-2"
+            >
+              Workflow
+            </a>
+            <Link
+              href="/samples"
+              className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors whitespace-nowrap shrink-0 py-2"
+            >
+              Samples
+            </Link>
+            <Link
+              href="/guides"
+              className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors whitespace-nowrap shrink-0 py-2"
+            >
+              Guides
+            </Link>
+            <a
+              href="#faq"
+              className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors whitespace-nowrap shrink-0 py-2"
+            >
+              FAQ
+            </a>
           </nav>
 
           {/* Right: Desktop Actions */}
@@ -354,21 +372,34 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitl
             className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-4 space-y-2 shadow-xl"
           >
             <nav aria-label="Mobile navigation" className="grid grid-cols-2 gap-2">
-              {[
-                { href: '#capabilities', label: 'Capabilities' },
-                { href: '#workflow', label: 'Workflow' },
-                { href: '#standards', label: 'Standards' },
-                { href: '#pricing-access', label: 'Free Access' },
-              ].map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={closeMobileMenu}
-                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center"
-                >
-                  {item.label}
-                </a>
-              ))}
+              <a
+                href="#capabilities"
+                onClick={closeMobileMenu}
+                className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center"
+              >
+                Capabilities
+              </a>
+              <a
+                href="#workflow"
+                onClick={closeMobileMenu}
+                className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center"
+              >
+                Workflow
+              </a>
+              <Link
+                href="/samples"
+                onClick={closeMobileMenu}
+                className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center"
+              >
+                Sample Lessons
+              </Link>
+              <Link
+                href="/guides"
+                onClick={closeMobileMenu}
+                className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center"
+              >
+                Teacher Guides
+              </Link>
             </nav>
             <div className="pt-2 flex flex-col gap-2">
               <button
@@ -626,9 +657,13 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitl
                   </div>
 
                   <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800">
-                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Sample output • Customize live for your grade &amp; board
-                    </span>
+                    <Link
+                      href="/samples"
+                      className="text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:underline inline-flex items-center gap-1"
+                    >
+                      Inspect full reviewed sample lessons (no login)
+                      <ArrowUpRight size={13} />
+                    </Link>
                     <button
                       type="button"
                       disabled={launchingQuick}
@@ -750,25 +785,95 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitl
 
             <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
               <AppCard
-                label="Neural Vault"
+                label="01 · Set Class Context"
                 icon={<FileText size={20} />}
-                desc="Grounded syllabus PDF storage & selection"
+                desc="Choose grade, duration, materials, and language—skipped fields show explicit assumptions"
               />
               <AppCard
-                label="5E Planner"
+                label="02 · Link Syllabus or SLO"
                 icon={<BookOpen size={20} />}
-                desc="Structured inquiry & lesson sequencing"
+                desc="Select a curriculum PDF or target outcome, or draft clearly marked as unverified"
               />
               <AppCard
-                label="Standards Audit"
+                label="03 · Audit & Teachability"
                 icon={<ClipboardCheck size={20} />}
-                desc="SLO alignment & cognitive balance checks"
+                desc="Inspect source citations, fix pacing or assessment mismatches, and edit one section at a time"
               />
               <AppCard
-                label="Multilingual Export"
+                label="04 · Export Cleanly"
                 icon={<Globe size={20} />}
-                desc="Clean .docx & print-ready PDF output"
+                desc="Download classroom-ready Word (.docx) or print PDF with clean English, Urdu, and Sindhi RTL layout"
               />
+            </div>
+          </div>
+        </section>
+
+        {/* Teacher FAQ & Direct Answers (AEO + Educator Clarity) */}
+        <section
+          id="faq"
+          aria-labelledby="faq-heading"
+          className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 border-b border-slate-200/70 dark:border-slate-800/70"
+        >
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                '@context': 'https://schema.org',
+                '@type': 'FAQPage',
+                mainEntity: LANDING_TEACHER_FAQS.map((item) => ({
+                  '@type': 'Question',
+                  name: item.question,
+                  acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: item.answer,
+                  },
+                })),
+              }).replace(/</g, '\\u003c'),
+            }}
+          />
+          <div className="max-w-7xl mx-auto space-y-10">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="max-w-2xl space-y-2.5">
+                <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-indigo-700 dark:text-indigo-300">
+                  Straight Answers for Educators
+                </p>
+                <h2
+                  id="faq-heading"
+                  className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight"
+                >
+                  How Alignment, Languages &amp; Privacy Work.
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-4 text-sm font-bold">
+                <Link
+                  href="/samples"
+                  className="text-indigo-700 dark:text-indigo-300 hover:underline inline-flex items-center gap-1"
+                >
+                  Browse Sample Library <ArrowUpRight size={14} />
+                </Link>
+                <Link
+                  href="/guides"
+                  className="text-teal-700 dark:text-teal-300 hover:underline inline-flex items-center gap-1"
+                >
+                  Read Teacher Guides <ArrowUpRight size={14} />
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+              {LANDING_TEACHER_FAQS.map((item) => (
+                <article
+                  key={item.question}
+                  className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2"
+                >
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
+                    {item.question}
+                  </h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {item.answer}
+                  </p>
+                </article>
+              ))}
             </div>
           </div>
         </section>
@@ -897,28 +1002,28 @@ const Landing: React.FC<LandingProps> = ({ onStart, onTryGuest, pendingRemixTitl
 
               <div className="space-y-4">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-slate-100">
-                  Standards
+                  Guides &amp; Samples
                 </h3>
                 <ul className="space-y-2.5 text-sm font-medium text-slate-600 dark:text-slate-300">
                   <li>
-                    <a href="#standards" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                      Sindh Board Alignment
-                    </a>
+                    <Link href="/samples" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                      Reviewed Sample Lessons
+                    </Link>
                   </li>
                   <li>
-                    <a href="#standards" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                      Cambridge IGCSE
-                    </a>
+                    <Link href="/guides" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                      All Teacher Guides
+                    </Link>
                   </li>
                   <li>
-                    <a href="#standards" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                      KSA Vision 2030
-                    </a>
+                    <Link href="/guides/5e-lesson-plan-urdu" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                      5E Lesson Plan in Urdu
+                    </Link>
                   </li>
                   <li>
-                    <a href="#workflow" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                      Urdu &amp; Sindhi Export
-                    </a>
+                    <Link href="/guides/map-lesson-to-slo" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                      Map Lessons to SLOs
+                    </Link>
                   </li>
                 </ul>
               </div>

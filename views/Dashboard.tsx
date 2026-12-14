@@ -29,6 +29,13 @@ interface PersonalAnalyticsPayload {
   slosCompleted: number;
   estimatedHoursSaved: number;
   shares: { count: number; views: number; clones: number };
+  qualityMetrics?: {
+    exports30d: number;
+    sectionEdits30d: number;
+    sectionRegens30d: number;
+    teachabilityFixes30d: number;
+    mappingEdits30d: number;
+  };
   toolBreakdown: Array<{ tool: string; label: string; count: number }>;
   dailyActivity: Array<{ date: string; label: string; syntheses: number; translations: number }>;
 }
@@ -300,6 +307,32 @@ const Dashboard: React.FC<DashboardProps> = ({ user, documents, health, onCheckH
                 </p>
               </div>
             </div>
+
+            {myAnalytics?.qualityMetrics && (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 tabular-nums">
+                <span className="font-bold uppercase tracking-wider text-[10px] text-slate-500 dark:text-slate-400">
+                  Quality &amp; Refinement (30d)
+                </span>
+                <span>
+                  <strong className="text-slate-900 dark:text-slate-100">{myAnalytics.qualityMetrics.exports30d}</strong> exports
+                </span>
+                <span>·</span>
+                <span>
+                  <strong className="text-slate-900 dark:text-slate-100">
+                    {myAnalytics.qualityMetrics.sectionEdits30d + myAnalytics.qualityMetrics.sectionRegens30d}
+                  </strong>{' '}
+                  section refinements
+                </span>
+                <span>·</span>
+                <span>
+                  <strong className="text-slate-900 dark:text-slate-100">{myAnalytics.qualityMetrics.teachabilityFixes30d}</strong> teachability fixes
+                </span>
+                <span>·</span>
+                <span>
+                  <strong className="text-slate-900 dark:text-slate-100">{myAnalytics.qualityMetrics.mappingEdits30d}</strong> mapping edits
+                </span>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
               {/* 7-Day Activity Bars */}

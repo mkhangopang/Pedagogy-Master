@@ -321,8 +321,10 @@ export async function POST(req: NextRequest) {
             return;
           }
 
-          const groundedNote = ` | Standards Anchored: ${safePriorityDocId ? 'YES' : 'NO'}`;
-          const footer = `\n\n---\n### 🏛️ ${brandName} | Institutional Artifact\n**Expert Node:** ${expertTitle}\n**Neural Status:** ✅ Verified Alignment${groundedNote}`;
+          const alignmentLine = safePriorityDocId
+            ? '**Alignment Status:** Linked to your Curriculum Vault document (click "Show Evidence" to inspect source excerpts).'
+            : '**Alignment Status:** General Pedagogical Draft (no syllabus PDF linked — verify against your local textbook or attach a syllabus in Curriculum Vault).';
+          const footer = `\n\n---\n### ${brandName} | Instructional Artifact\n**Tool:** ${expertTitle}\n${alignmentLine}`;
           controller.enqueue(encoder.encode(`data: ${JSON.stringify({ token: footer })}\n\n`));
           controller.enqueue(encoder.encode('data: [DONE]\n\n'));
         } catch (err: any) {

@@ -41,9 +41,11 @@ const siteUrl = (
   'https://pedagogymaster.ai'
 ).replace(/\/$/, '');
 
+const isPreviewDeployment = process.env.VERCEL_ENV === 'preview';
+
 const SEO_TITLE = 'Pedagogy Master AI – Curriculum & Lesson Plan Engine';
 const SEO_DESCRIPTION =
-  'Align curriculum PDFs to standards, generate 5E lesson plans and Bloom rubrics, and track student SLO mastery with Pedagogy Master AI.';
+  'Design 5E lesson plans, differentiated worksheets, and Bloom rubrics grounded in your syllabus PDFs with auditable SLO alignment, teachability checks, and Urdu & Sindhi support.';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -70,7 +72,7 @@ export const metadata: Metadata = {
     'Bloom Taxonomy Rubrics',
     'Instructional Architecture',
     'Pedagogy Master AI',
-    'Urdu Sindhi Curriculum Translation',
+    'Urdu Sindhi Lesson Plan',
   ],
   authors: [{ name: 'Pedagogy Master AI Team' }],
   creator: 'Pedagogy Master AI',
@@ -78,17 +80,26 @@ export const metadata: Metadata = {
   icons: {
     icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect x='2' y='2' width='36' height='36' rx='10' fill='%234F46E5'/><path d='M11 14.5C11 13.7 11.7 13 12.5 13H19V27.5C17.2 26.5 14.8 26.2 12.5 26.2C11.7 26.2 11 25.5 11 24.7V14.5Z' fill='white'/><path d='M29 14.5C29 13.7 28.3 13 27.5 13H21V27.5C22.8 26.5 25.2 26.2 27.5 26.2C28.3 26.2 29 25.5 29 24.7V14.5Z' fill='white' fill-opacity='0.85'/><path d='M20 10L22.5 12.5L20 15L17.5 12.5L20 10Z' fill='%2334D399'/></svg>",
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-video-preview': -1,
-      'max-image-preview': 'large',
-      'max-snippet': -1,
-    },
-  },
+  robots: isPreviewDeployment
+    ? {
+        index: false,
+        follow: false,
+        googleBot: {
+          index: false,
+          follow: false,
+        },
+      }
+    : {
+        index: true,
+        follow: true,
+        googleBot: {
+          index: true,
+          follow: true,
+          'max-video-preview': -1,
+          'max-image-preview': 'large',
+          'max-snippet': -1,
+        },
+      },
   openGraph: {
     type: 'website',
     locale: 'en_US',
@@ -114,12 +125,12 @@ const structuredData = {
   description: SEO_DESCRIPTION,
   inLanguage: ['en', 'ur', 'sd'],
   featureList: [
-    'Curriculum PDF Ingestion & SLO Extraction',
-    'Standards-Grounded 5E Lesson Plan Generator',
-    'Bloom Taxonomy Rubric & Assessment Builder',
-    'Student Learning Outcome (SLO) Coverage Tracker',
-    'STREAM Maker Project Generator with Safety Filtering',
-    'Bilingual Urdu & Sindhi Pedagogical Translation',
+    'Guided Classroom Context Workflow with Reusable Class Profiles',
+    'Auditable SLO Alignment Evidence with Syllabus PDF Citations',
+    'Pre-Export Teachability Check for Timing, Materials & Goal Integrity',
+    'Inline Section Editing & Single-Section Regeneration',
+    '5E Lesson Plans, Three-Tier Differentiated Worksheets & Bloom Rubrics',
+    'Bilingual English, Urdu & Sindhi RTL Print & Word (.docx) Export',
   ],
   offers: {
     '@type': 'Offer',
